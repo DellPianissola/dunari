@@ -14,6 +14,8 @@ endereço público da API, que o app exige no build.
   `packages/core` (ADR 0001, 0009).
 - Compose de dev e de produção, entrypoints, dois papéis no banco (ADR 0011).
 - Hooks de git, prettier, ESLint por pacote e CI.
+- CD escrito e desligado: `deploy.yml` só entra na VPS com a variável `DEPLOY_ENABLED`
+  (`docs/runbooks/deploy.md`).
 - Logo em vetor (pendência da ADR 0009).
 
 ## Fase 1 — Conta e espaço

@@ -26,7 +26,7 @@ export function appRoleFromEnv(env: NodeJS.ProcessEnv = process.env): AppRole {
   return { name, password };
 }
 
-// The format Postgres stores; sending it keeps the password itself out of any statement log.
+// Keeps the plain password out of statement logs.
 export function scramVerifier(
   password: string,
   salt: Buffer = randomBytes(16),
@@ -41,7 +41,6 @@ export function scramVerifier(
   return `SCRAM-SHA-256$${SCRAM_ITERATIONS}:${salt.toString('base64')}$${storedKey}:${serverKey}`;
 }
 
-// The statements come back from format() so Postgres quotes the role and the verifier itself.
 function statementsSql(verb: 'CREATE' | 'ALTER'): string {
   return `SELECT unnest(ARRAY[
     format('${verb} ROLE %I WITH LOGIN PASSWORD %L NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS', $1::text, $2::text),

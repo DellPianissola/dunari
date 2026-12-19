@@ -5,6 +5,7 @@ sobre a mesma conta, funcionando sem internet no app.
 
 - Decisões de arquitetura: [`docs/adr/`](docs/adr/README.md)
 - Ordem de construção: [`docs/plano.md`](docs/plano.md)
+- Deploy: [`docs/runbooks/deploy.md`](docs/runbooks/deploy.md)
 
 ## Estrutura
 

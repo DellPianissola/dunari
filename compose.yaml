@@ -1,17 +1,13 @@
-# No ports or restart here: Compose concatenates port lists across files, so each environment's
-# overlay declares its own.
+# Ports and restart live in the overlays: Compose concatenates port lists.
 name: dunari
 
 services:
   api:
     container_name: dunari-api
     build:
-      # ./backend: its production image must not depend on the frontend workspace.
       context: ./backend
-    # Only what the API reads, never all of .env; env-allowlist.spec.ts keeps it in sync.
     environment:
       - DATABASE_URL=postgresql://${APP_DB_USER:?APP_DB_USER is missing from .env}:${APP_DB_PASSWORD:?APP_DB_PASSWORD is missing from .env}@db:5432/${POSTGRES_DB}
-      # The entrypoint migrates with it, then drops it before the API starts.
       - MIGRATION_DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
       - API_PORT
       - APP_DB_PASSWORD
@@ -23,7 +19,6 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      # BusyBox wget: node:alpine ships no curl, and its --spider is unreliable.
       test:
         [
           'CMD-SHELL',
@@ -34,7 +29,6 @@ services:
       retries: 3
       start_period: 60s
       start_interval: 2s
-    # Above SHUTDOWN_GRACE_MS, or Docker kills requests still in flight.
     stop_grace_period: 20s
     networks:
       - internal

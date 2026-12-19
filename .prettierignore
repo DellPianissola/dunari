@@ -7,7 +7,6 @@ mobile/android
 mobile/ios
 package-lock.json
 
-# Own prettier, own lock: its Docker build context is ./backend.
 backend
 
 *.md

@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Prints production secrets. It never writes .env: paste the lines yourself.
 set -euo pipefail
 
 secret() { openssl rand -hex 24; }

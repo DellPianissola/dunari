@@ -3,7 +3,6 @@ import identity from '../brand/app-identity.json';
 import tokens from '../brand/tokens.json';
 import { version } from './package.json';
 
-// The development build takes its own id so it installs beside the store app.
 const isDevelopment = process.env.APP_VARIANT === 'development';
 const appId = isDevelopment ? `${identity.appId}.dev` : identity.appId;
 
@@ -21,7 +20,6 @@ const config: ExpoConfig = {
   },
   android: {
     package: appId,
-    // The offline copy holds the household's finances: it stays out of device and cloud backups.
     allowBackup: false,
   },
   plugins: [

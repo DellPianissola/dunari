@@ -18,7 +18,6 @@ export const SCENE_DISCS: {
   { tone: 'moon', cx: 1332, cy: 448, r: 34 },
 ];
 
-// Far to near: a later layer covers the ones before it.
 export const SCENE_DUNES: { tone: SceneTone; d: string }[][] = [
   [
     {

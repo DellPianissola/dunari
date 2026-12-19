@@ -14,14 +14,12 @@ export default defineConfig({
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },
-    // The browser reaches the container through a published port that is not Vite's own.
     hmr: process.env.VITE_HMR_PORT
       ? { clientPort: Number(process.env.VITE_HMR_PORT) }
       : undefined,
     fs: {
       allow: [workspaceRoot],
     },
-    // Windows bind mounts send no file events; a tighter interval burns the container's CPU.
     watch: process.env.VITE_DEV_POLL
       ? { usePolling: true, interval: 1000, binaryInterval: 3000 }
       : undefined,

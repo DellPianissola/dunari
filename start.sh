@@ -9,13 +9,11 @@ if [ ! -f .env ]; then
   cp .env.example .env
 fi
 
-# compose reads .env by itself; this script does not.
 set -a
 # shellcheck disable=SC1091
 . ./.env
 set +a
 
-# core.hooksPath is per clone: git never ships it.
 if git rev-parse --git-dir >/dev/null 2>&1; then
   git config core.hooksPath .githooks
 fi
@@ -23,7 +21,6 @@ fi
 MODE="${1:-dev}"
 
 if [ "$MODE" = "prod" ]; then
-  # .env starts as a copy of .env.example, so refuse its placeholder secrets.
   placeholders=$(grep -nE "^(POSTGRES_PASSWORD)=.*change-me" .env || true)
   if [ -n "$placeholders" ]; then
     echo "Refusing to start prod: .env still has example secrets." >&2
@@ -38,7 +35,6 @@ if [ "$MODE" = "prod" ]; then
     exit 1
   fi
 
-  # A valid dev value, not change-me, so compare against the example.
   example=$(grep -E "^APP_DB_PASSWORD=" .env.example | cut -d= -f2-)
   if [ -z "${APP_DB_PASSWORD:-}" ] || [ "${APP_DB_PASSWORD}" = "$example" ]; then
     echo "Refusing to start prod: APP_DB_PASSWORD is missing or still has the dev value." >&2
@@ -46,7 +42,6 @@ if [ "$MODE" = "prod" ]; then
     exit 1
   fi
 
-  # Outside loopback a container sits on the public IP in plain HTTP, beside the proxy.
   for binding in "API_BIND=${API_BIND:-127.0.0.1:3101}" "WEB_BIND=${WEB_BIND:-127.0.0.1:8181}"; do
     case "${binding#*=}" in
       127.0.0.1:* | localhost:*) ;;
@@ -57,7 +52,6 @@ if [ "$MODE" = "prod" ]; then
     esac
   done
 
-  # At 0 the rate limiter sees every user as the proxy's single IP.
   if [ "${TRUST_PROXY_HOPS:-0}" -lt 1 ]; then
     echo "Refusing to start prod: TRUST_PROXY_HOPS=${TRUST_PROXY_HOPS:-0}." >&2
     echo "Behind a proxy this must be 1, or the rate limiter throttles every user as one." >&2
@@ -83,7 +77,6 @@ if [ "$MODE" = "prod" ]; then
   echo "API: ${API_BIND:-127.0.0.1:3101} · Web: ${WEB_BIND:-127.0.0.1:8181}"
   echo "TLS: none here — the host proxy forwards /api/* to the API and the rest to the web."
 else
-  # No -V: infra/ensure-deps.sh reinstalls when the lock changes.
   docker compose up -d --build --remove-orphans
 
   echo

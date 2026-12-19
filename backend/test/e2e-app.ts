@@ -11,7 +11,7 @@ export interface TestContext {
 }
 
 export async function createTestApp(): Promise<TestContext> {
-  // Dynamic, so a spec can set env before the module loads. The '.js' is what nodenext asks for.
+  // Dynamic so a spec sets env first; nodenext wants the '.js'.
   const { AppModule } = await import('../src/app.module.js');
 
   const moduleRef = await Test.createTestingModule({

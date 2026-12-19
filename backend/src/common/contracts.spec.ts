@@ -13,7 +13,6 @@ export type ResponseFits<Response, Contract> =
   Serialized<Response> extends Contract ? true : never;
 export type RequestFits<Contract, Dto> = Contract extends Dto ? true : never;
 
-// Checked by the compiler: a pair that stops fitting fails `tsc --noEmit` on its own line.
 const PAIRS = {
   health: true satisfies ResponseFits<HealthStatus, HealthContract>,
 };

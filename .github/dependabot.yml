@@ -5,7 +5,6 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
-    # React, React Native and native modules move with the Expo SDK (npx expo install), by hand.
     ignore:
       - dependency-name: '*'
         update-types: ['version-update:semver-major']
@@ -31,7 +30,6 @@ updates:
     target-branch: develop
     schedule:
       interval: weekly
-    # ts-jest does not run on TypeScript 7 yet, and Nest 12 is an upgrade of its own.
     ignore:
       - dependency-name: 'typescript'
         update-types: ['version-update:semver-major']

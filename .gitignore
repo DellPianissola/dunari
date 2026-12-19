@@ -1,27 +1,20 @@
-# --- AI working files (local only) ---
 CLAUDE.md
 .claude/
 
-# --- Dependencies ---
 node_modules/
 
-# --- Environment / secrets (keep .env.example tracked) ---
 .env
 .env.*
 !.env.example
 
-# --- Generated code ---
 backend/src/generated/
 
-# --- Build output ---
-# The dev container's node_modules is an anonymous volume, so Vite drops its cache here.
 .vite/
 dist/
 build/
 coverage/
 *.tsbuildinfo
 
-# --- Expo / React Native ---
 .expo/
 .expo-shared/
 expo-env.d.ts
@@ -36,13 +29,10 @@ android/
 ios/
 google-services.json
 
-# --- Metro ---
 .metro-health-check*
 
-# --- Logs ---
 *.log
 
-# --- Editor / OS ---
 .vscode/
 .idea/
 .DS_Store

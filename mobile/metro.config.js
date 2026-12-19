@@ -6,7 +6,7 @@ const workspaceRoot = path.resolve(projectRoot, '..');
 
 const config = getDefaultConfig(projectRoot);
 
-// Do not add `disableHierarchicalLookup`: Metro then sees no nested dependency and the bundle breaks.
+// Never `disableHierarchicalLookup`: Metro stops seeing nested dependencies.
 config.watchFolders = [workspaceRoot];
 config.resolver.nodeModulesPaths = [
   path.resolve(projectRoot, 'node_modules'),

@@ -7,7 +7,6 @@ import { closeOnSignals } from './common/graceful-shutdown';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  // Behind a proxy every request comes from 127.0.0.1; a hop too many lets clients forge X-Forwarded-For.
   const trustedProxyHops = intEnv('TRUST_PROXY_HOPS', 0);
   if (trustedProxyHops > 0) {
     app.set('trust proxy', trustedProxyHops);

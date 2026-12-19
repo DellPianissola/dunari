@@ -4,16 +4,13 @@ services:
       target: development
     environment:
       NODE_ENV: development
-      # Windows bind mounts send no file events
       TSC_WATCHFILE: DynamicPriorityPolling
       TSC_WATCHDIRECTORY: DynamicPriorityPolling
     ports:
       - '${API_PORT:-3100}:${API_PORT:-3100}'
     volumes:
       - ./backend:/app
-      # infra/ sits above this image's build context (./backend).
       - ./infra:/infra:ro
-      # Anonymous: the bind mount would shadow Linux native modules with the host's.
       - /app/node_modules
 
   web:
@@ -26,9 +23,7 @@ services:
     ports:
       - '${WEB_PORT:-5273}:5173'
     volumes:
-      # The whole repo: the entrypoint compares the live lock against its stamp.
       - .:/workspace
-      # Anonymous: esbuild and rollup ship platform-specific binaries.
       - /workspace/node_modules
       - /workspace/web/node_modules
       - /workspace/packages/core/node_modules

@@ -1,7 +1,6 @@
 #!/bin/sh
 set -e
 
-# infra/ arrives by bind mount: this image's build context is ./backend.
 sh /infra/ensure-deps.sh /app npm ci
 
 npx prisma generate
