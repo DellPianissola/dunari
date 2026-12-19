@@ -1,0 +1,19 @@
+node_modules
+dist
+build
+coverage
+mobile/.expo
+mobile/android
+mobile/ios
+package-lock.json
+
+# Own prettier, own lock: its Docker build context is ./backend.
+backend
+
+*.md
+*.yml
+*.yaml
+*.html
+*.sh
+legal
+docs

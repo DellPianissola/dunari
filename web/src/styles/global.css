@@ -1,0 +1,13 @@
+::selection {
+  background: var(--dunari-accent);
+  color: var(--dunari-on-accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--dunari-accent);
+  outline-offset: 3px;
+}
+
+html {
+  scrollbar-color: var(--dunari-border) transparent;
+}

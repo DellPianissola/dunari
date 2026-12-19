@@ -1,0 +1,28 @@
+{
+  "name": "dunari",
+  "private": true,
+  "workspaces": [
+    "packages/contracts",
+    "packages/core",
+    "mobile",
+    "web"
+  ],
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "engines": {
+    "npm": ">=11.19"
+  },
+  "overrides": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "react-native-reanimated": "4.7.1",
+    "react-native-worklets": "0.13.0",
+    "nwsapi": "2.2.24",
+    "@react-native/metro-config": "0.88.2"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2"
+  }
+}

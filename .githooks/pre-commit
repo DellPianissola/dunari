@@ -1,0 +1,33 @@
+#!/bin/sh
+# ESLint over the staged TypeScript of each package. Never --fix: the backend autofix strips
+# type assertions the specs rely on. Bypass with `git commit --no-verify`.
+set -e
+
+cd "$(git rev-parse --show-toplevel)"
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -n "$staged" ] || exit 0
+
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks git --pre-commit --staged --redact --no-banner
+else
+  echo "pre-commit: gitleaks not installed; secret scanning runs only in CI." >&2
+fi
+
+# Same globs as each package's lint script.
+lint_package() {
+  package=$1
+  keep=$2
+  extra=$3
+  files=$(printf '%s\n' "$staged" | sed -n "s|^$package/||p" | grep -E "$keep" || true)
+  [ -n "$files" ] || return 0
+
+  echo "pre-commit: eslint em $package"
+  # NUL-delimited so a filename with a space is one argument, not two.
+  printf '%s' "$files" | tr '\n' '\0' | (cd "$package" && xargs -0 npx eslint $extra)
+}
+
+lint_package backend '^(src|apps|libs|test)/.+\.ts$' ''
+lint_package mobile '\.tsx?$' '--max-warnings 0'
+lint_package packages/core '^src/.+\.tsx?$' '--max-warnings 0'
+lint_package web '^src/.+\.tsx?$' '--max-warnings 0'

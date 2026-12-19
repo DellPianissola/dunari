@@ -1,0 +1,71 @@
+# No ports or restart here: Compose concatenates port lists across files, so each environment's
+# overlay declares its own.
+name: dunari
+
+services:
+  api:
+    container_name: dunari-api
+    build:
+      # ./backend: its production image must not depend on the frontend workspace.
+      context: ./backend
+    # Only what the API reads, never all of .env; env-allowlist.spec.ts keeps it in sync.
+    environment:
+      - DATABASE_URL=postgresql://${APP_DB_USER:?APP_DB_USER is missing from .env}:${APP_DB_PASSWORD:?APP_DB_PASSWORD is missing from .env}@db:5432/${POSTGRES_DB}
+      # The entrypoint migrates with it, then drops it before the API starts.
+      - MIGRATION_DATABASE_URL=postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      - API_PORT
+      - APP_DB_PASSWORD
+      - APP_DB_USER
+      - HEALTH_TIMEOUT_MS
+      - SHUTDOWN_GRACE_MS
+      - TRUST_PROXY_HOPS
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      # BusyBox wget: node:alpine ships no curl, and its --spider is unreliable.
+      test:
+        [
+          'CMD-SHELL',
+          'wget -q -O /dev/null http://localhost:${API_PORT:-3100}/health',
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+      start_interval: 2s
+    # Above SHUTDOWN_GRACE_MS, or Docker kills requests still in flight.
+    stop_grace_period: 20s
+    networks:
+      - internal
+
+  web:
+    container_name: dunari-web
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    networks:
+      - internal
+
+  db:
+    container_name: dunari-db
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - internal
+
+volumes:
+  pgdata:
+
+networks:
+  internal:

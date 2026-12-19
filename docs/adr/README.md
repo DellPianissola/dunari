@@ -1,0 +1,51 @@
+# Decisões de arquitetura (ADR)
+
+Uma decisão por arquivo, `NNNN-titulo-em-kebab-case.md`, numerada em sequência e nunca
+renumerada.
+
+## Índice
+
+| ADR | Decisão | Situação |
+| --- | --- | --- |
+| [0001](0001-stack-e-monorepo.md) | Stack e monorepo | A implementar |
+| [0002](0002-espaco-como-dono-do-dado-e-isolamento.md) | Espaço como dono do dado e isolamento | A implementar |
+| [0003](0003-autenticacao-e-sessao.md) | Autenticação e sessão | A implementar |
+| [0004](0004-membros-convite-e-saida.md) | Membros, convite e saída | A implementar |
+| [0005](0005-dinheiro-competencia-parcelas-e-recorrencia.md) | Dinheiro, competência, parcelas e recorrência | A implementar |
+| [0006](0006-offline-primeiro-e-sincronizacao.md) | Offline primeiro e sincronização entre aparelhos | A implementar |
+| [0007](0007-categorias-do-espaco.md) | Categorias do espaço | A implementar; conjunto padrão em aberto |
+| [0008](0008-metas-objetivos-patrimonio-e-contas-a-vencer.md) | Metas, objetivos, patrimônio e contas a vencer | A implementar |
+| [0009](0009-design-system-dunari.md) | Design system Dunari | Em implementação: tokens, marca em vetor e tela de entrada feitos; traçado da marca a aprovar |
+| [0010](0010-landing-cadastro-e-modelo-de-venda.md) | Landing, cadastro e modelo de venda | A implementar; gratuito na primeira versão, cobrança a decidir antes de publicar |
+| [0011](0011-infra-deploy-e-backup.md) | Infra, deploy e backup | A implementar |
+
+Situações: **Proposta** · **Aceita** (decidida, sem código a escrever) · **A implementar** ·
+**Parcial** (diz o que falta) · **Implementada** · **Por gatilho** · **Substituída pela NNNN**.
+
+## Como escrever uma ADR
+
+```markdown
+# ADR NNNN — Título que diz a decisão
+
+- **Status**: proposta | aceita (AAAA-MM-DD), <situação>
+- **Relacionadas**: NNNN (por quê), NNNN
+
+## Contexto
+O problema e o que força a decisão agora.
+
+## Decisão
+O que foi decidido, concreto o bastante para implementar.
+
+## Consequências
+O que muda, o que fica mais caro, o que se aceita perder.
+```
+
+- **Mudou a situação? A linha do índice muda no mesmo commit.** O índice é onde se lê o estado;
+  ADR com situação diferente do índice é a primeira coisa a corrigir.
+- **Decisão revista** dentro do mesmo escopo: seção `## Atualização (AAAA-MM-DD)` no fim, dizendo
+  o que caiu e por quê. **Decisão trocada por outra**: ADR nova, e a antiga vira "Substituída
+  pela NNNN" — ela não é apagada, porque o porquê dela ainda explica o código antigo.
+- **Detalhe de implementação** que não muda a decisão (nome de componente, arquivo) vai no
+  commit, não na ADR.
+- **Pergunta de produto sem resposta** fica numa seção `## Em aberto` da própria ADR, e a
+  situação no índice diz que há algo em aberto.

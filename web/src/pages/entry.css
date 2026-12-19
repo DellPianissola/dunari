@@ -1,0 +1,61 @@
+.dunari-entry {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-height: max(100svh, 680px);
+  overflow: hidden;
+  background: linear-gradient(
+    var(--dunari-scene-sky-top) 30%,
+    var(--dunari-scene-sky-bottom) 78%
+  );
+}
+
+.dunari-entry-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: clamp(20px, 3.2vw, 36px) clamp(20px, 6vw, 88px) 0;
+}
+
+.dunari-entry-main {
+  max-width: 41rem;
+  padding: clamp(40px, 9svh, 104px) clamp(20px, 6vw, 88px) 0;
+}
+
+.dunari-entry-main h1 {
+  margin: 0;
+  font-family: var(--dunari-font-display);
+  font-weight: 400;
+  font-size: clamp(2.5rem, min(1.4rem + 4.2vw, 9.5svh), 4.75rem);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  color: var(--dunari-text);
+}
+
+.dunari-entry-lead {
+  max-width: 30rem;
+  margin: clamp(18px, 2.4svh, 28px) 0 0;
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  line-height: 1.5;
+  color: var(--dunari-muted);
+}
+
+.dunari-entry-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: clamp(20px, 3svh, 32px) 0 0;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: var(--dunari-text);
+}
+
+.dunari-entry-status::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--dunari-accent);
+}

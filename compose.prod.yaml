@@ -1,0 +1,31 @@
+# Bounded logs: the default driver keeps every line forever, and a full shared disk takes
+# Postgres down with it.
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: '10m'
+      max-file: '5'
+
+services:
+  api:
+    <<: *logging
+    build:
+      target: production
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+    ports:
+      - '${API_BIND:-127.0.0.1:3101}:${API_PORT:-3100}'
+
+  web:
+    <<: *logging
+    build:
+      target: production
+    restart: unless-stopped
+    ports:
+      - '${WEB_BIND:-127.0.0.1:8181}:80'
+
+  db:
+    <<: *logging
+    restart: unless-stopped

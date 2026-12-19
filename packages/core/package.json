@@ -1,0 +1,28 @@
+{
+  "name": "@dunari/core",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Regras, cliente HTTP, sessão e sincronização compartilhados entre app e web. Consumido como fonte TypeScript, sem etapa de build.",
+  "exports": {
+    "./*": "./src/*.ts"
+  },
+  "scripts": {
+    "test": "jest",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src --max-warnings 0"
+  },
+  "dependencies": {
+    "@dunari/contracts": "*"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.18.0",
+    "@types/jest": "30.0.0",
+    "@types/node": "^24.0.0",
+    "eslint": "^9.0.0",
+    "globals": "^17.15.0",
+    "jest": "~30.5.2",
+    "ts-jest": "^29.4.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.20.0"
+  }
+}

@@ -1,0 +1,56 @@
+# ADR 0009 — Design system Dunari
+
+- **Status**: aceita (2026-12-19), a implementar
+- **Relacionadas**: 0001 (onde `brand/` mora), 0007 (paleta de categorias)
+
+## Contexto
+
+Há dois pacotes de design. O primeiro (`app-financas-design`) é a especificação funcional, com
+visual claro e neutro em Poppins e Inter. O segundo (`dunari-telas-conceito`) é a direção de
+arte escolhida: Arrakis e Caladan, petróleo como base, cobre para ação e meta, teal para
+entrada, marfim para texto e areia como acento, em DM Sans, com tema claro e escuro.
+
+As pranchas do Dunari são imagens geradas, não capturas de tela; servem de direção, não de
+medida. A marca aprovada existe só como PNG.
+
+## Decisão
+
+- **Função vem da especificação; aparência vem do Dunari.** Componentes, estados, casos de borda
+  e acessibilidade da especificação valem; cores, tipografia e raios dela não.
+- **Tokens em `brand/`**, em JSON, lidos pelo app, pela web e pelo `app.config.ts`. Nenhum hex
+  em componente; um teste na web reprova hex solto em CSS.
+- **Tokens semânticos, dois temas**: `background`, `surface`, `surfaceRaised`, `border`, `text`,
+  `muted`, `positive`, `negative`, `accent`, cada um com valor claro e escuro. Componente lê o
+  token, nunca a cor da paleta.
+- **Tema**: segue o sistema por padrão, com escolha manual (claro, escuro, sistema) guardada no
+  aparelho. Os dois temas são de primeira classe: todo componente é conferido nos dois.
+- **Cor com função fixa**: cobre é ação e meta; teal é entrada e saldo positivo; o tom de
+  negativo é gasto acima do previsto e saldo negativo. Positivo e negativo nunca dependem só da
+  cor: o sinal "−" acompanha.
+- **Tipografia**: DM Sans, auto-hospedada na web e embutida no app. Nenhuma fonte de CDN de
+  terceiro. Números com `tabular-nums`. **Marcellus** só no letreiro da marca e nos títulos das
+  áreas de marca (entrada, landing): é a serifa romana mais próxima do letreiro aprovado. Nunca
+  em tela de trabalho.
+- **Marca e paisagem são dados de `brand/`**: `mark.ts` (o D em vetor) e `scene.ts` (dunas, sol
+  e lua), com as cores por tema em `tokens.json → scene`. Web e app só desenham. A paisagem
+  aparece nas áreas de marca, nunca atrás de tabela, gráfico ou formulário.
+- **Navegação**: três destinos (Mês, Lançamentos, Ano). App com barra inferior; web com barra
+  lateral a partir de ~900 px e a mesma barra inferior abaixo disso.
+- **Web**: Mantine com tema derivado dos tokens. **App**: `StyleSheet` com hook de tema.
+- **Gráficos**: recharts (`@mantine/charts`) na web; `react-native-svg` no app, com a geometria
+  pura no `core`.
+- **Movimento** curto e funcional, sempre atrás de "reduzir movimento".
+- **Alvo de toque** de 44 px no mínimo, inclusive as colunas do gráfico anual, que a
+  especificação aponta como estreitas.
+
+## Em aberto
+
+- **Logo em vetor**: o `brand/mark.ts` é um traçado feito à mão sobre o PNG aprovado, em
+  2026-12-19. Serve para a tela; falta o dono aprovar o traçado e sair dele o ícone do app e o
+  favicon.
+
+## Consequências
+
+- Telas não desenhadas (login, cadastro, convite, categorias, carregamento, erro, vazio) são
+  desenhadas na implementação, com estes tokens.
+- Manter dois temas dobra a conferência visual de cada componente.

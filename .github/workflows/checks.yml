@@ -1,0 +1,125 @@
+name: Checks
+
+on:
+  workflow_call:
+
+jobs:
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.30.1
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Install gitleaks
+        run: |
+          base=https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}
+          archive=gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz
+          curl -sSfLO "$base/$archive"
+          curl -sSfL "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt" | grep " $archive\$" | sha256sum -c -
+          tar -xzf "$archive" gitleaks
+      - name: Secrets in the whole history
+        run: ./gitleaks git . --redact --no-banner
+      - name: Production dependencies, backend
+        working-directory: backend
+        run: npm audit --omit=dev --audit-level=high
+      - name: Production dependencies, web, core and contracts
+        run: node .github/scripts/audit-workspaces.mjs --fail=high --warn=high @dunari/web @dunari/core @dunari/contracts
+      - name: Production dependencies, mobile
+        run: node .github/scripts/audit-workspaces.mjs --fail=high --warn=high mobile
+
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/install
+        with:
+          directory: backend
+          prisma: true
+      - name: Lint
+        run: npm run lint:ci
+      # tsconfig.build.json leaves the specs out; this also enforces src/common/contracts.spec.ts.
+      - name: Typecheck, specs and API contracts included
+        run: npx tsc --noEmit
+      - name: Build
+        run: npm run build
+      - name: Unit tests
+        run: npm test
+
+  backend-e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/install
+        with:
+          directory: backend
+          prisma: true
+      - name: End-to-end tests (Postgres in Testcontainers)
+        run: npm run test:e2e
+
+  core:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/install
+      - name: Formatting, whole workspace
+        run: npm run format:check
+      - name: Typecheck contracts
+        run: npm run typecheck -w @dunari/contracts
+      - name: Lint
+        run: npm run lint -w @dunari/core
+      - name: Typecheck
+        run: npm run typecheck -w @dunari/core
+      - name: Tests
+        run: npm test -w @dunari/core
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/install
+      - name: Lint
+        run: npm run lint -w @dunari/web
+      - name: Typecheck
+        run: npm run typecheck -w @dunari/web
+      - name: Tests
+        run: npm test -w @dunari/web
+      # Only the build makes Vite resolve @dunari/core and brand/ from above the package.
+      - name: Build
+        run: npm run build -w @dunari/web
+
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/install
+      - name: Lint
+        run: npm run lint
+      - name: Typecheck
+        run: npx tsc --noEmit
+      - name: Tests
+        run: npm test
+      # Only expo export exercises Metro's resolution across the workspace.
+      - name: Bundle with Metro (expo export)
+        run: npx expo export --platform android --output-dir /tmp/expo-export-check
+        env:
+          EXPO_PUBLIC_API_URL: http://localhost:3100

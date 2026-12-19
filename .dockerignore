@@ -1,0 +1,17 @@
+# Context of the web image, which is the repo root: it needs brand/ and packages/ beside web/.
+**/node_modules
+**/dist
+**/coverage
+**/.expo
+.git
+.githooks
+.github
+backend
+# Only the manifest: npm needs it to see the workspace.
+mobile
+!mobile/package.json
+docs
+*.log
+.env
+.env.*
+!.env.example

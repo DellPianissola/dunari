@@ -1,0 +1,43 @@
+# ADR 0003 — Autenticação e sessão
+
+- **Status**: aceita (2026-12-19), a implementar
+- **Relacionadas**: 0002 (o usuário autenticado alimenta o RLS), 0006 (o app abre sem rede)
+
+## Contexto
+
+O cadastro é aberto e acontece na web e no app. A mesma conta entra nos dois. O app precisa
+abrir sem conexão, e a web não pode guardar credencial onde um script alcance.
+
+## Decisão
+
+- **Cadastro**: nome, e-mail e senha. Nada além disso é pedido para criar a conta.
+- **Senha**: argon2id. A política de composição mora em `shared/password-policy.json`, lida pelo
+  backend (autoridade) e pelo formulário (checklist ao vivo). Sem campo "confirme a senha": o
+  formulário tem botão de revelar.
+- **Tokens**: access JWT curto, só em memória; refresh token opaco, guardado como hash, com
+  **rotação a cada uso** e revogação. Reuso de refresh já rotacionado revoga a sessão.
+- **Duas entregas de sessão**, escolhidas no login (`session: 'body' | 'cookie'`):
+  - app: refresh no corpo, guardado no `expo-secure-store`;
+  - web: refresh em cookie `httpOnly`, `Secure`, `SameSite=Lax`, `Path=/auth/refresh`. Nunca
+    `localStorage`.
+- **Refresh single-flight** no `core`: uma renovação por vez no processo e, na web, entre abas
+  (Web Locks). Sem isso a rotação de uso único transforma duas renovações simultâneas em logout.
+- **O guard confere a sessão no banco a cada requisição**: sessão viva e conta não excluída.
+  Sair e trocar a senha derrubam o access token na hora.
+- **Só 401 encerra a sessão no cliente.** Falha de rede, timeout e 5xx mantêm o token: o app
+  abre sem conexão com o usuário guardado e confere a sessão quando a rede volta.
+- **E-mail**: confirmação que não bloqueia o uso e recuperação de senha, por SMTP atrás da porta
+  `MailSender`. O token viaja no fragmento do link. `forgot` responde sempre igual e no mesmo
+  tempo mínimo.
+- **Rate limiting** por IP e por conta em login, cadastro, recuperação e reenvio.
+- **Sair** encerra a sessão no servidor e apaga, no aparelho, tokens, base local e fila de
+  escrita (ADR 0006).
+
+Fora da primeira versão: login social, segundo fator, entrar por código.
+
+## Consequências
+
+- Uma consulta de sessão por requisição. Aceito pelo mesmo motivo do Citria: sem ela, sessão
+  encerrada continua lendo e escrevendo até o access token vencer.
+- Login social adiado significa que a Apple não exige "Sign in with Apple".
+- Criar conta e entrar pela primeira vez exigem rede; o offline vale dali em diante.

@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.json",
+  // Pinned to src so the emitted tree is dist/main.js, not dist/src/main.js: without it
+  // TypeScript infers the rootDir from every file it happens to include (prisma/seed.ts,
+  // prisma.config.ts), the whole output shifts one level down, and the image's
+  // `node dist/main.js` starts pointing at nothing. The dev seed runs from ts-node and
+  // doesn't need to be built.
+  "include": ["src/**/*"],
+  "exclude": ["node_modules", "test", "dist", "**/*spec.ts"]
+}

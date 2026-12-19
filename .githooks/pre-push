@@ -1,0 +1,84 @@
+#!/bin/sh
+# Refuses a push to origin's main, which only moves by pull request, then runs the CI checks
+# of the packages the push touches, minus e2e and expo export (too slow for a hook).
+# `git push --no-verify` skips both.
+set -e
+
+cd "$(git rev-parse --show-toplevel)"
+
+# Works on both sha1 and sha256 repos, where the all-zeros ref has a different length.
+zero=$(git hash-object --stdin </dev/null | tr '0-9a-f' '0')
+changed=""
+check_all=0
+saw_ref=0
+
+while read -r _local_ref local_sha remote_ref remote_sha; do
+  saw_ref=1
+  if [ "$1" = "origin" ] && [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "pre-push: main only moves by merging a pull request (develop -> main) on GitHub." >&2
+    exit 1
+  fi
+  [ "$local_sha" = "$zero" ] && continue
+  if [ "$remote_sha" = "$zero" ]; then
+    check_all=1
+  else
+    changed="$changed
+$(git diff --name-only "$remote_sha" "$local_sha")"
+  fi
+done
+
+# No refs on stdin: the push is unknown, so check everything.
+[ "$saw_ref" = 1 ] || check_all=1
+
+touched() {
+  [ "$check_all" = 1 ] && return 0
+  printf '%s\n' "$changed" | grep -q "^$1/"
+}
+
+workspace_manifest_touched() {
+  [ "$check_all" = 1 ] && return 0
+  printf '%s\n' "$changed" | grep -qE '^package(-lock)?\.json$'
+}
+
+# An npm below the engines floor writes a lock that CI's npm ci rejects as "out of sync".
+assert_lock_in_sync() {
+  (cd "$1" && npm ci --dry-run >/dev/null 2>&1) && return 0
+  if [ "$1" = "." ]; then where="the workspace root"; else where="$1/"; fi
+  echo "pre-push: package-lock.json in $where is out of sync with package.json." >&2
+  echo "Run 'npm install' there with npm >= 11.19 (see engines) and commit the lock." >&2
+  return 1
+}
+
+# shared/ holds the rules both suites verify themselves against.
+if touched backend || touched shared; then
+  echo "pre-push: backend"
+  assert_lock_in_sync backend
+  (
+    cd backend
+    npm run lint:ci
+    npx tsc --noEmit
+    npm run build
+    npm test
+  )
+fi
+
+# One unit: both apps compile @dunari/core from source, so a core change only fails in a consumer.
+if touched packages || touched mobile || touched web || touched brand || touched shared || workspace_manifest_touched; then
+  echo "pre-push: workspace (contracts + core + web + mobile)"
+  assert_lock_in_sync .
+  # Check only: a hook that rewrites staged files pushes code nobody read.
+  npm run format:check
+  npm run typecheck -w @dunari/contracts
+  npm run lint -w @dunari/core
+  npm run typecheck -w @dunari/core
+  npm test -w @dunari/core
+  npm run lint -w @dunari/web
+  npm run typecheck -w @dunari/web
+  npm test -w @dunari/web
+  (
+    cd mobile
+    npm run lint
+    npx tsc --noEmit
+    npm test
+  )
+fi

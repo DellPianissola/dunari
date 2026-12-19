@@ -1,0 +1,12 @@
+# This repo is developed on Windows with core.autocrlf=true, so a fresh clone rewrites LF
+# into CRLF. For most files that is harmless. For anything a POSIX shell executes it is not:
+# `set -e\r` makes the Alpine sh inside the dev containers die with "illegal option -", and
+# the container just restart-loops. Keep these LF no matter who checks them out.
+*.sh text eol=lf
+.githooks/* text eol=lf
+docker-entrypoint* text eol=lf
+
+# Read by shell and by Docker, both of which treat a trailing \r as part of the value.
+Dockerfile text eol=lf
+*.env text eol=lf
+.env.example text eol=lf

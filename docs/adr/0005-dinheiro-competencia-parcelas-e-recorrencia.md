@@ -1,0 +1,57 @@
+# ADR 0005 — Dinheiro, competência, parcelas e recorrência
+
+- **Status**: aceita (2026-12-19), a implementar
+- **Relacionadas**: 0006 (o cliente calcula), 0008 (contas a vencer usam o dia e a recorrência)
+
+## Contexto
+
+A especificação do protótipo guarda o valor de cada parcela (`v = total ÷ n`) como número de
+ponto flutuante, o mês como `0–11` de um único ano e a pessoa como uma letra fixa. Os três
+quebram num produto real: a divisão perde centavos, a parcela não cruza dezembro e as pessoas
+são membros de um espaço (ADR 0002). O painel do Dunari mostra ainda "Próximo pagamento:
+Aluguel", que pede um gasto que se repete todo mês.
+
+## Decisão
+
+**Dinheiro**
+
+- Todo valor é **inteiro em centavos**, do banco à tela. Ponto flutuante não aparece em conta
+  nenhuma; a formatação é o único ponto que divide por 100.
+- Moeda única, real. Não há coluna de moeda.
+- O campo de valor aceita "12,50" e "1.297,20"; o que não vira inteiro maior que zero mantém o
+  botão desabilitado.
+
+**Competência**
+
+- Mês é **ano-mês civil** (`"2026-12"` no contrato, `date` no dia 1 no banco). Dia é `1–31`
+  opcional. São valores digitados, não instantes: nenhum fuso entra na conta.
+- Dia maior que o último dia do mês cai no último dia.
+
+**Gasto** (`expenses`): nome, categoria, quem gastou, mês de início, dia, e um de três tipos.
+
+| Tipo | Campos | Pesa no mês `m` quando |
+| --- | --- | --- |
+| À vista | `total_cents` | `m` = mês de início |
+| Parcelado | `total_cents`, `installments` (2–24), `first_installment` | `m ≥ início` e `first_installment + (m − início) ≤ installments` |
+| Recorrente | `total_cents` por mês, `end_month` opcional | `início ≤ m ≤ end_month` (sem fim: sempre) |
+
+- **Parcela**: valor base `floor(total ÷ n)`; o resto em centavos vai para as primeiras
+  parcelas, um centavo cada. A soma das parcelas é sempre o total.
+- `first_installment` existe para a compra que já estava em andamento quando foi lançada.
+- Parcela e recorrência são **derivadas**, nunca materializadas em linhas por mês. Um gasto é
+  uma linha, e a mesma regra pura (`weighsIn(expense, month)`) responde por lista, mês e ano.
+- Editar um parcelado troca total e número de parcelas, mantendo o mês de início.
+- Mudar o valor de um recorrente a partir de um mês encerra o atual no mês anterior e cria
+  outro. O passado não é reescrito.
+
+**Entrada** (`incomes`): mês, nome, valor em centavos e, opcionalmente, de qual membro.
+
+**Derivados** (todos puros, no `core`): gastos do mês, entradas do mês, sobra, parcelas que
+continuam no mês seguinte, totais por categoria, por pessoa, por forma de pagamento e o ano.
+
+## Consequências
+
+- Não existe estado "pago" de uma parcela ou de uma conta. Se entrar, é campo novo por mês e
+  ADR nova.
+- Recorrente sem fim entra no cálculo de todo mês futuro; a visão anual o conta nos doze meses.
+- Outra moeda exigiria coluna e conversão: fora de escopo, declarado.
