@@ -1,0 +1,78 @@
+import { render } from '@testing-library/react';
+import { afterEach, describe, expect, it } from 'vitest';
+import { type Played, restoreMotion, stubMotion } from '../../testing/motion';
+import { useListMotion } from './useListMotion';
+
+const ROW = 40;
+
+function List({ items }: { items: string[] }) {
+  const list = useListMotion<HTMLUListElement>();
+  return (
+    <ul ref={list}>
+      {items.map((item, index) => (
+        <li key={item} data-top={index * ROW} data-height={ROW}>
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const of = (played: Played[], text: string) =>
+  played.filter(({ element }) => element.textContent === text);
+
+describe('useListMotion', () => {
+  afterEach(restoreMotion);
+
+  it('plays nothing on the first render', () => {
+    const played = stubMotion();
+    render(<List items={['a', 'b']} />);
+
+    expect(played).toHaveLength(0);
+  });
+
+  it('slides a row from where it was to where it is', () => {
+    const played = stubMotion();
+    const { rerender } = render(<List items={['a', 'b']} />);
+    rerender(<List items={['b', 'a']} />);
+
+    expect(of(played, 'a')[0].frames[0].transform).toBe(
+      `translate(0px, ${-ROW}px)`,
+    );
+    expect(of(played, 'b')[0].frames[0].transform).toBe(
+      `translate(0px, ${ROW}px)`,
+    );
+  });
+
+  it('fades a new row in and leaves the still ones alone', () => {
+    const played = stubMotion();
+    const { rerender } = render(<List items={['a']} />);
+    rerender(<List items={['a', 'b']} />);
+
+    expect(of(played, 'a')).toHaveLength(0);
+    expect(of(played, 'b')[0].frames[0]).toMatchObject({ opacity: 0 });
+  });
+
+  it('keeps a removed row on screen until it has faded out', () => {
+    const played = stubMotion();
+    const { rerender, container } = render(<List items={['a', 'b']} />);
+    rerender(<List items={['a']} />);
+
+    const ghost = container.querySelector('[data-leaving]') as HTMLElement;
+    expect(ghost).toHaveTextContent('b');
+    expect(ghost).toHaveAttribute('aria-hidden', 'true');
+    expect(ghost.style.top).toBe(`${ROW}px`);
+
+    of(played, 'b')[0].animation.finish();
+    expect(container.querySelector('[data-leaving]')).toBeNull();
+  });
+
+  it('stays still for whoever asked for less motion', () => {
+    const played = stubMotion(false);
+    const { rerender, container } = render(<List items={['a', 'b']} />);
+    rerender(<List items={['b']} />);
+
+    expect(played).toHaveLength(0);
+    expect(container.querySelector('[data-leaving]')).toBeNull();
+  });
+});

@@ -6,17 +6,21 @@ import {
   monthIncomes,
   monthSummary,
 } from '@dunari/core/lib/ledger';
+import { emptyText } from '@dunari/core/lib/filters';
 import { formatCents } from '@dunari/core/lib/money';
 import { entryCount, SCREEN_TEXTS, SCREENS } from '@dunari/core/lib/screens';
-import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { CategoryBadge } from '../../components/CategoryIcon';
 import { Card } from '../../components/PageHeader';
 import { useEntryModal } from '../../components/useEntryModal';
+import { useListMotion } from '../../motion/useListMotion';
 import { IncomesCard } from './IncomesCard';
+import { useFilteredSpace } from './ledgerFilter';
 import { MonthHeader, type PeriodProps } from './MonthHeader';
 
 export function EntriesPage({ month, onMonth }: PeriodProps) {
-  const { space, categories, expenses, incomes } = useSpace();
+  const { space, categories, expenses, incomes, filtering, filteringIncomes } =
+    useFilteredSpace();
+  const ledger = useListMotion<HTMLUListElement>();
   const { openExpense, openIncome, modal } = useEntryModal(month);
   const entries = monthEntries(expenses, month);
   const summary = monthSummary(expenses, incomes, month);
@@ -40,7 +44,7 @@ export function EntriesPage({ month, onMonth }: PeriodProps) {
           }
         >
           {entries.length ? (
-            <ul className="dunari-ledger">
+            <ul ref={ledger} className="dunari-ledger">
               {entries.map((entry) => (
                 <li key={entry.expense.id}>
                   <button
@@ -68,13 +72,14 @@ export function EntriesPage({ month, onMonth }: PeriodProps) {
               ))}
             </ul>
           ) : (
-            <p className="dunari-empty">{SCREEN_TEXTS.noExpenses}</p>
+            <p className="dunari-empty">{emptyText('expenses', filtering)}</p>
           )}
         </Card>
 
         <IncomesCard
           incomes={monthIncomes(incomes, month)}
           space={space}
+          filtering={filteringIncomes}
           onOpen={openIncome}
         />
       </div>

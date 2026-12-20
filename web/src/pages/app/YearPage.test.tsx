@@ -42,7 +42,7 @@ describe('YearPage', () => {
     expect(screen.getByText('2026')).toBeVisible();
     expect(screen.getByText('R$ 2.000,00')).toBeVisible();
     expect(screen.getByText('R$ 1.900,00')).toBeVisible();
-    expect(screen.getByText('R$ 100,00', { selector: 'p' })).toBeVisible();
+    expect(screen.getByText('R$ 100,00', { selector: 'p span' })).toBeVisible();
   });
 
   it('writes each month with balance and accumulated', () => {
@@ -69,6 +69,35 @@ describe('YearPage', () => {
     expect(cells('Fevereiro')[2]).toHaveAttribute('data-tone', 'positive');
     expect(cells('Março')[2]).toHaveTextContent('R$ 0,00');
     expect(cells('Março')[2]).not.toHaveAttribute('data-tone');
+  });
+
+  it('sorts the table by the column clicked, biggest first, then flips', () => {
+    show();
+    const order = () =>
+      within(screen.getAllByRole('rowgroup')[1])
+        .getAllByRole('rowheader')
+        .map((cell) => cell.textContent);
+    const header = (name: string) => screen.getByRole('columnheader', { name });
+
+    expect(order().slice(0, 2)).toEqual(['Janeiro', 'Fevereiro']);
+    expect(header('Mês')).toHaveAttribute('aria-sort', 'ascending');
+
+    fireEvent.click(within(header('Gastos')).getByRole('button'));
+    expect(order().slice(0, 3)).toEqual(['Janeiro', 'Fevereiro', 'Março']);
+    expect(header('Gastos')).toHaveAttribute('aria-sort', 'descending');
+    expect(header('Mês')).not.toHaveAttribute('aria-sort');
+
+    fireEvent.click(within(header('Saldo do mês')).getByRole('button'));
+    expect(order()[0]).toBe('Fevereiro');
+    expect(order()[11]).toBe('Janeiro');
+
+    fireEvent.click(within(header('Saldo do mês')).getByRole('button'));
+    expect(order()[0]).toBe('Janeiro');
+    expect(header('Saldo do mês')).toHaveAttribute('aria-sort', 'ascending');
+
+    fireEvent.click(within(header('Mês')).getByRole('button'));
+    expect(order()).toHaveLength(12);
+    expect(order().slice(0, 2)).toEqual(['Janeiro', 'Fevereiro']);
   });
 
   it('steps the year and opens a month', () => {

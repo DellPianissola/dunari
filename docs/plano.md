@@ -37,7 +37,7 @@ Feita em parte em 2026-12-19.
 - Categorias com o conjunto padrão de dez (ADR 0007).
 - Telas na web e no app: Visão mensal, Lançamentos, Visão anual, gasto e entrada.
 - **Falta**: persistir a base e a fila no aparelho (porta `LocalStore`), descartar operação
-  vencida, filtro por pessoa.
+  vencida, filtros no app (na web: nome, pagamento, categoria e pessoa).
 
 ## Fase 3 — Mais de uma pessoa
 

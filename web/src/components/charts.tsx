@@ -160,8 +160,12 @@ export function PairedBars({ rows }: { rows: BarPair[] }) {
   const peak = Math.max(...rows.flatMap((row) => [row.income, row.expense]));
   return (
     <div aria-hidden className="dunari-bars">
-      {rows.map((row) => (
-        <div key={row.label} className="dunari-bars-month">
+      {rows.map((row, order) => (
+        <div
+          key={row.label}
+          className="dunari-bars-month"
+          style={{ '--order': order } as CSSProperties}
+        >
           <div className="dunari-bars-pair">
             <span data-kind="income" style={barStyle(row.income, peak)} />
             <span data-kind="expense" style={barStyle(row.expense, peak)} />

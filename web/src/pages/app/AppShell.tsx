@@ -22,6 +22,7 @@ import { isPlainClick, navigate, SCREEN_PATHS, screenAt } from '../../routes';
 import { ICON_SIZE } from '../../theme';
 import { AccountMenu } from './AccountMenu';
 import { EntriesPage } from './EntriesPage';
+import { LedgerFilterProvider } from './ledgerFilter';
 import { MonthPage } from './MonthPage';
 import { SyncNotice } from './SyncNotice';
 import { useLeaveGuard } from './useLeaveGuard';
@@ -85,22 +86,24 @@ export function AppShell({ path }: { path: string }) {
         </div>
       </aside>
       <main className="dunari-main">
-        {screen === 'month' && <MonthPage month={month} onMonth={setMonth} />}
-        {screen === 'entries' && (
-          <EntriesPage month={month} onMonth={setMonth} />
-        )}
-        {screen === 'year' && (
-          <YearPage
-            year={year}
-            onYear={(next) =>
-              setMonth(addMonths(month, (next - year) * MONTHS_IN_YEAR))
-            }
-            onOpenMonth={(next) => {
-              setMonth(next);
-              navigate(SCREEN_PATHS.month);
-            }}
-          />
-        )}
+        <LedgerFilterProvider>
+          {screen === 'month' && <MonthPage month={month} onMonth={setMonth} />}
+          {screen === 'entries' && (
+            <EntriesPage month={month} onMonth={setMonth} />
+          )}
+          {screen === 'year' && (
+            <YearPage
+              year={year}
+              onYear={(next) =>
+                setMonth(addMonths(month, (next - year) * MONTHS_IN_YEAR))
+              }
+              onOpenMonth={(next) => {
+                setMonth(next);
+                navigate(SCREEN_PATHS.month);
+              }}
+            />
+          )}
+        </LedgerFilterProvider>
       </main>
     </div>
   );

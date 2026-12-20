@@ -65,3 +65,15 @@ continuam no mês seguinte, totais por categoria, por pessoa, por forma de pagam
 - O recorrente só é dividido em dois quando o **valor** muda num mês depois do início. Trocar
   nome, categoria ou pessoa continua valendo para a série inteira.
 - O servidor aceita meses de 2000 a 2199.
+
+## Atualização (2026-12-20): filtros
+
+- O filtro é do cliente e vale para as três telas ao mesmo tempo: nome, tipo de pagamento,
+  categoria e pessoa. Dentro de uma dimensão basta bater com uma opção; entre dimensões, todas
+  precisam bater.
+- Nome ignora maiúsculas e acentos e procura em gastos e em entradas.
+- Pessoa bate só com o que é creditado a ela: "Os dois" e ex-membro são opções à parte. Vale
+  para gastos e para entradas.
+- Tipo de pagamento e categoria só existem em gasto: sozinhos, não mexem nas entradas. O saldo
+  em tela passa a ser entradas menos os gastos filtrados.
+- Totais, gráficos, próximo pagamento e acumulado são calculados sobre o que sobrou do filtro.

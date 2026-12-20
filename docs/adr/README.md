@@ -11,7 +11,7 @@ renumerada.
 | [0002](0002-espaco-como-dono-do-dado-e-isolamento.md) | Espaço como dono do dado e isolamento | Implementada, menos convite e papéis de dono |
 | [0003](0003-autenticacao-e-sessao.md) | Autenticação e sessão | Em implementação: falta e-mail de confirmação e recuperação |
 | [0004](0004-membros-convite-e-saida.md) | Membros, convite e saída | A implementar |
-| [0005](0005-dinheiro-competencia-parcelas-e-recorrencia.md) | Dinheiro, competência, parcelas e recorrência | Em implementação: falta o filtro por pessoa |
+| [0005](0005-dinheiro-competencia-parcelas-e-recorrencia.md) | Dinheiro, competência, parcelas e recorrência | Em implementação: falta o filtro no app |
 | [0006](0006-offline-primeiro-e-sincronizacao.md) | Offline primeiro e sincronização entre aparelhos | Em implementação: falta a base persistida no aparelho |
 | [0007](0007-categorias-do-espaco.md) | Categorias do espaço | Em implementação: dez padrão em uso, a validar; falta criar e arquivar |
 | [0008](0008-metas-objetivos-patrimonio-e-contas-a-vencer.md) | Metas, objetivos, patrimônio e contas a vencer | A implementar |

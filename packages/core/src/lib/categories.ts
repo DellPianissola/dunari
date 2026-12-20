@@ -48,6 +48,12 @@ export function categoryOf(
   return categories.find((category) => category.id === id);
 }
 
+export function listedCategories(categories: CategoryView[]): CategoryView[] {
+  return categories
+    .filter((category) => !category.deleted)
+    .sort((a, b) => a.position - b.position);
+}
+
 export function offeredCategories(
   categories: CategoryView[],
   selectedId: string | null,

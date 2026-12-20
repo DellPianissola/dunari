@@ -55,6 +55,7 @@ describe('motion variables', () => {
       '--dunari-duration-spring': '650ms',
       '--dunari-stagger-base': '70ms',
       '--dunari-stagger-short': '40ms',
+      '--dunari-scale-press': '0.97',
     });
     expect(variables['--dunari-spring']).toMatch(/^linear\(0, .+, 1\)$/);
   });
@@ -75,6 +76,9 @@ describe('scale variables', () => {
       '--dunari-icon-size-md': '18px',
       '--dunari-opacity-category-tint': '0.16',
       '--dunari-touch-min': '44px',
+      '--dunari-size-filter-panel': '384px',
+      '--dunari-size-bar-radius': '5px',
+      '--dunari-opacity-hint': '0.5',
     });
   });
 

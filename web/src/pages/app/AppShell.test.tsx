@@ -1,6 +1,12 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PAUL, spaceValue } from '../../../testing/fixtures';
+import {
+  CATEGORIES,
+  expense,
+  income,
+  PAUL,
+  spaceValue,
+} from '../../../testing/fixtures';
 import { renderUi } from '../../../testing/render';
 import { useRoute } from '../../routes';
 import { AppShell } from './AppShell';
@@ -42,6 +48,90 @@ describe('AppShell', () => {
     vi.setSystemTime(new Date(2026, 11, 15));
   });
   afterEach(() => vi.useRealTimers());
+
+  it('filters every screen with the same filter', () => {
+    show(
+      {
+        expenses: [
+          expense({ id: 'rent', name: 'Aluguel', totalCents: 100000 }),
+          expense({
+            id: 'market',
+            name: 'Feira',
+            categoryId: 'market',
+            totalCents: 20000,
+          }),
+        ],
+        incomes: [income({ name: 'Salário', amountCents: 500000 })],
+      },
+      '/lancamentos',
+    );
+    const nav = within(screen.getByRole('navigation', { name: 'Principal' }));
+    expect(screen.getByText('Aluguel')).toBeVisible();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Buscar por nome' }), {
+      target: { value: 'feira' },
+    });
+    expect(screen.queryByText('Aluguel')).toBeNull();
+    expect(screen.getByText('Feira')).toBeVisible();
+    expect(screen.getByText('1 lançamento · R$ 200,00')).toBeVisible();
+    expect(
+      screen.getByText('Nenhuma entrada com estes filtros.'),
+    ).toBeVisible();
+
+    fireEvent.click(nav.getByRole('link', { name: 'Visão anual' }));
+    expect(
+      screen.getByRole('textbox', { name: 'Buscar por nome' }),
+    ).toHaveValue('feira');
+    expect(
+      screen.getByText('-R$ 200,00', { selector: 'p span' }),
+    ).toBeVisible();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Limpar busca' }));
+    expect(
+      screen.getByText('R$ 3.800,00', { selector: 'p span' }),
+    ).toBeVisible();
+  });
+
+  it('blames the filter for empty incomes only when it reaches them', async () => {
+    show({ expenses: [expense({ id: 'rent', name: 'Aluguel' })] });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Filtros/ }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Mercado' }));
+    expect(screen.getAllByText('Nenhum gasto com estes filtros.')).not.toEqual(
+      [],
+    );
+    expect(screen.getByText('Nenhuma entrada neste mês.')).toBeVisible();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Buscar por nome' }), {
+      target: { value: 'x' },
+    });
+    expect(
+      screen.getByText('Nenhuma entrada com estes filtros.'),
+    ).toBeVisible();
+  });
+
+  it('forgets a picked category once the space no longer has it', async () => {
+    show(
+      { expenses: [expense({ id: 'rent', name: 'Aluguel' })] },
+      '/lancamentos',
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /^Filtros/ }));
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Mercado' }));
+    expect(screen.queryByText('Aluguel')).toBeNull();
+
+    space.current = spaceValue({
+      expenses: [expense({ id: 'rent', name: 'Aluguel' })],
+      categories: CATEGORIES.filter(({ id }) => id !== 'market'),
+    }) as never;
+    fireEvent.click(screen.getByRole('button', { name: 'Mês seguinte' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
+
+    expect(screen.getByText('Aluguel')).toBeVisible();
+    expect(screen.getByRole('button', { name: /^Filtros/ })).toHaveTextContent(
+      /^Filtros$/,
+    );
+  });
 
   it('moves between the three screens and marks where it is', () => {
     show();

@@ -17,6 +17,7 @@ import {
   nextDue,
   yearRows,
 } from '@dunari/core/lib/ledger';
+import { emptyText } from '@dunari/core/lib/filters';
 import { formatCents } from '@dunari/core/lib/money';
 import {
   addMonths,
@@ -25,19 +26,23 @@ import {
   yearOf,
 } from '@dunari/core/lib/month';
 import { entryCountIn, SCREEN_TEXTS, SCREENS } from '@dunari/core/lib/screens';
-import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { colorOf } from '../../components/CategoryIcon';
+import { Cents } from '../../components/Cents';
 import { AreaLine, Donut, StackedBar } from '../../components/charts';
 import { Legend } from '../../components/Legend';
 import { Card } from '../../components/PageHeader';
 import { StatCard } from '../../components/StatCard';
 import { useEntryModal } from '../../components/useEntryModal';
+import { useListMotion } from '../../motion/useListMotion';
 import { categoryColor } from '../../theme';
 import { IncomesCard } from './IncomesCard';
+import { useFilteredSpace } from './ledgerFilter';
 import { MonthHeader, type PeriodProps } from './MonthHeader';
 
 export function MonthPage({ month, onMonth }: PeriodProps) {
-  const { space, categories, expenses, incomes } = useSpace();
+  const { space, categories, expenses, incomes, filtering, filteringIncomes } =
+    useFilteredSpace();
+  const biggest = useListMotion<HTMLUListElement>();
   const { openExpense, openIncome, modal } = useEntryModal(month);
   const entries = monthEntries(expenses, month);
   const summary = monthSummary(expenses, incomes, month);
@@ -79,7 +84,7 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
             data-size="xl"
             data-tone={accumulatedCents < 0 ? 'negative' : undefined}
           >
-            {formatCents(accumulatedCents)}
+            <Cents value={accumulatedCents} />
           </p>
           <AreaLine
             values={rows.map((row) => row.accumulatedCents)}
@@ -108,7 +113,7 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
           </Card>
           <Card title={SCREEN_TEXTS.carried}>
             <p className="dunari-figure" data-size="lg">
-              {formatCents(carriedCents)}
+              <Cents value={carriedCents} />
             </p>
             <p className="dunari-caption">
               {entryCountIn(carried.length, addMonths(month, 1))}
@@ -151,14 +156,16 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
                   }))}
                 />
                 <p>
-                  <strong>{formatCents(summary.expenseCents)}</strong>
+                  <strong>
+                    <Cents value={summary.expenseCents} />
+                  </strong>
                   <small>{SCREEN_TEXTS.inMonth}</small>
                 </p>
               </div>
               <Legend rows={categoryRows} />
             </div>
           ) : (
-            <p className="dunari-empty">{SCREEN_TEXTS.noExpenses}</p>
+            <p className="dunari-empty">{emptyText('expenses', filtering)}</p>
           )}
         </Card>
 
@@ -166,7 +173,7 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
           title={isShared(space) ? SCREEN_TEXTS.byMember : SCREEN_TEXTS.biggest}
         >
           {entries.length === 0 ? (
-            <p className="dunari-empty">{SCREEN_TEXTS.noExpenses}</p>
+            <p className="dunari-empty">{emptyText('expenses', filtering)}</p>
           ) : isShared(space) ? (
             <>
               <StackedBar
@@ -179,7 +186,7 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
               <Legend rows={memberRows} />
             </>
           ) : (
-            <ul className="dunari-rows">
+            <ul ref={biggest} className="dunari-rows">
               {biggestEntries(entries).map((entry) => (
                 <li key={entry.expense.id}>
                   <button
@@ -203,6 +210,7 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
         <IncomesCard
           incomes={monthIncomes(incomes, month)}
           space={space}
+          filtering={filteringIncomes}
           onOpen={openIncome}
         />
       </div>

@@ -27,9 +27,18 @@ const MODAL_OVERLAY_BLUR = 3;
 const MODAL_TITLE_WEIGHT = 600;
 const MODAL_TRANSITION = {
   in: { opacity: 1, transform: 'translateY(0) scale(1)' },
-  out: { opacity: 0, transform: `translateY(${SPACING[2]}px) scale(0.97)` },
+  out: {
+    opacity: 0,
+    transform: `translateY(${SPACING[2]}px) scale(${MOTION.scale.press})`,
+  },
   transitionProperty: 'opacity, transform',
 };
+
+const POP = {
+  duration: MOTION.duration.fast,
+  timingFunction: MOTION.easeOut,
+};
+export const POP_FROM_RIGHT = { ...POP, transition: 'pop-top-right' } as const;
 
 export { ICON_SIZE, MOTION };
 
@@ -137,6 +146,19 @@ export const theme = createTheme({
         title: {
           fontSize: fontSize('heading'),
           fontWeight: MODAL_TITLE_WEIGHT,
+        },
+      },
+    },
+    Popover: {
+      defaultProps: {
+        radius: RADIUS.card,
+        shadow: 'lg',
+        transitionProps: { ...POP, transition: 'pop-top-left' },
+      },
+      styles: {
+        dropdown: {
+          background: color('surface'),
+          borderColor: color('border'),
         },
       },
     },

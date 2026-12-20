@@ -12,6 +12,31 @@ export interface ChoiceOption {
   icon?: ReactNode;
 }
 
+interface ChoiceProps {
+  type: 'radio' | 'checkbox';
+  name: string;
+  option: ChoiceOption;
+  checked: boolean;
+  onChange(): void;
+}
+
+export function Choice({ type, name, option, checked, onChange }: ChoiceProps) {
+  return (
+    <label
+      className="dunari-choice"
+      style={
+        option.tone
+          ? ({ '--choice-tone': option.tone } as CSSProperties)
+          : undefined
+      }
+    >
+      <input type={type} name={name} checked={checked} onChange={onChange} />
+      {option.icon}
+      {option.label}
+    </label>
+  );
+}
+
 interface ChoiceGroupProps {
   legend: string;
   options: ChoiceOption[];
@@ -32,24 +57,14 @@ export function ChoiceGroup({
       <legend id={legendId}>{legend}</legend>
       <div className="dunari-choices">
         {options.map((option) => (
-          <label
+          <Choice
             key={option.value}
-            className="dunari-choice"
-            style={
-              option.tone
-                ? ({ '--choice-tone': option.tone } as CSSProperties)
-                : undefined
-            }
-          >
-            <input
-              type="radio"
-              name={name}
-              checked={value === option.value}
-              onChange={() => onChange(option.value)}
-            />
-            {option.icon}
-            {option.label}
-          </label>
+            type="radio"
+            name={name}
+            option={option}
+            checked={value === option.value}
+            onChange={() => onChange(option.value)}
+          />
         ))}
       </div>
     </fieldset>

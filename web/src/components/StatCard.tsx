@@ -1,6 +1,6 @@
 import type { Icon } from '@tabler/icons-react';
-import { formatCents } from '@dunari/core/lib/money';
 import { ICON_SIZE } from '../theme';
+import { Cents } from './Cents';
 import { Card } from './PageHeader';
 
 interface Props {
@@ -23,7 +23,7 @@ export function StatCard({ label, cents, tone, icon: StatIcon }: Props) {
         data-size="lg"
         data-tone={tone === 'balance' ? balanceTone : tone}
       >
-        {formatCents(cents)}
+        <Cents value={cents} />
       </p>
     </Card>
   );

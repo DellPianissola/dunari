@@ -1,5 +1,5 @@
 import { type RefObject, useLayoutEffect, useRef } from 'react';
-import { MOTION } from '../../theme';
+import { canAnimate, offsetOf, play, settle, SPRING } from '../../motion/flip';
 
 interface Box {
   top: number;
@@ -9,17 +9,6 @@ interface Box {
 type Target = RefObject<HTMLElement | null>;
 
 const FLIP = 'dunari-flip';
-const MOTION_ALLOWED = '(prefers-reduced-motion: no-preference)';
-const FALLBACK_EASING = 'ease-out';
-const TIMING = { duration: MOTION.duration.spring, easing: MOTION.spring };
-
-function canAnimate(element: HTMLElement | null): element is HTMLElement {
-  return (
-    typeof element?.animate === 'function' &&
-    typeof DOMMatrixReadOnly === 'function' &&
-    window.matchMedia?.(MOTION_ALLOWED).matches
-  );
-}
 
 function stretch(was: Box, now: Box): string | null {
   return was.height === now.height || now.height === 0
@@ -29,22 +18,6 @@ function stretch(was: Box, now: Box): string | null {
 
 function shift(was: Box, now: Box): string | null {
   return was.top === now.top ? null : `translateY(${was.top - now.top}px)`;
-}
-
-function settle(element: HTMLElement) {
-  element
-    .getAnimations()
-    .filter((animation) => animation.id === FLIP)
-    .forEach((animation) => animation.cancel());
-}
-
-function play(element: HTMLElement, from: string) {
-  const frames = [{ transform: from }, { transform: 'none' }];
-  try {
-    element.animate(frames, TIMING).id = FLIP;
-  } catch {
-    element.animate(frames, { ...TIMING, easing: FALLBACK_EASING }).id = FLIP;
-  }
 }
 
 export function useFlip(scaled: Target, moved: Target, trigger: unknown) {
@@ -61,19 +34,25 @@ export function useFlip(scaled: Target, moved: Target, trigger: unknown) {
     const seen = new Map<HTMLElement, Box>();
 
     for (const part of [surface, ...shifted]) {
-      const { m22: scale, m42: offset } = new DOMMatrixReadOnly(
-        getComputedStyle(part).transform,
-      );
+      const offset = offsetOf(part);
       const rect = part.getBoundingClientRect();
-      const now = { top: rect.top - offset, height: rect.height / scale };
+      const now = {
+        top: rect.top - offset.y,
+        height: rect.height / offset.scaleY,
+      };
       const rest = resting.current.get(part);
       seen.set(part, now);
       if (!changed || !rest) continue;
 
-      const was = { top: rest.top + offset, height: rest.height * scale };
+      const was = {
+        top: rest.top + offset.y,
+        height: rest.height * offset.scaleY,
+      };
       const from = part === surface ? stretch(was, now) : shift(was, now);
-      settle(part);
-      if (from) play(part, from);
+      settle(part, FLIP);
+      if (from) {
+        play(part, FLIP, [{ transform: from }, { transform: 'none' }], SPRING);
+      }
     }
     resting.current = seen;
   });

@@ -15,6 +15,7 @@ export const DISPLAY_FONT = tokens.font.display;
 export const RADIUS = tokens.radius;
 export const SPACING = tokens.spacing;
 export const TOUCH_MIN = tokens.size.touchMin;
+export const SIZE = tokens.size;
 
 export type CategoryColorKey = keyof typeof tokens.category;
 
@@ -33,6 +34,7 @@ export const MOTION = {
   spring: `linear(${tokens.motion.spring.join(', ')})`,
   duration: tokens.motion.duration,
   stagger: tokens.motion.stagger,
+  scale: tokens.motion.scale,
 };
 
 const PX_PER_REM = 16;
@@ -62,6 +64,7 @@ export function motionVariables(): Record<string, string> {
     ['--dunari-spring', MOTION.spring],
     ...variables('duration', MOTION.duration, ms),
     ...variables('stagger', MOTION.stagger, ms),
+    ...variables('scale', MOTION.scale, String),
   ]);
 }
 
@@ -75,6 +78,7 @@ export function scaleVariables(): Record<string, string> {
     ...variables('font-size', FONT_SIZE, (value) => `${value / PX_PER_REM}rem`),
     ...variables('icon-size', ICON_SIZE, px),
     ...variables('opacity', OPACITY, String),
+    ...variables('size', SIZE, px),
     ['--dunari-touch-min', px(TOUCH_MIN)],
   ]);
 }

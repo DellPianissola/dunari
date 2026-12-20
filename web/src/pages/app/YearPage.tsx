@@ -1,12 +1,30 @@
+import { useState } from 'react';
+import { IconArrowUp } from '@tabler/icons-react';
 import { yearRows, yearTotals } from '@dunari/core/lib/ledger';
 import { formatCents } from '@dunari/core/lib/money';
-import { monthName, shortMonth, type YearMonth } from '@dunari/core/lib/month';
+import {
+  monthName,
+  monthNumber,
+  shortMonth,
+  type YearMonth,
+} from '@dunari/core/lib/month';
 import { SCREEN_TEXTS, SCREENS } from '@dunari/core/lib/screens';
-import { useSpace } from '@dunari/core/sync/SpaceContext';
+import {
+  nextYearSort,
+  sortedYearRows,
+  YEAR_ORDER,
+  type YearColumn,
+  type YearSort,
+} from '@dunari/core/lib/yearSort';
 import { PairedBars } from '../../components/charts';
 import { StepNav } from '../../components/MonthNav';
 import { Card, PageHeader } from '../../components/PageHeader';
 import { StatCard } from '../../components/StatCard';
+import { TRAVELLING } from '../../motion/places';
+import { useListMotion } from '../../motion/useListMotion';
+import { ICON_SIZE } from '../../theme';
+import { LedgerFilters } from './LedgerFilters';
+import { useFilteredSpace } from './ledgerFilter';
 
 interface Props {
   year: number;
@@ -14,15 +32,49 @@ interface Props {
   onOpenMonth(month: YearMonth): void;
 }
 
+const COLUMNS: { column: YearColumn; label: string }[] = [
+  { column: 'month', label: SCREEN_TEXTS.month },
+  { column: 'incomeCents', label: SCREEN_TEXTS.incomes },
+  { column: 'expenseCents', label: SCREEN_TEXTS.expenses },
+  { column: 'balanceCents', label: SCREEN_TEXTS.balance },
+  { column: 'accumulatedCents', label: SCREEN_TEXTS.accumulatedShort },
+];
+
 function balanceTone(cents: number): 'positive' | 'negative' | undefined {
   if (cents === 0) return undefined;
   return cents < 0 ? 'negative' : 'positive';
 }
 
+function orderOf(sort: YearSort, column: YearColumn) {
+  if (sort.column !== column) return undefined;
+  return sort.descending ? 'descending' : 'ascending';
+}
+
+function SortHeader({
+  label,
+  order,
+  onSort,
+}: {
+  label: string;
+  order: 'ascending' | 'descending' | undefined;
+  onSort(): void;
+}) {
+  return (
+    <th scope="col" aria-sort={order}>
+      <button type="button" onClick={onSort}>
+        {label}
+        <IconArrowUp aria-hidden size={ICON_SIZE.sm} />
+      </button>
+    </th>
+  );
+}
+
 export function YearPage({ year, onYear, onOpenMonth }: Props) {
-  const { expenses, incomes } = useSpace();
+  const { expenses, incomes } = useFilteredSpace();
   const rows = yearRows(expenses, incomes, year);
   const totals = yearTotals(rows);
+  const [sort, setSort] = useState(YEAR_ORDER);
+  const body = useListMotion<HTMLTableSectionElement>(TRAVELLING);
 
   return (
     <>
@@ -36,6 +88,7 @@ export function YearPage({ year, onYear, onOpenMonth }: Props) {
             onStep={(direction) => onYear(year + direction)}
           />
         }
+        tools={<LedgerFilters />}
       />
 
       <div className="dunari-grid" data-layout="stats">
@@ -76,16 +129,19 @@ export function YearPage({ year, onYear, onOpenMonth }: Props) {
           <table className="dunari-table">
             <thead>
               <tr>
-                <th scope="col">{SCREEN_TEXTS.month}</th>
-                <th scope="col">{SCREEN_TEXTS.incomes}</th>
-                <th scope="col">{SCREEN_TEXTS.expenses}</th>
-                <th scope="col">{SCREEN_TEXTS.balance}</th>
-                <th scope="col">{SCREEN_TEXTS.accumulatedShort}</th>
+                {COLUMNS.map(({ column, label }) => (
+                  <SortHeader
+                    key={column}
+                    label={label}
+                    order={orderOf(sort, column)}
+                    onSort={() => setSort(nextYearSort(sort, column))}
+                  />
+                ))}
               </tr>
             </thead>
-            <tbody>
-              {rows.map((row) => (
-                <tr key={row.month}>
+            <tbody ref={body}>
+              {sortedYearRows(rows, sort).map((row) => (
+                <tr key={monthNumber(row.month)}>
                   <th scope="row">
                     <button
                       type="button"

@@ -1,17 +1,26 @@
 import type { IncomeView } from '@dunari/contracts/ledger';
 import type { SpaceView } from '@dunari/contracts/spaces';
+import { emptyText } from '@dunari/core/lib/filters';
 import { incomeCaption } from '@dunari/core/lib/ledger';
 import { formatCents } from '@dunari/core/lib/money';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { Card } from '../../components/PageHeader';
+import { useListMotion } from '../../motion/useListMotion';
 
 interface Props {
   incomes: IncomeView[];
   space: Pick<SpaceView, 'members'>;
+  filtering?: boolean;
   onOpen(income?: IncomeView): void;
 }
 
-export function IncomesCard({ incomes, space, onOpen }: Props) {
+export function IncomesCard({
+  incomes,
+  space,
+  filtering = false,
+  onOpen,
+}: Props) {
+  const rows = useListMotion<HTMLUListElement>();
   return (
     <Card
       title={SCREEN_TEXTS.monthIncomes}
@@ -22,7 +31,7 @@ export function IncomesCard({ incomes, space, onOpen }: Props) {
       }
     >
       {incomes.length ? (
-        <ul className="dunari-rows">
+        <ul ref={rows} className="dunari-rows">
           {incomes.map((income) => {
             const caption = incomeCaption(income, space);
             return (
@@ -41,7 +50,7 @@ export function IncomesCard({ incomes, space, onOpen }: Props) {
           })}
         </ul>
       ) : (
-        <p className="dunari-empty">{SCREEN_TEXTS.noIncomes}</p>
+        <p className="dunari-empty">{emptyText('incomes', filtering)}</p>
       )}
     </Card>
   );

@@ -5,6 +5,7 @@ import { addMonths, monthLabel, type YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { StepNav } from '../../components/MonthNav';
 import { PageHeader } from '../../components/PageHeader';
+import { LedgerFilters } from './LedgerFilters';
 import { ICON_SIZE } from '../../theme';
 
 export interface PeriodProps {
@@ -29,6 +30,7 @@ export function MonthHeader({ title, month, onMonth, onNewExpense }: Props) {
           onStep={(direction) => onMonth(addMonths(month, direction))}
         />
       }
+      tools={<LedgerFilters />}
       action={
         <Button
           leftSection={<IconPlus aria-hidden size={ICON_SIZE.md} />}

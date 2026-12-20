@@ -239,7 +239,10 @@ function creditedSpenders(members: SpaceMemberView[]): Spender[] {
   ];
 }
 
-function spenderIdOf(members: SpaceMemberView[], id: string | null): string {
+export function spenderIdOf(
+  members: SpaceMemberView[],
+  id: string | null,
+): string {
   if (id === null) return EVERYONE;
   return members.some((member) => member.userId === id) ? id : FORMER_MEMBER;
 }

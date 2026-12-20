@@ -14,6 +14,7 @@ import {
   categoryColorKey,
   categoryIconKey,
   categoryOf,
+  listedCategories,
   offeredCategories,
 } from './categories';
 import { SPENDER_COLORS } from './ledger';
@@ -69,6 +70,11 @@ describe('categories', () => {
     ]);
     expect(offeredCategories(list, 'gone').map((item) => item.id)).toEqual([
       'a',
+      'c',
+    ]);
+    expect(listedCategories(list).map((item) => item.id)).toEqual([
+      'a',
+      'archived',
       'c',
     ]);
     expect(list.map((item) => item.id)).toEqual(['c', 'archived', 'a', 'gone']);

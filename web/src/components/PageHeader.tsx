@@ -1,17 +1,33 @@
 import type { ReactNode } from 'react';
+import { slot, slotMotion } from '../motion/slotMotion';
+
+const useHeaderMotion = slotMotion();
 
 interface Props {
   title: string;
   nav: ReactNode;
+  tools?: ReactNode;
   action?: ReactNode;
 }
 
-export function PageHeader({ title, nav, action }: Props) {
+export function PageHeader({ title, nav, tools, action }: Props) {
+  const header = useHeaderMotion<HTMLElement>();
   return (
-    <header className="dunari-page-header">
-      <h1>{title}</h1>
-      {nav}
-      {action && <div className="dunari-page-action">{action}</div>}
+    <header ref={header} className="dunari-page-header">
+      <h1 {...slot(`title:${title}`)}>{title}</h1>
+      <div className="dunari-page-slot" {...slot('nav')}>
+        {nav}
+      </div>
+      {(tools || action) && (
+        <div className="dunari-page-action">
+          {tools}
+          {action && (
+            <div className="dunari-page-slot" {...slot('action')}>
+              {action}
+            </div>
+          )}
+        </div>
+      )}
     </header>
   );
 }

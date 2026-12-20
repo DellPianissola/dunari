@@ -1,4 +1,5 @@
 import { formatCents } from '@dunari/core/lib/money';
+import { useListMotion } from '../motion/useListMotion';
 
 export interface LegendRow {
   key: string;
@@ -9,8 +10,9 @@ export interface LegendRow {
 }
 
 export function Legend({ rows }: { rows: LegendRow[] }) {
+  const list = useListMotion<HTMLUListElement>();
   return (
-    <ul className="dunari-legend">
+    <ul ref={list} className="dunari-legend">
       {rows.map((row) => (
         <li key={row.key}>
           <i style={{ background: row.color }} />

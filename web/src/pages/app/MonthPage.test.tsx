@@ -69,7 +69,9 @@ describe('MonthPage', () => {
     expect(
       within(card('Gastos por categoria')).getByText('R$ 2.150,00'),
     ).toBeVisible();
-    expect(screen.getByText('R$ 3.000,00', { selector: 'p' })).toBeVisible();
+    expect(
+      screen.getByText('R$ 3.000,00', { selector: 'p span' }),
+    ).toBeVisible();
     expect(screen.getByText('R$ 850,00')).toBeVisible();
     expect(
       container.querySelector('.dunari-figure[data-size="xl"]'),
