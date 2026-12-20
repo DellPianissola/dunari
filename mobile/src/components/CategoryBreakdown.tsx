@@ -8,7 +8,7 @@ import {
 import { formatCents } from '@dunari/core/lib/money';
 import type { YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
-import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { categoryHex, FONT_SIZE, FONTS, useTheme } from '../theme/theme';
 import { Card, EmptyLine } from './Card';
 import { Donut } from './charts/Donut';
@@ -16,7 +16,7 @@ import { ShareRow } from './ShareRow';
 
 export function CategoryBreakdown({ month }: { month: YearMonth }) {
   const { name, colors } = useTheme();
-  const { expenses, incomes, categories } = useSpace();
+  const { expenses, incomes, categories } = useFilteredSpace();
   const shares = byCategory(monthEntries(expenses, month), categories).map(
     (share) => ({
       ...share,

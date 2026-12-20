@@ -14,7 +14,7 @@ import { Card } from '../../components/PageHeader';
 import { useEntryModal } from '../../components/useEntryModal';
 import { useListMotion } from '../../motion/useListMotion';
 import { IncomesCard } from './IncomesCard';
-import { useFilteredSpace } from './ledgerFilter';
+import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { MonthHeader, type PeriodProps } from './MonthHeader';
 
 export function EntriesPage({ month, onMonth }: PeriodProps) {

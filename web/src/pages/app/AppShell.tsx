@@ -22,7 +22,7 @@ import { isPlainClick, navigate, SCREEN_PATHS, screenAt } from '../../routes';
 import { ICON_SIZE } from '../../theme';
 import { AccountMenu } from './AccountMenu';
 import { EntriesPage } from './EntriesPage';
-import { LedgerFilterProvider } from './ledgerFilter';
+import { LedgerFilterProvider } from '@dunari/core/sync/ledgerFilter';
 import { MonthPage } from './MonthPage';
 import { SyncNotice } from './SyncNotice';
 import { useLeaveGuard } from './useLeaveGuard';

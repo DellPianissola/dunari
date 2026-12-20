@@ -5,3 +5,7 @@ export const LEDGER_LIMITS = {
   installments: { min: 2, max: 24 },
   day: { min: 1, max: 31 },
 } as const;
+
+export const OFFLINE_LIMITS = {
+  queueMaxAgeDays: 30,
+} as const;

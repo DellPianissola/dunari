@@ -2,7 +2,7 @@ import type { ExpenseView, IncomeView } from '@dunari/core/api/spaces';
 import { isShared, monthSummary } from '@dunari/core/lib/ledger';
 import type { YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
-import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { AccumulatedCard } from '../components/AccumulatedCard';
 import { BiggestExpenses } from '../components/BiggestExpenses';
 import { CategoryBreakdown } from '../components/CategoryBreakdown';
@@ -30,7 +30,7 @@ export function MonthScreen({
   onEditIncome,
   onEditExpense,
 }: Props) {
-  const { space, expenses, incomes } = useSpace();
+  const { space, expenses, incomes } = useFilteredSpace();
 
   return (
     <ScreenScroll

@@ -7,12 +7,12 @@ import type { SpaceMemberView } from '@dunari/contracts/spaces';
 import {
   emptyText,
   filterLedger,
+  filtersLabel,
   isFiltering,
   NO_FILTER,
   pickedCount,
   prunedFilter,
   reachesIncomes,
-  toggled,
 } from './filters';
 import { EVERYONE, FORMER_MEMBER } from './ledger';
 
@@ -201,16 +201,24 @@ describe('filter state', () => {
     ).toBe(4);
   });
 
-  it('adds what is missing and removes what is there', () => {
-    expect(toggled(['a'], 'b')).toEqual(['a', 'b']);
-    expect(toggled(['a', 'b'], 'a')).toEqual(['b']);
-  });
-
   it('says a list is empty because of the filter', () => {
     expect(emptyText('expenses', false)).toBe('Nenhum gasto neste mês.');
     expect(emptyText('expenses', true)).toBe('Nenhum gasto com estes filtros.');
     expect(emptyText('incomes', true)).toBe(
       'Nenhuma entrada com estes filtros.',
     );
+  });
+});
+
+describe('filtersLabel', () => {
+  it('says how many choices are active, agreeing in number', () => {
+    expect(filtersLabel(NO_FILTER)).toBe('Filtros');
+    expect(filtersLabel({ ...NO_FILTER, name: 'luz' })).toBe('Filtros');
+    expect(filtersLabel({ ...NO_FILTER, kinds: ['ONE_OFF'] })).toBe(
+      'Filtros, 1 ativo',
+    );
+    expect(
+      filtersLabel({ ...NO_FILTER, kinds: ['ONE_OFF'], categoryIds: ['a'] }),
+    ).toBe('Filtros, 2 ativos');
   });
 });

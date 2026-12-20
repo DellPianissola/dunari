@@ -7,7 +7,7 @@ import {
 } from '@dunari/core/lib/ledger';
 import type { YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
-import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { Card, EmptyLine } from './Card';
 import { ExpenseRow } from './ExpenseRow';
 
@@ -17,7 +17,7 @@ interface Props {
 }
 
 export function BiggestExpenses({ month, onEdit }: Props) {
-  const { expenses } = useSpace();
+  const { expenses } = useFilteredSpace();
   const entries = biggestEntries(monthEntries(expenses, month));
 
   return (

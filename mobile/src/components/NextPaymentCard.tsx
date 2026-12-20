@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import type { ExpenseView } from '@dunari/core/api/spaces';
 import { dueCaption, nextDue } from '@dunari/core/lib/ledger';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
-import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { Card, EmptyLine } from './Card';
 import { ExpenseRow } from './ExpenseRow';
 
@@ -11,7 +11,7 @@ export function NextPaymentCard({
 }: {
   onEdit: (expense: ExpenseView) => void;
 }) {
-  const { expenses } = useSpace();
+  const { expenses } = useFilteredSpace();
   const due = nextDue(expenses, new Date());
 
   return (

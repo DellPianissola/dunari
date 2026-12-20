@@ -30,9 +30,10 @@ function Session() {
       </AuthLayout>
     );
   }
+  if (!user) return <Splash />;
   return (
     <SpaceProvider
-      key={user?.id}
+      key={user.id}
       loading={<Splash />}
       failed={(again, reason) =>
         reason === 'offline' ? (

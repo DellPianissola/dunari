@@ -14,6 +14,7 @@ import {
   listenSessionLost,
   setAccessToken,
 } from '../api/client';
+import { forgetUser, keepUser, restoreUser, wipeLocal } from './localAccount';
 
 export type AuthStatus = 'loading' | 'signedOut' | 'signedIn' | 'unreachable';
 
@@ -46,38 +47,54 @@ export function AuthProvider({ children, onSessionEnd }: Props) {
   const [user, setUser] = useState<PublicUser | null>(null);
   const [attempt, setAttempt] = useState(0);
 
-  const end = useCallback(() => {
+  const close = useCallback(() => {
     setAccessToken(null);
     setUser(null);
     setStatus('signedOut');
     onSessionEnd?.();
   }, [onSessionEnd]);
 
+  const end = useCallback(() => {
+    void forgetUser();
+    close();
+  }, [close]);
+
+  const enter = useCallback((signedIn: PublicUser) => {
+    setUser(signedIn);
+    setStatus('signedIn');
+  }, []);
+
   useEffect(() => {
     let alive = true;
     listenSessionLost(end);
-    authApi
-      .me()
-      .then((signedIn) => {
-        if (!alive) return;
-        setUser(signedIn);
-        setStatus('signedIn');
-      })
-      .catch((error: unknown) => {
-        if (!alive) return;
-        if (!isSessionRejected(error)) setStatus('unreachable');
-      });
+    const boot = async () => {
+      const saved = await restoreUser();
+      if (alive && saved) enter(saved);
+      try {
+        const fresh = await authApi.me();
+        await keepUser(fresh);
+        if (alive) enter(fresh);
+      } catch (error) {
+        if (alive && !saved && !isSessionRejected(error)) {
+          setStatus('unreachable');
+        }
+      }
+    };
+    void boot();
     return () => {
       alive = false;
       listenSessionLost(null);
     };
-  }, [attempt, end]);
+  }, [attempt, end, enter]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const signedIn = await authApi.login({ email, password });
-    setUser(signedIn);
-    setStatus('signedIn');
-  }, []);
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const signedIn = await authApi.login({ email, password });
+      await keepUser(signedIn);
+      enter(signedIn);
+    },
+    [enter],
+  );
 
   const signUp = useCallback(
     async (input: SignUpInput) => {
@@ -93,8 +110,9 @@ export function AuthProvider({ children, onSessionEnd }: Props) {
 
   const signOut = useCallback(async () => {
     await authApi.logout().catch(() => undefined);
-    end();
-  }, [end]);
+    await wipeLocal();
+    close();
+  }, [close]);
 
   const retry = useCallback(() => {
     setStatus('loading');

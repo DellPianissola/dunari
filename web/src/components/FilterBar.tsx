@@ -9,8 +9,8 @@ import {
   type LedgerFilter,
   NO_FILTER,
   pickedCount,
-  toggled,
 } from '@dunari/core/lib/filters';
+import { toggled } from '@dunari/core/lib/lists';
 import { isShared, spenderOptions } from '@dunari/core/lib/ledger';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { slot } from '../motion/slotMotion';

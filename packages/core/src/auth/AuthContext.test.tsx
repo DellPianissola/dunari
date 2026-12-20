@@ -2,7 +2,7 @@
 import type { ReactNode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { api, setAccessToken } from '../api/client';
-import { coreConfig } from '../runtime';
+import { configureCore, coreConfig, createMemoryLocalStore } from '../runtime';
 import {
   AuthProvider,
   SignedUpWithoutSessionError,
@@ -73,6 +73,107 @@ describe('AuthProvider', () => {
     expect(callsTo(fetchMock, '/auth/me')).toBe(0);
   });
 
+  describe('with a device to save on', () => {
+    let base: ReturnType<typeof coreConfig>;
+
+    beforeEach(() => {
+      base = coreConfig();
+      configureCore({ ...base, localStore: createMemoryLocalStore() });
+    });
+
+    afterEach(() => configureCore(base));
+
+    async function openOnce() {
+      serve(SIGNED_IN);
+      const view = mount();
+      await waitFor(() => expect(view.result.current.status).toBe('signedIn'));
+      view.unmount();
+      setAccessToken(null);
+    }
+
+    it('opens without the server once it has opened with it', async () => {
+      await openOnce();
+      serve({ '/auth/refresh': 'network' });
+      const { result } = mount();
+
+      await waitFor(() => expect(result.current.status).toBe('signedIn'));
+      expect(result.current.user).toEqual(USER);
+    });
+
+    it('opens with the saved user before the server answers', async () => {
+      await openOnce();
+      let hangUp: (error: Error) => void = () => undefined;
+      globalThis.fetch = jest.fn(
+        () =>
+          new Promise<never>((_resolve, reject) => {
+            hangUp = reject;
+          }),
+      ) as unknown as typeof fetch;
+      const { result } = mount();
+
+      await waitFor(() => expect(result.current.status).toBe('signedIn'));
+      expect(result.current.user).toEqual(USER);
+
+      await act(async () => hangUp(new TypeError('network')));
+      expect(result.current.status).toBe('signedIn');
+    });
+
+    it('takes the name the server has now', async () => {
+      await openOnce();
+      const renamed = { ...USER, name: 'Muad' };
+      serve({ ...SIGNED_IN, '/auth/me': { status: 200, body: renamed } });
+      const { result } = mount();
+
+      await waitFor(() => expect(result.current.user).toEqual(renamed));
+    });
+
+    it('opens without the server right after signing in', async () => {
+      serve({ '/auth/refresh': REFUSED });
+      const first = mount();
+      await waitFor(() =>
+        expect(first.result.current.status).toBe('signedOut'),
+      );
+      serve({
+        '/auth/login': { status: 200, body: { ...TOKENS, user: USER } },
+      });
+      await act(() => first.result.current.signIn(USER.email, 'dunas2026'));
+      first.unmount();
+      setAccessToken(null);
+
+      serve({ '/auth/refresh': 'network' });
+      const { result } = mount();
+      await waitFor(() => expect(result.current.status).toBe('signedIn'));
+    });
+
+    it('does not open offline after the server refused the session', async () => {
+      await openOnce();
+      serve({ '/auth/refresh': REFUSED });
+      const refused = mount();
+      await waitFor(() =>
+        expect(refused.result.current.status).toBe('signedOut'),
+      );
+      refused.unmount();
+
+      serve({ '/auth/refresh': 'network' });
+      const { result } = mount();
+      await waitFor(() => expect(result.current.status).toBe('unreachable'));
+    });
+
+    it('does not open offline after signing out', async () => {
+      serve(SIGNED_IN);
+      const first = mount();
+      await waitFor(() => expect(first.result.current.status).toBe('signedIn'));
+      serve({ '/auth/logout': { status: 204 } });
+      await act(() => first.result.current.signOut());
+      first.unmount();
+      await coreConfig().tokenStorage.set('refresh-1');
+
+      serve({ '/auth/refresh': 'network' });
+      const { result } = mount();
+      await waitFor(() => expect(result.current.status).toBe('unreachable'));
+    });
+  });
+
   it('says the server is unreachable and tries again on demand', async () => {
     serve({ '/auth/refresh': 'network' });
     const { result, onSessionEnd } = mount();
@@ -105,6 +206,21 @@ describe('AuthProvider', () => {
     expect(callsTo(fetchMock, '/auth/logout')).toBe(1);
     expect(onSessionEnd).toHaveBeenCalledTimes(1);
     expect(await coreConfig().tokenStorage.get()).toBeNull();
+  });
+
+  it('wipes what the device kept when signing out', async () => {
+    const base = coreConfig();
+    const localStore = createMemoryLocalStore();
+    await localStore.write('space.one', 'x');
+    configureCore({ ...base, localStore });
+    serve(SIGNED_IN);
+    const { result } = mount();
+    await waitFor(() => expect(result.current.status).toBe('signedIn'));
+
+    serve({ '/auth/logout': { status: 204 } });
+    await act(() => result.current.signOut());
+    expect(await localStore.read('space.one')).toBeNull();
+    configureCore(base);
   });
 
   it('signs out here even when the server cannot be told', async () => {

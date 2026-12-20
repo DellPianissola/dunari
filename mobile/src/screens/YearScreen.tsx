@@ -1,6 +1,6 @@
 import { yearRows, yearTotals } from '@dunari/core/lib/ledger';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
-import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { Card } from '../components/Card';
 import { YearBars } from '../components/charts/YearBars';
 import { PeriodNavigator } from '../components/PeriodNavigator';
@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function YearScreen({ title, year, onYear }: Props) {
-  const { expenses, incomes } = useSpace();
+  const { expenses, incomes } = useFilteredSpace();
   const rows = yearRows(expenses, incomes, year);
 
   return (

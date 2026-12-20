@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { byMember, monthEntries } from '@dunari/core/lib/ledger';
 import type { YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
-import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { categoryHex, useTheme } from '../theme/theme';
 import { Card, EmptyLine } from './Card';
 import { StackedBar } from './charts/StackedBar';
@@ -10,7 +10,7 @@ import { ShareRow } from './ShareRow';
 
 export function SpenderBreakdown({ month }: { month: YearMonth }) {
   const { name } = useTheme();
-  const { expenses, space } = useSpace();
+  const { expenses, space } = useFilteredSpace();
   const shares = byMember(monthEntries(expenses, month), space.members).map(
     (share) => ({ ...share, color: categoryHex(share.item.color, name) }),
   );

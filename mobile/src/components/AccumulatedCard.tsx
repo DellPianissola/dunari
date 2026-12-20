@@ -8,7 +8,7 @@ import {
   yearOf,
 } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
-import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { FONT_SIZE, FONTS, SPACING, useTheme } from '../theme/theme';
 import { Card } from './Card';
 import { LineChart } from './charts/LineChart';
@@ -17,7 +17,7 @@ const LABEL_EVERY = 2;
 
 export function AccumulatedCard({ month }: { month: YearMonth }) {
   const { colors } = useTheme();
-  const { expenses, incomes } = useSpace();
+  const { expenses, incomes } = useFilteredSpace();
   const cents = accumulatedUntil(expenses, incomes, month);
   const rows = yearRows(expenses, incomes, yearOf(month));
 

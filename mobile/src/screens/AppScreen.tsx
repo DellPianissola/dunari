@@ -7,10 +7,12 @@ import { StatusScreen } from './StatusScreen';
 import { WorkspaceScreen } from './WorkspaceScreen';
 
 export function AppScreen() {
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
 
+  if (!user) return <SplashScreen />;
   return (
     <SpaceProvider
+      key={user.id}
       loading={<SplashScreen />}
       failed={(retry, reason) => (
         <StatusScreen

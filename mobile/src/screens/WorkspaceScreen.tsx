@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import type { ExpenseView, IncomeView } from '@dunari/core/api/spaces';
 import { addMonths, monthOf, yearOf } from '@dunari/core/lib/month';
 import { SCREENS, type ScreenKey } from '@dunari/core/lib/screens';
+import { LedgerFilterProvider } from '@dunari/core/sync/ledgerFilter';
 import { AccountSheet } from '../components/AccountSheet';
 import { AppHeader } from '../components/AppHeader';
 import { ExpenseSheet } from '../components/ExpenseSheet';
@@ -40,40 +41,42 @@ export function WorkspaceScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <AppHeader onAccount={() => setAccountOpen(true)} />
       <SyncNotice />
-      <View style={styles.body}>
-        {screen === 'month' ? (
-          <MonthScreen
-            title={title}
-            month={month}
-            onMonth={setMonth}
-            onAddIncome={() => editIncome(null)}
-            onEditIncome={editIncome}
-            onEditExpense={editExpense}
-          />
-        ) : null}
-        {screen === 'entries' ? (
-          <EntriesScreen
-            title={title}
-            month={month}
-            onMonth={setMonth}
-            onAddExpense={() => editExpense(null)}
-            onEditExpense={editExpense}
-            onAddIncome={() => editIncome(null)}
-            onEditIncome={editIncome}
-          />
-        ) : null}
-        {screen === 'year' ? (
-          <YearScreen
-            title={title}
-            year={yearOf(month)}
-            onYear={(year) =>
-              setMonth(
-                addMonths(month, (year - yearOf(month)) * MONTHS_IN_YEAR),
-              )
-            }
-          />
-        ) : null}
-      </View>
+      <LedgerFilterProvider>
+        <View style={styles.body}>
+          {screen === 'month' ? (
+            <MonthScreen
+              title={title}
+              month={month}
+              onMonth={setMonth}
+              onAddIncome={() => editIncome(null)}
+              onEditIncome={editIncome}
+              onEditExpense={editExpense}
+            />
+          ) : null}
+          {screen === 'entries' ? (
+            <EntriesScreen
+              title={title}
+              month={month}
+              onMonth={setMonth}
+              onAddExpense={() => editExpense(null)}
+              onEditExpense={editExpense}
+              onAddIncome={() => editIncome(null)}
+              onEditIncome={editIncome}
+            />
+          ) : null}
+          {screen === 'year' ? (
+            <YearScreen
+              title={title}
+              year={yearOf(month)}
+              onYear={(year) =>
+                setMonth(
+                  addMonths(month, (year - yearOf(month)) * MONTHS_IN_YEAR),
+                )
+              }
+            />
+          ) : null}
+        </View>
+      </LedgerFilterProvider>
       <TabBar active={screen} onSelect={setScreen} />
       <ExpenseSheet
         visible={expense.open}

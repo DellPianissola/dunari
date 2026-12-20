@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { toggled } from '@dunari/core/lib/lists';
 import {
   BORDER_WIDTH,
   FONT_SIZE,
@@ -17,21 +18,25 @@ export interface ChoiceOption<T extends string> {
   icon?: IconName;
 }
 
-interface Props<T extends string> {
+type Layout = 'chips' | 'segments';
+
+interface ChipsProps<T extends string> {
   label: string;
   options: ChoiceOption<T>[];
-  value: T | null;
-  onChange: (value: T) => void;
-  layout?: 'chips' | 'segments';
+  role: 'radio' | 'checkbox';
+  isChecked: (value: T) => boolean;
+  onPress: (value: T) => void;
+  layout?: Layout;
 }
 
-export function Choice<T extends string>({
+function Chips<T extends string>({
   label,
   options,
-  value,
-  onChange,
+  role,
+  isChecked,
+  onPress,
   layout = 'chips',
-}: Props<T>) {
+}: ChipsProps<T>) {
   const { colors } = useTheme();
   const segments = layout === 'segments';
 
@@ -39,20 +44,20 @@ export function Choice<T extends string>({
     <View style={styles.field}>
       <Text style={[styles.label, { color: colors.muted }]}>{label}</Text>
       <View
-        accessibilityRole="radiogroup"
+        accessibilityRole={role === 'radio' ? 'radiogroup' : undefined}
         accessibilityLabel={label}
         style={segments ? styles.segments : styles.chips}
       >
         {options.map((option) => {
-          const checked = option.value === value;
+          const checked = isChecked(option.value);
           const color = checked ? colors.onAccent : colors.text;
           return (
             <Pressable
               key={option.value}
-              accessibilityRole="radio"
+              accessibilityRole={role}
               accessibilityState={{ checked }}
               accessibilityLabel={option.label}
-              onPress={() => onChange(option.value)}
+              onPress={() => onPress(option.value)}
               style={[
                 styles.option,
                 segments && styles.segment,
@@ -73,6 +78,51 @@ export function Choice<T extends string>({
         })}
       </View>
     </View>
+  );
+}
+
+interface Props<T extends string> {
+  label: string;
+  options: ChoiceOption<T>[];
+  value: T | null;
+  onChange: (value: T) => void;
+  layout?: Layout;
+}
+
+export function Choice<T extends string>({
+  value,
+  onChange,
+  ...chips
+}: Props<T>) {
+  return (
+    <Chips
+      {...chips}
+      role="radio"
+      isChecked={(option) => option === value}
+      onPress={onChange}
+    />
+  );
+}
+
+interface ManyProps<T extends string> {
+  label: string;
+  options: ChoiceOption<T>[];
+  values: T[];
+  onChange: (values: T[]) => void;
+}
+
+export function Choices<T extends string>({
+  values,
+  onChange,
+  ...chips
+}: ManyProps<T>) {
+  return (
+    <Chips
+      {...chips}
+      role="checkbox"
+      isChecked={(option) => values.includes(option)}
+      onPress={(option) => onChange(toggled(values, option))}
+    />
   );
 }
 

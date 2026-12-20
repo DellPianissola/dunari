@@ -5,10 +5,11 @@ import {
   monthEntries,
   monthSummary,
 } from '@dunari/core/lib/ledger';
+import { emptyText } from '@dunari/core/lib/filters';
 import { formatCents } from '@dunari/core/lib/money';
 import { shortDate, type YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
-import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { Card, EmptyLine } from './Card';
 import { ExpenseRow } from './ExpenseRow';
 
@@ -18,14 +19,14 @@ interface Props {
 }
 
 export function ExpenseList({ month, onEdit }: Props) {
-  const { expenses, incomes } = useSpace();
+  const { expenses, incomes, filtering } = useFilteredSpace();
   const entries = monthEntries(expenses, month);
   const { expenseCents } = monthSummary(expenses, incomes, month);
 
   return (
     <Card title={SCREEN_TEXTS.expenses} aside={formatCents(expenseCents)}>
       {entries.length === 0 ? (
-        <EmptyLine text={SCREEN_TEXTS.noExpenses} />
+        <EmptyLine text={emptyText('expenses', filtering)} />
       ) : (
         <View>
           {entries.map((entry) => {

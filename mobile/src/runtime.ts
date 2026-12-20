@@ -3,6 +3,7 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { configureCore } from '@dunari/core/runtime';
 import { onReconnect } from './connectivity';
+import { createLocalStore } from './storage/localStore';
 
 const REFRESH_TOKEN_KEY = 'dunari.refreshToken';
 
@@ -21,6 +22,7 @@ configureCore({
     clear: () => SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY),
   },
   randomUuid: () => Crypto.randomUUID(),
+  localStore: createLocalStore(),
   onForeground: (listener) => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') listener();

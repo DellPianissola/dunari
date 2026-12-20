@@ -18,7 +18,10 @@ import { isOffline } from '../api/client';
 import { listSpaces, pullChanges, pushChanges } from '../api/spaces';
 import { expenseWrites } from '../lib/entryForms';
 import type { YearMonth } from '../lib/month';
-import { coreConfig } from '../runtime';
+import { accountStore } from '../auth/localAccount';
+import { discardedNotice, SYNC_NOTICES } from '../lib/syncNotices';
+import { coreConfig, type LocalStore } from '../runtime';
+import { rememberSpaces, savedSpaces, spacePersistence } from './localSpace';
 import { type SpaceSnapshot, SpaceStore } from './spaceStore';
 
 export interface SpaceActions {
@@ -39,10 +42,14 @@ export interface SpaceValue extends SpaceSnapshot, SpaceActions {
 
 export type LoadFailure = 'offline' | 'failed';
 
+interface Opened {
+  state: 'ready';
+  space: SpaceView;
+  store: SpaceStore;
+}
+
 type Load =
-  | { state: 'loading' }
-  | { state: 'failed'; reason: LoadFailure }
-  | { state: 'ready'; space: SpaceView; store: SpaceStore };
+  { state: 'loading' } | { state: 'failed'; reason: LoadFailure } | Opened;
 
 interface Workspace {
   space: SpaceView;
@@ -52,14 +59,20 @@ interface Workspace {
 
 const WorkspaceContext = createContext<Workspace | null>(null);
 
-function storeFor(spaceId: string): SpaceStore {
+function storeFor(spaceId: string, local?: LocalStore): SpaceStore {
+  const { notify } = coreConfig();
   return new SpaceStore({
     transport: {
       pull: (since) => pullChanges(spaceId, since),
       push: (operations) => pushChanges(spaceId, operations),
     },
     newId: () => coreConfig().randomUuid(),
-    onRejected: (reason) => coreConfig().notify('Mudança recusada', reason),
+    onRejected: (reason) => notify(SYNC_NOTICES.rejected, reason),
+    persistence: local && spacePersistence(local, spaceId),
+    onDiscarded: (count) =>
+      notify(SYNC_NOTICES.discarded, discardedNotice(count)),
+    onSaveFailed: () =>
+      notify(SYNC_NOTICES.notSaved, SYNC_NOTICES.notSavedDetail),
   });
 }
 
@@ -75,10 +88,35 @@ function actionsOf(store: SpaceStore): SpaceActions {
   };
 }
 
-async function open(): Promise<Load> {
-  const [space] = await listSpaces();
+async function fromDevice(local?: LocalStore): Promise<Opened | null> {
+  const [space] = (await savedSpaces(local)) ?? [];
+  if (!space) return null;
+  const store = storeFor(space.id, local);
+  await store.restore();
+  return store.getSnapshot().loaded ? { state: 'ready', space, store } : null;
+}
+
+async function fromServer(
+  known: Opened | null,
+  local?: LocalStore,
+): Promise<Load> {
+  let spaces: SpaceView[];
+  try {
+    spaces = await listSpaces();
+  } catch (error) {
+    if (!known) throw error;
+    void known.store.sync();
+    return known;
+  }
+  await rememberSpaces(local, spaces);
+  const [space] = spaces;
   if (!space) return { state: 'failed', reason: 'failed' };
-  const store = storeFor(space.id);
+  if (known?.space.id === space.id) {
+    void known.store.sync();
+    return { ...known, space };
+  }
+  const store = storeFor(space.id, local);
+  await store.restore();
   await store.sync();
   const { loaded, status } = store.getSnapshot();
   if (loaded) return { state: 'ready', space, store };
@@ -100,14 +138,21 @@ export function SpaceProvider({ children, loading, failed }: Props) {
 
   useEffect(() => {
     let alive = true;
-    open()
-      .catch((error: unknown): Load => ({
-        state: 'failed',
-        reason: isOffline(error) ? 'offline' : 'failed',
-      }))
-      .then((next) => {
-        if (alive) setLoad(next);
-      });
+    const show = (next: Load) => {
+      if (alive) setLoad(next);
+    };
+    const local = accountStore();
+    const open = async () => {
+      const known = await fromDevice(local);
+      if (known) show(known);
+      show(
+        await fromServer(known, local).catch((error: unknown): Load => ({
+          state: 'failed',
+          reason: isOffline(error) ? 'offline' : 'failed',
+        })),
+      );
+    };
+    void open();
     return () => {
       alive = false;
     };

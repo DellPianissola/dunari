@@ -6,6 +6,7 @@
   "exports": {
     "./auth/AuthContext": "./src/auth/AuthContext.tsx",
     "./sync/SpaceContext": "./src/sync/SpaceContext.tsx",
+    "./sync/ledgerFilter": "./src/sync/ledgerFilter.tsx",
     "./*": "./src/*.ts"
   },
   "scripts": {

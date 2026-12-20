@@ -9,8 +9,14 @@ import type {
   OperationResult,
 } from '@dunari/contracts/ledger';
 import { ApiError } from '../api/client';
-import { LEDGER_LIMITS } from '../lib/limits';
-import { SpaceStore, type SpaceTransport } from './spaceStore';
+import { LEDGER_LIMITS, OFFLINE_LIMITS } from '../lib/limits';
+import {
+  type QueuedOperation,
+  type SavedBase,
+  type SpacePersistence,
+  SpaceStore,
+  type SpaceTransport,
+} from './spaceStore';
 
 const fields = (over: Partial<ExpenseFields> = {}): ExpenseFields => ({
   name: 'Aluguel',
@@ -368,5 +374,193 @@ describe('SpaceStore', () => {
     listener.mockClear();
     await store.putExpense('b', fields());
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+const DAY = 24 * 60 * 60 * 1000;
+
+class FakeDisk implements SpacePersistence {
+  base: SavedBase | null = null;
+  queue: QueuedOperation[] = [];
+  baseSaves = 0;
+  broken = false;
+
+  private copy<T>(value: T): T {
+    if (this.broken) throw new Error('disk');
+    return JSON.parse(JSON.stringify(value)) as T;
+  }
+
+  async load() {
+    return this.copy({ base: this.base, queue: this.queue });
+  }
+
+  async saveBase(base: SavedBase): Promise<void> {
+    this.base = this.copy(base);
+    this.baseSaves += 1;
+  }
+
+  async saveQueue(queue: QueuedOperation[]): Promise<void> {
+    this.queue = this.copy(queue);
+  }
+}
+
+describe('SpaceStore on a device', () => {
+  let server: FakeServer;
+  let disk: FakeDisk;
+  let clock: number;
+  let discarded: number[];
+  let saveFailures: number;
+  let ids: number;
+
+  const open = () =>
+    new SpaceStore({
+      transport: server,
+      newId: () => `op-${(ids += 1)}`,
+      persistence: disk,
+      now: () => clock,
+      onDiscarded: (count) => discarded.push(count),
+      onSaveFailed: () => (saveFailures += 1),
+    });
+
+  beforeEach(() => {
+    server = new FakeServer();
+    disk = new FakeDisk();
+    clock = 1_000_000;
+    discarded = [];
+    saveFailures = 0;
+    ids = 0;
+  });
+
+  it('starts empty when the device has nothing saved', async () => {
+    const store = open();
+    await store.restore();
+
+    expect(store.getSnapshot()).toMatchObject({ loaded: false, pending: 0 });
+  });
+
+  it('brings the data and the queue back after the app closes offline', async () => {
+    const first = open();
+    await first.putExpense('a', fields());
+    server.down = true;
+    await first.putIncome('s', salary());
+
+    const second = open();
+    await second.restore();
+    expect(second.getSnapshot()).toMatchObject({
+      loaded: true,
+      pending: 1,
+      expenses: [{ id: 'a' }],
+      incomes: [{ id: 's' }],
+    });
+
+    server.down = false;
+    await second.sync();
+    expect(second.getSnapshot()).toMatchObject({ status: 'idle', pending: 0 });
+    expect(server.incomes.has('s')).toBe(true);
+  });
+
+  it('asks the server only for what changed since the saved cursor', async () => {
+    const first = open();
+    await first.putExpense('a', fields());
+    const pull = jest.spyOn(server, 'pull');
+
+    const second = open();
+    await second.restore();
+    await second.sync();
+
+    expect(pull).toHaveBeenLastCalledWith(disk.base?.cursor);
+    expect(disk.base?.cursor).toBeGreaterThan(0);
+    expect(second.getSnapshot().expenses).toHaveLength(1);
+  });
+
+  it('resends a saved operation under the same id, so it lands once', async () => {
+    const first = open();
+    server.down = true;
+    await first.putExpense('a', fields());
+    const [queued] = disk.queue;
+
+    server.down = false;
+    const second = open();
+    await second.restore();
+    await second.sync();
+
+    expect(server.pushes[0][0].opId).toBe(queued.operation.opId);
+    expect(server.applied.size).toBe(1);
+  });
+
+  it('saves the queue before the network answers', async () => {
+    server.down = true;
+    const store = open();
+    await store.putExpense('a', fields());
+
+    expect(disk.queue).toHaveLength(1);
+    expect(disk.queue[0].queuedAt).toBe(clock);
+    expect(disk.baseSaves).toBe(0);
+  });
+
+  it('leaves the base alone when a sync brings nothing new', async () => {
+    const store = open();
+    await store.putExpense('a', fields());
+    const saves = disk.baseSaves;
+    await store.sync();
+
+    expect(disk.baseSaves).toBe(saves);
+  });
+
+  it('keeps a queue made before the space was ever loaded', async () => {
+    server.down = true;
+    await open().putExpense('a', fields());
+
+    const second = open();
+    await second.restore();
+    expect(second.getSnapshot()).toMatchObject({ loaded: false, pending: 1 });
+  });
+
+  it('discards an operation that waited past the limit and says how many', async () => {
+    server.down = true;
+    const store = open();
+    await store.putExpense('old', fields());
+    clock += OFFLINE_LIMITS.queueMaxAgeDays * DAY - 1;
+    await store.putExpense('new', fields());
+    expect(discarded).toEqual([]);
+
+    clock += 2;
+    server.down = false;
+    await store.sync();
+
+    expect(discarded).toEqual([1]);
+    expect(server.expenses.has('old')).toBe(false);
+    expect(server.expenses.has('new')).toBe(true);
+    expect(store.getSnapshot().expenses.map((e) => e.id)).toEqual(['new']);
+    expect(disk.queue).toEqual([]);
+  });
+
+  it('drops the expired operation even while still offline', async () => {
+    server.down = true;
+    const store = open();
+    await store.putExpense('old', fields());
+    clock += OFFLINE_LIMITS.queueMaxAgeDays * DAY + 1;
+    await store.sync();
+
+    expect(discarded).toEqual([1]);
+    expect(store.getSnapshot()).toMatchObject({ pending: 0, expenses: [] });
+  });
+
+  it('keeps working in memory and warns once when the device cannot save', async () => {
+    disk.broken = true;
+    const store = open();
+    await store.restore();
+    await store.putExpense('a', fields());
+    await store.putExpense('b', fields());
+
+    expect(store.getSnapshot()).toMatchObject({ status: 'idle', pending: 0 });
+    expect(store.getSnapshot().expenses).toHaveLength(2);
+    expect(saveFailures).toBe(1);
+
+    disk.broken = false;
+    await store.putExpense('c', fields());
+    disk.broken = true;
+    await store.putExpense('d', fields());
+    expect(saveFailures).toBe(2);
   });
 });

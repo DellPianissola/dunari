@@ -36,7 +36,7 @@ import { useEntryModal } from '../../components/useEntryModal';
 import { useListMotion } from '../../motion/useListMotion';
 import { categoryColor } from '../../theme';
 import { IncomesCard } from './IncomesCard';
-import { useFilteredSpace } from './ledgerFilter';
+import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { MonthHeader, type PeriodProps } from './MonthHeader';
 
 export function MonthPage({ month, onMonth }: PeriodProps) {

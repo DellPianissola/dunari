@@ -51,3 +51,13 @@ Fora da primeira versão: login social, segundo fator, entrar por código.
 - Perder a corrida da rotação conta como reuso e revoga a sessão.
 - O limite por conta usa o e-mail normalizado como chave, em login e cadastro
   (`AUTH_ACCOUNT_THROTTLE_LIMIT`), ao lado do limite por IP.
+
+## Atualização (2026-12-20): abrir sem rede
+
+- O app guarda o usuário (id, nome, e-mail) na base cifrada do aparelho (ADR 0006) ao entrar e a
+  cada abertura conferida. Na abertura seguinte entra com ele na hora, sem esperar a rede, e
+  confere a sessão em segundo plano.
+- 401 apaga o usuário guardado e mantém a base: a mesma conta entra de novo e a fila continua.
+  Sair apaga tudo.
+- Quem nunca abriu com rede neste aparelho continua parando em "sem conexão". A web não guarda
+  nada e não abre sem rede.

@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import type {
   ChangeFeed,
   ChangeOperation,
@@ -9,8 +9,14 @@ import type {
 } from '@dunari/contracts/ledger';
 import type { SpaceView } from '@dunari/contracts/spaces';
 import { ApiError } from '../api/client';
+import { forgetUser, keepUser } from '../auth/localAccount';
 import { listSpaces, pullChanges, pushChanges } from '../api/spaces';
-import { configureCore, type CoreConfig, coreConfig } from '../runtime';
+import {
+  configureCore,
+  type CoreConfig,
+  coreConfig,
+  createMemoryLocalStore,
+} from '../runtime';
 import {
   type LoadFailure,
   type SpaceActions,
@@ -46,6 +52,15 @@ const fields = (over: Partial<ExpenseFields> = {}): ExpenseFields => ({
   endMonth: null,
   ...over,
 });
+
+const PAUL = { id: 'paul', name: 'Paul', email: 'paul@dunari.test' };
+
+const SALARY = {
+  name: 'Salário',
+  month: '2026-10',
+  amountCents: 500000,
+  memberId: null,
+} as const;
 
 const RENT: ExpenseView = { ...fields(), id: 'rent', deleted: false };
 
@@ -181,6 +196,112 @@ describe('SpaceProvider', () => {
       expect(pullChanges).not.toHaveBeenCalled();
     },
   );
+
+  describe('with a device to save on', () => {
+    const offline = new ApiError(0, 'offline');
+    const never = new Promise<never>(() => undefined);
+
+    beforeEach(async () => {
+      configureCore({ ...coreConfig(), localStore: createMemoryLocalStore() });
+      await keepUser(PAUL);
+    });
+
+    afterEach(() => forgetUser());
+
+    async function leaveOneQueued() {
+      const view = await ready();
+      jest.mocked(pushChanges).mockRejectedValue(offline);
+      act(() => actions.saveIncome('salary', { ...SALARY }));
+      await waitFor(() => expect(seen.status).toBe('offline'));
+      view.unmount();
+    }
+
+    async function leaveRentSaved() {
+      jest.mocked(pullChanges).mockResolvedValue(feed({ expenses: [RENT] }));
+      (await ready()).unmount();
+    }
+
+    it('opens with the queue the last session left', async () => {
+      await leaveOneQueued();
+      mount();
+
+      await screen.findByText(/^gastos/);
+      expect(seen.pending).toBe(1);
+      expect(seen.incomes.map((income) => income.id)).toEqual(['salary']);
+      await waitFor(() => expect(seen.status).toBe('offline'));
+    });
+
+    it('opens from the device without waiting for the server', async () => {
+      await leaveRentSaved();
+      jest.mocked(listSpaces).mockReturnValue(never);
+      mount();
+
+      await screen.findByText('gastos: 1');
+      expect(seen.space).toEqual(SPACE);
+    });
+
+    it('says it is offline once the server cannot be reached', async () => {
+      await leaveRentSaved();
+      jest.mocked(listSpaces).mockRejectedValue(offline);
+      jest.mocked(pullChanges).mockRejectedValue(offline);
+      mount();
+
+      await screen.findByText('gastos: 1');
+      await waitFor(() => expect(seen.status).toBe('offline'));
+    });
+
+    it('keeps what the device has when the server fails', async () => {
+      await leaveRentSaved();
+      jest.mocked(listSpaces).mockRejectedValue(new ApiError(500, 'x'));
+      mount();
+
+      await screen.findByText('gastos: 1');
+      await waitFor(() => expect(listSpaces).toHaveBeenCalledTimes(2));
+      expect(screen.queryByText(/^falhou/)).toBeNull();
+    });
+
+    it('catches up with the server after opening from the device', async () => {
+      await leaveRentSaved();
+      const renamed = { ...SPACE, name: 'Casa nova' };
+      jest.mocked(listSpaces).mockResolvedValue([renamed]);
+      jest.mocked(pullChanges).mockClear();
+      mount();
+
+      await waitFor(() => expect(seen.space).toEqual(renamed));
+      await waitFor(() => expect(pullChanges).toHaveBeenCalled());
+      expect(jest.mocked(pullChanges).mock.calls[0][1]).toBeGreaterThan(0);
+    });
+
+    it('moves to another space and erases the one it left', async () => {
+      await leaveOneQueued();
+      const other = { ...SPACE, id: 'space-2', name: 'Outro' };
+      jest.mocked(listSpaces).mockResolvedValue([other]);
+      jest.mocked(pushChanges).mockClear().mockImplementation(applied);
+      jest.mocked(pullChanges).mockResolvedValue(feed());
+      mount();
+
+      await waitFor(() => expect(seen.space).toEqual(other));
+      expect(seen).toMatchObject({ pending: 0, incomes: [] });
+      expect(pushed()).toEqual([]);
+
+      jest.mocked(listSpaces).mockResolvedValue([SPACE]);
+      jest.mocked(pullChanges).mockRejectedValue(offline);
+      cleanup();
+      mount();
+      await screen.findByText('falhou: offline');
+    });
+
+    it('starts clean for another account', async () => {
+      await leaveOneQueued();
+      await keepUser({ ...PAUL, id: 'chani' });
+      jest.mocked(pushChanges).mockClear().mockImplementation(applied);
+      mount();
+
+      await screen.findByText(/^gastos/);
+      expect(seen).toMatchObject({ pending: 0, incomes: [] });
+      expect(pushed().filter(({ id }) => id === 'salary')).toEqual([]);
+    });
+  });
 
   it('loads again when asked to retry', async () => {
     jest.mocked(pullChanges).mockRejectedValueOnce(new ApiError(0, 'offline'));

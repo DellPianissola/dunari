@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text } from 'react-native';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { FilterBar } from './FilterBar';
 import {
   FONT_SIZE,
   FONTS,
@@ -48,6 +49,7 @@ export function ScreenScroll({ title, navigator, children }: Props) {
         {title}
       </Text>
       {navigator}
+      <FilterBar />
       {children}
     </ScrollView>
   );

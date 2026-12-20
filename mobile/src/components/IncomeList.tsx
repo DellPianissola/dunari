@@ -1,9 +1,10 @@
 import { View } from 'react-native';
 import type { IncomeView } from '@dunari/core/api/spaces';
+import { emptyText } from '@dunari/core/lib/filters';
 import { incomeCaption, monthIncomes } from '@dunari/core/lib/ledger';
 import type { YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
-import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { useTheme } from '../theme/theme';
 import { Button } from './Button';
 import { Card, EmptyLine } from './Card';
@@ -17,13 +18,13 @@ interface Props {
 
 export function IncomeList({ month, onAdd, onEdit }: Props) {
   const { colors } = useTheme();
-  const { incomes, space } = useSpace();
+  const { incomes, space, filteringIncomes } = useFilteredSpace();
   const rows = monthIncomes(incomes, month);
 
   return (
     <Card title={SCREEN_TEXTS.monthIncomes}>
       {rows.length === 0 ? (
-        <EmptyLine text={SCREEN_TEXTS.noIncomes} />
+        <EmptyLine text={emptyText('incomes', filteringIncomes)} />
       ) : (
         <View>
           {rows.map((income) => (

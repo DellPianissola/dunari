@@ -10,8 +10,9 @@ import type {
   PushChangesResult,
 } from '@dunari/contracts/ledger';
 import { isOffline } from '../api/client';
+import { DAY_MS } from '../constants';
 import type { ExpenseWrite } from '../lib/entryForms';
-import { LEDGER_LIMITS } from '../lib/limits';
+import { LEDGER_LIMITS, OFFLINE_LIMITS } from '../lib/limits';
 
 export interface SpaceData {
   categories: CategoryView[];
@@ -32,15 +33,41 @@ export interface SpaceTransport {
   push(operations: ChangeOperation[]): Promise<PushChangesResult>;
 }
 
+export interface QueuedOperation {
+  operation: ChangeOperation;
+  queuedAt: number;
+}
+
+export interface SavedBase {
+  cursor: number;
+  data: SpaceData;
+}
+
+export interface SavedSpace {
+  base: SavedBase | null;
+  queue: QueuedOperation[];
+}
+
+export interface SpacePersistence {
+  load(): Promise<SavedSpace>;
+  saveBase(base: SavedBase): Promise<void>;
+  saveQueue(queue: QueuedOperation[]): Promise<void>;
+}
+
 export interface SpaceStoreOptions {
   transport: SpaceTransport;
   newId: () => string;
   onRejected?: (reason: string) => void;
+  persistence?: SpacePersistence;
+  now?: () => number;
+  onDiscarded?: (count: number) => void;
+  onSaveFailed?: () => void;
 }
 
 type Draft<T = ChangeOperation> = T extends unknown ? Omit<T, 'opId'> : never;
 
 const REJECTED = 'A mudança foi recusada.';
+const QUEUE_MAX_AGE_MS = OFFLINE_LIMITS.queueMaxAgeDays * DAY_MS;
 
 const EMPTY: SpaceData = { categories: [], expenses: [], incomes: [] };
 
@@ -92,8 +119,10 @@ export function withPending(
 export class SpaceStore {
   private confirmed: SpaceData = EMPTY;
   private cursor = 0;
-  private pending: ChangeOperation[] = [];
+  private queue: QueuedOperation[] = [];
   private loaded = false;
+  private saving: Promise<void> = Promise.resolve();
+  private saveFailing = false;
   private status: SyncStatus = 'idle';
   private running: Promise<void> | null = null;
   private again = false;
@@ -137,12 +166,25 @@ export class SpaceStore {
     return this.write({ type: 'income.delete', id });
   }
 
+  async restore(): Promise<void> {
+    const saved = await this.options.persistence?.load().catch(() => null);
+    if (!saved) return;
+    this.queue = saved.queue;
+    if (saved.base) {
+      this.confirmed = saved.base.data;
+      this.cursor = saved.base.cursor;
+      this.loaded = true;
+    }
+    this.emit();
+  }
+
   sync(): Promise<void> {
     if (this.running) {
       this.again = true;
       return this.running;
     }
-    this.running = this.run().finally(() => {
+    const settled = this.run().then(() => this.saving);
+    this.running = settled.finally(() => {
       this.running = null;
       if (this.again) {
         this.again = false;
@@ -153,13 +195,55 @@ export class SpaceStore {
   }
 
   private write(...drafts: Draft[]): Promise<void> {
-    const queued = drafts.map((draft): ChangeOperation => ({
-      ...draft,
-      opId: this.options.newId(),
+    const queuedAt = this.now();
+    const queued = drafts.map((draft): QueuedOperation => ({
+      operation: { ...draft, opId: this.options.newId() },
+      queuedAt,
     }));
-    this.pending = [...this.pending, ...queued];
+    this.queue = [...this.queue, ...queued];
+    this.persist('queue');
     this.emit();
     return this.sync();
+  }
+
+  private now(): number {
+    return (this.options.now ?? Date.now)();
+  }
+
+  private get pending(): ChangeOperation[] {
+    return this.queue.map(({ operation }) => operation);
+  }
+
+  private persist(...parts: ('base' | 'queue')[]): void {
+    const { persistence } = this.options;
+    if (!persistence || parts.length === 0) return;
+    const base = { cursor: this.cursor, data: this.confirmed };
+    const { queue } = this;
+    this.saving = this.saving
+      .then(async () => {
+        if (parts.includes('base')) await persistence.saveBase(base);
+        if (parts.includes('queue')) await persistence.saveQueue(queue);
+      })
+      .then(
+        () => {
+          this.saveFailing = false;
+        },
+        () => {
+          if (!this.saveFailing) this.options.onSaveFailed?.();
+          this.saveFailing = true;
+        },
+      );
+  }
+
+  private expire(): void {
+    const limit = this.now() - QUEUE_MAX_AGE_MS;
+    const kept = this.queue.filter(({ queuedAt }) => queuedAt >= limit);
+    const discarded = this.queue.length - kept.length;
+    if (discarded === 0) return;
+    this.queue = kept;
+    this.persist('queue');
+    this.emit();
+    this.options.onDiscarded?.(discarded);
   }
 
   private async push(batch: ChangeOperation[]): Promise<OperationResult[]> {
@@ -173,6 +257,7 @@ export class SpaceStore {
   }
 
   private async run(): Promise<void> {
+    this.expire();
     this.status = 'syncing';
     this.emit();
     try {
@@ -191,13 +276,18 @@ export class SpaceStore {
         ),
         incomes: merged(this.confirmed.incomes, feed.incomes, (i) => i.deleted),
       };
+      const moved = feed.cursor !== this.cursor;
       this.cursor = feed.cursor;
       const settled = new Set(results.map((result) => result.opId));
-      this.pending = this.pending.filter(
-        (operation) => !settled.has(operation.opId),
+      this.queue = this.queue.filter(
+        ({ operation }) => !settled.has(operation.opId),
       );
       this.loaded = true;
       this.status = 'idle';
+      this.persist(
+        ...(moved ? (['base'] as const) : []),
+        ...(settled.size > 0 ? (['queue'] as const) : []),
+      );
       this.emit();
       for (const result of results) {
         if (result.status === 'rejected') {
@@ -215,7 +305,7 @@ export class SpaceStore {
       ...withPending(this.confirmed, this.pending),
       loaded: this.loaded,
       status: this.status,
-      pending: this.pending.length,
+      pending: this.queue.length,
     };
   }
 

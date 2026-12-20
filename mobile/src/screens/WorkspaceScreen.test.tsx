@@ -81,6 +81,26 @@ describe('WorkspaceScreen', () => {
     expect(screen.getByText('Janeiro 2026')).toBeOnTheScreen();
   });
 
+  it('keeps the filter when the tab changes', async () => {
+    await renderScreen(<WorkspaceScreen />);
+    await fireEvent.changeText(
+      screen.getByLabelText('Buscar por nome'),
+      'nada',
+    );
+    expect(
+      screen.getByText('Nenhuma entrada com estes filtros.'),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(tab('Lançamentos'));
+    expect(screen.getByLabelText('Buscar por nome').props.value).toBe('nada');
+    expect(
+      screen.getByText('Nenhum gasto com estes filtros.'),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(tab('Visão anual'));
+    expect(screen.getByLabelText('Buscar por nome').props.value).toBe('nada');
+  });
+
   it('opens the expense of a row for editing', async () => {
     await renderScreen(<WorkspaceScreen />);
     await fireEvent.press(tab('Lançamentos'));

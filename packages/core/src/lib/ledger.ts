@@ -1,3 +1,4 @@
+import { DAY_MS } from '../constants';
 import type {
   CategoryView,
   ExpenseView,
@@ -74,8 +75,6 @@ export const LEDGER_TEXTS = {
   dueToday: 'Vence hoje',
   dueTomorrow: 'Vence amanhã',
 } as const;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function installmentCents(
   totalCents: number,

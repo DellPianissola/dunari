@@ -84,3 +84,27 @@ com operação pendente avisa antes.
 - O lote tem teto (`maxOperations` em `shared/ledger.json`); o cliente envia a fila em fatias.
 - Operação que o banco recusa volta como `rejected` sozinha; o resto do lote entra.
 - A web e o app avisam enquanto houver pendência e pedem confirmação para sair com fila.
+
+## Atualização (2026-12-20): base no aparelho
+
+- Porta `LocalStore` no `core`: ler, gravar, remover e limpar por chave. A web não a configura e
+  segue só em memória.
+- Por espaço ficam dois registros: a base (cursor e linhas confirmadas) e a fila, com a hora em
+  que cada operação entrou. Lançar grava só a fila; a base só é regravada quando o servidor
+  traz algo novo. Todo registro é versionado: versão desconhecida vale como nada salvo.
+- App: um arquivo por chave na pasta de documentos, cifrado com AES-GCM (`expo-crypto`); a chave
+  de 256 bits fica no `expo-secure-store`. Arquivo que não abre (chave perdida, gravação
+  interrompida) vale como nada salvo. As gravações saem uma de cada vez, na ordem pedida.
+- A fila é gravada antes de a rede responder.
+- **Abre do aparelho primeiro**: havendo espaço e base salvos, a tela aparece na hora e o
+  servidor é consultado em segundo plano, a partir do cursor salvo. Servidor fora do ar ou com
+  erro não tira a pessoa da tela.
+- A lista de espaços da última resposta fica salva. Espaço que sai dela (a pessoa foi removida)
+  tem base e fila apagadas na hora em que a nova lista chega.
+- Operação parada há mais de `queueMaxAgeDays` (`shared/offline.json`, 30 dias) sai da fila na
+  próxima tentativa de sincronizar, com aviso de quantas foram. O prazo usa o relógio do
+  aparelho: data adiantada por engano descarta operação válida. Aceito; não há hora confiável
+  sem rede.
+- Sair apaga tudo. Conta diferente da que gravou também apaga, ao entrar. Sessão que expira não
+  apaga: a mesma conta entra de novo e a fila continua.
+- Falha ao gravar no aparelho avisa uma vez e o app segue em memória.

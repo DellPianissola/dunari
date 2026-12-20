@@ -24,7 +24,7 @@ import { TRAVELLING } from '../../motion/places';
 import { useListMotion } from '../../motion/useListMotion';
 import { ICON_SIZE } from '../../theme';
 import { LedgerFilters } from './LedgerFilters';
-import { useFilteredSpace } from './ledgerFilter';
+import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 
 interface Props {
   year: number;

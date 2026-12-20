@@ -9,5 +9,7 @@ Arquivos só de teste e de leitura em build; nenhuma imagem Docker de produção
 tempo de execução.
 
 - `ledger.json`: limites de gasto e entrada e o teto de operações por lote de sincronização.
+- `offline.json`: por quantos dias uma operação espera na fila antes de ser descartada. Só os
+  clientes leem.
 - `categories.json`: as dez categorias padrão.
 - `password-policy.json`: composição da senha e casos com o resultado esperado.

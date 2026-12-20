@@ -55,6 +55,12 @@ export function pickedCount(filter: LedgerFilter): number {
   );
 }
 
+export function filtersLabel(filter: LedgerFilter): string {
+  const count = pickedCount(filter);
+  if (count === 0) return FILTER_TEXTS.filters;
+  return `${FILTER_TEXTS.filters}, ${count} ${count === 1 ? 'ativo' : 'ativos'}`;
+}
+
 export function reachesIncomes(filter: LedgerFilter): boolean {
   return filter.name.trim().length > 0 || filter.spenderIds.length > 0;
 }
@@ -77,12 +83,6 @@ export function prunedFilter(
     categoryIds.length === filter.categoryIds.length &&
     spenderIds.length === filter.spenderIds.length;
   return kept ? filter : { ...filter, categoryIds, spenderIds };
-}
-
-export function toggled<T>(list: T[], value: T): T[] {
-  return list.includes(value)
-    ? list.filter((item) => item !== value)
-    : [...list, value];
 }
 
 export function filterLedger<T extends Ledger>(

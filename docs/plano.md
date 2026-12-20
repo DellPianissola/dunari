@@ -36,8 +36,12 @@ Feita em parte em 2026-12-19.
 - As duas rotas de mudanças, fila de saída e base em memória no `core` (ADR 0006).
 - Categorias com o conjunto padrão de dez (ADR 0007).
 - Telas na web e no app: Visão mensal, Lançamentos, Visão anual, gasto e entrada.
-- **Falta**: persistir a base e a fila no aparelho (porta `LocalStore`), descartar operação
-  vencida, filtros no app (na web: nome, pagamento, categoria e pessoa).
+- Base e fila persistidas no aparelho, cifradas (porta `LocalStore`); operação vencida é
+  descartada com aviso (ADR 0006). Feito em 2026-12-20, sem conferir num aparelho.
+- O app abre sem rede com o usuário e o espaço guardados (ADR 0003 e 0006). Feito em
+  2026-12-20, sem conferir num aparelho.
+- Filtros na web e no app, valendo para as três telas: nome, pagamento, categoria e pessoa
+  (ADR 0005). No app, feito em 2026-12-20, sem conferir num aparelho.
 
 ## Fase 3 — Mais de uma pessoa
 

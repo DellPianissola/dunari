@@ -8,6 +8,13 @@ export interface TokenStorage {
   clear(): Promise<void>;
 }
 
+export interface LocalStore {
+  read(key: string): Promise<string | null>;
+  write(key: string, value: string): Promise<void>;
+  remove(key: string): Promise<void>;
+  clear(): Promise<void>;
+}
+
 export type Subscribe = (listener: () => void) => () => void;
 
 export interface CoreConfig {
@@ -16,6 +23,7 @@ export interface CoreConfig {
   session: SessionMode;
   tokenStorage: TokenStorage;
   randomUuid: () => string;
+  localStore?: LocalStore;
   onForeground?: Subscribe;
   onReconnect?: Subscribe;
 }
@@ -45,5 +53,19 @@ export function createMemoryTokenStorage(): TokenStorage {
     clear: async () => {
       token = null;
     },
+  };
+}
+
+export function createMemoryLocalStore(): LocalStore {
+  const values = new Map<string, string>();
+  return {
+    read: async (key) => values.get(key) ?? null,
+    write: async (key, value) => {
+      values.set(key, value);
+    },
+    remove: async (key) => {
+      values.delete(key);
+    },
+    clear: async () => values.clear(),
   };
 }
