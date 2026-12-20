@@ -2,9 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
   destination,
-  forgetNotice,
   navigate,
-  notice,
   redirect,
   resolvePath,
   screenAt,
@@ -109,15 +107,5 @@ describe('routes', () => {
     window.history.replaceState({ from: 'https://evil.test' }, '', '/entrar');
 
     expect(destination()).toBe('/');
-  });
-
-  it('shows a notice once', () => {
-    navigate('/entrar', { notice: 'Conta criada.' });
-
-    expect(notice()).toBe('Conta criada.');
-    forgetNotice();
-
-    expect(notice()).toBeNull();
-    expect(window.location.pathname).toBe('/entrar');
   });
 });

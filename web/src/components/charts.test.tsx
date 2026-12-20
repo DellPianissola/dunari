@@ -12,9 +12,9 @@ describe('AreaLine', () => {
       />,
     );
 
-    const dot = container.querySelector<HTMLElement>('.dunari-area-dot');
-    expect(dot?.style.left).toBe('25%');
-    expect(dot?.style.top).toBe('8%');
+    const marker = container.querySelector<HTMLElement>('.dunari-area-marker');
+    expect(marker?.style.getPropertyValue('--x')).toBe('25');
+    expect(marker?.style.getPropertyValue('--y')).toBe('8');
   });
 
   it('draws no dot for a month the series does not have', () => {
@@ -58,7 +58,7 @@ describe('PairedBars', () => {
     );
 
     const heights = [...container.querySelectorAll<HTMLElement>('span')].map(
-      (bar) => bar.style.height,
+      (bar) => bar.style.getPropertyValue('--bar'),
     );
     expect(heights).toEqual(['100%', '50%', '0%', '25%']);
   });

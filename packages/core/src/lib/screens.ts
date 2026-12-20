@@ -42,6 +42,10 @@ export const SCREEN_TEXTS = {
   loadFailed: 'Não foi possível carregar seus dados.',
   loadOffline: 'Sem conexão. Não foi possível carregar seus dados.',
   mainNav: 'Principal',
+  theme: 'Tema',
+  themeLight: 'Claro',
+  themeDark: 'Escuro',
+  themeSystem: 'Sistema',
 } as const;
 
 export type SyncNoticeKind = 'offline' | 'failed' | 'pending';

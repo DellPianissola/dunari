@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { type CSSProperties, useId } from 'react';
 import { barPercent, donutArcs } from '@dunari/core/lib/chart';
 import { color } from '../theme';
 
@@ -88,49 +88,55 @@ export function AreaLine({
 
   return (
     <div className="dunari-area">
-      <svg
-        aria-hidden
-        viewBox={`0 0 ${width} ${height}`}
-        preserveAspectRatio="none"
-      >
-        <defs>
-          <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-            <stop
-              offset="0"
-              stopColor={color('accent')}
-              stopOpacity={AREA.fillOpacity}
+      <div className="dunari-area-plot">
+        <svg
+          aria-hidden
+          viewBox={`0 0 ${width} ${height}`}
+          preserveAspectRatio="none"
+        >
+          <defs>
+            <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
+              <stop
+                offset="0"
+                stopColor={color('accent')}
+                stopOpacity={AREA.fillOpacity}
+              />
+              <stop offset="1" stopColor={color('accent')} stopOpacity="0" />
+            </linearGradient>
+          </defs>
+          {min < 0 && (
+            <line
+              x1="0"
+              x2={width}
+              y1={y(0)}
+              y2={y(0)}
+              className="dunari-area-zero"
             />
-            <stop offset="1" stopColor={color('accent')} stopOpacity="0" />
-          </linearGradient>
-        </defs>
-        {min < 0 && (
-          <line
-            x1="0"
-            x2={width}
-            y1={y(0)}
-            y2={y(0)}
-            className="dunari-area-zero"
+          )}
+          <path
+            d={`${line} L${width} ${height} L0 ${height} Z`}
+            fill={`url(#${gradient})`}
           />
+          <path
+            d={line}
+            className="dunari-area-line"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+        {marked !== undefined && (
+          <span
+            className="dunari-area-marker"
+            style={
+              {
+                '--x': (x(highlight) / width) * 100,
+                '--y': (y(marked) / height) * 100,
+              } as CSSProperties
+            }
+          >
+            <span className="dunari-area-dot" />
+          </span>
         )}
-        <path
-          d={`${line} L${width} ${height} L0 ${height} Z`}
-          fill={`url(#${gradient})`}
-        />
-        <path
-          d={line}
-          className="dunari-area-line"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-      {marked !== undefined && (
-        <span
-          className="dunari-area-dot"
-          style={{
-            left: `${(x(highlight) / width) * 100}%`,
-            top: `${(y(marked) / height) * 100}%`,
-          }}
-        />
-      )}
+      </div>
       <div className="dunari-area-labels">
         {labels.map((label) => (
           <span key={label}>{label}</span>
@@ -146,6 +152,10 @@ export interface BarPair {
   expense: number;
 }
 
+function barStyle(value: number, peak: number): CSSProperties {
+  return { '--bar': `${barPercent(value, peak)}%` } as CSSProperties;
+}
+
 export function PairedBars({ rows }: { rows: BarPair[] }) {
   const peak = Math.max(...rows.flatMap((row) => [row.income, row.expense]));
   return (
@@ -153,14 +163,8 @@ export function PairedBars({ rows }: { rows: BarPair[] }) {
       {rows.map((row) => (
         <div key={row.label} className="dunari-bars-month">
           <div className="dunari-bars-pair">
-            <span
-              data-kind="income"
-              style={{ height: `${barPercent(row.income, peak)}%` }}
-            />
-            <span
-              data-kind="expense"
-              style={{ height: `${barPercent(row.expense, peak)}%` }}
-            />
+            <span data-kind="income" style={barStyle(row.income, peak)} />
+            <span data-kind="expense" style={barStyle(row.expense, peak)} />
           </div>
           <small>{row.label}</small>
         </div>

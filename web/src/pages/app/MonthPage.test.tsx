@@ -79,8 +79,9 @@ describe('MonthPage', () => {
   it('marks the month on screen in the accumulated line', () => {
     const { container } = show({}, '2026-06');
 
-    const dot = container.querySelector<HTMLElement>('.dunari-area-dot');
-    expect(parseFloat(dot?.style.left ?? '')).toBeCloseTo(45.4545, 3);
+    const marker = container.querySelector<HTMLElement>('.dunari-area-marker');
+    const x = marker?.style.getPropertyValue('--x') ?? '';
+    expect(parseFloat(x)).toBeCloseTo(45.4545, 3);
   });
 
   it('paints a negative accumulated balance and leaves zero neutral', () => {

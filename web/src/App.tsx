@@ -3,8 +3,8 @@ import { ACCOUNT_TEXTS } from '@dunari/core/lib/account';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { SpaceProvider } from '@dunari/core/sync/SpaceContext';
 import { AppShell } from './pages/app/AppShell';
-import { SignInPage } from './pages/auth/SignInPage';
-import { SignUpPage } from './pages/auth/SignUpPage';
+import { AuthForm } from './pages/auth/AuthForm';
+import { AuthLayout } from './pages/auth/AuthLayout';
 import { Splash, Unreachable } from './pages/StatusPage';
 import { PATHS, useRoute } from './routes';
 
@@ -24,7 +24,11 @@ function Session() {
     );
   }
   if (status === 'signedOut') {
-    return route === PATHS.signUp ? <SignUpPage /> : <SignInPage />;
+    return (
+      <AuthLayout>
+        <AuthForm mode={route === PATHS.signUp ? 'signUp' : 'signIn'} />
+      </AuthLayout>
+    );
   }
   return (
     <SpaceProvider

@@ -17,7 +17,6 @@ export const SCREEN_PATHS: Record<ScreenKey, string> = {
 
 export interface RouteState {
   from?: string;
-  notice?: string;
 }
 
 const AUTH_PATHS: string[] = [PATHS.signIn, PATHS.signUp];
@@ -68,15 +67,6 @@ export function navigate(path: string, state: RouteState = {}): void {
 export function redirect(path: string, state: RouteState = {}): void {
   window.history.replaceState(state, '', path);
   window.dispatchEvent(new Event(CHANGED));
-}
-
-export function notice(): string | null {
-  return routeState().notice ?? null;
-}
-
-export function forgetNotice(): void {
-  const { notice: _notice, ...rest } = routeState();
-  window.history.replaceState(rest, '', window.location.href);
 }
 
 export function isPlainClick(event: MouseEvent): boolean {

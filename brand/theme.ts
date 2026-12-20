@@ -27,6 +27,14 @@ export const ICON_SIZE = tokens.iconSize;
 export const OPACITY = tokens.opacity;
 export const CATEGORY_TINT = tokens.opacity.categoryTint;
 
+export const MOTION = {
+  easeOut: `cubic-bezier(${tokens.motion.easeOut.join(', ')})`,
+  easeInOut: `cubic-bezier(${tokens.motion.easeInOut.join(', ')})`,
+  spring: `linear(${tokens.motion.spring.join(', ')})`,
+  duration: tokens.motion.duration,
+  stagger: tokens.motion.stagger,
+};
+
 const PX_PER_REM = 16;
 
 function kebab(name: string): string {
@@ -45,6 +53,17 @@ function variables(
 }
 
 const px = (value: number): string => `${value}px`;
+const ms = (value: number): string => `${value}ms`;
+
+export function motionVariables(): Record<string, string> {
+  return Object.fromEntries([
+    ['--dunari-ease-out', MOTION.easeOut],
+    ['--dunari-ease-in-out', MOTION.easeInOut],
+    ['--dunari-spring', MOTION.spring],
+    ...variables('duration', MOTION.duration, ms),
+    ...variables('stagger', MOTION.stagger, ms),
+  ]);
+}
 
 export function scaleVariables(): Record<string, string> {
   return Object.fromEntries([

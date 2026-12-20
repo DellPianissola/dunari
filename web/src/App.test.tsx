@@ -43,6 +43,20 @@ describe('App', () => {
     expect(window.location.pathname).toBe('/entrar');
   });
 
+  it('keeps the scene mounted when switching between sign-in and sign-up', async () => {
+    serve({ '/auth/refresh': REJECTED });
+    renderUi(<App />);
+
+    const scene = (await screen.findByRole('banner')).parentElement;
+    fireEvent.click(screen.getByRole('button', { name: 'Criar uma conta' }));
+
+    expect(
+      await screen.findByRole('heading', { name: 'Criar conta' }),
+    ).toBeVisible();
+    expect(screen.getByRole('banner').parentElement).toBe(scene);
+    expect(window.location.pathname).toBe('/cadastro');
+  });
+
   it('opens the month view for a session the cookie renews', async () => {
     serve(SIGNED_IN);
     renderUi(<App />);

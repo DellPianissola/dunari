@@ -43,6 +43,23 @@ describe('color variables', () => {
   });
 });
 
+describe('motion variables', () => {
+  it('hands the curves, durations and staggers of the brand to the css', () => {
+    const { variables } = resolveVariables(
+      mergeMantineTheme(DEFAULT_THEME, theme),
+    );
+
+    expect(variables).toMatchObject({
+      '--dunari-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)',
+      '--dunari-duration-fast': '140ms',
+      '--dunari-duration-spring': '650ms',
+      '--dunari-stagger-base': '70ms',
+      '--dunari-stagger-short': '40ms',
+    });
+    expect(variables['--dunari-spring']).toMatch(/^linear\(0, .+, 1\)$/);
+  });
+});
+
 describe('scale variables', () => {
   it('hands spacing, radius, type and touch sizes of the brand to the css', () => {
     const { variables } = resolveVariables(

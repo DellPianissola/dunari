@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { type CSSProperties, useState } from 'react';
 import {
   IconCalendarMonth,
   IconChartBar,
@@ -47,7 +47,15 @@ export function AppShell({ path }: { path: string }) {
     <div className="dunari-app">
       <aside className="dunari-sidebar">
         <BrandLockup size={ICON_SIZE.mark} />
-        <nav aria-label={SCREEN_TEXTS.mainNav}>
+        <nav
+          aria-label={SCREEN_TEXTS.mainNav}
+          style={
+            {
+              '--nav-index': SCREENS.findIndex(({ key }) => key === screen),
+              '--nav-count': SCREENS.length,
+            } as CSSProperties
+          }
+        >
           {SCREENS.map(({ key, label }) => {
             const ScreenIcon = ICONS[key];
             return (

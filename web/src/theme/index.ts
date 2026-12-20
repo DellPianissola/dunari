@@ -4,9 +4,12 @@ import {
   FONT,
   FONT_SIZE,
   ICON_SIZE,
+  MOTION,
+  motionVariables,
   PALETTE,
   RADIUS,
   scaleVariables,
+  SPACING,
   THEMES,
   type CategoryColorKey,
   categoryHex,
@@ -22,8 +25,13 @@ const FONT_STACK = `'${FONT.family}', system-ui, sans-serif`;
 export const DISPLAY_STACK = `'${DISPLAY_FONT}', Georgia, serif`;
 const MODAL_OVERLAY_BLUR = 3;
 const MODAL_TITLE_WEIGHT = 600;
+const MODAL_TRANSITION = {
+  in: { opacity: 1, transform: 'translateY(0) scale(1)' },
+  out: { opacity: 0, transform: `translateY(${SPACING[2]}px) scale(0.97)` },
+  transitionProperty: 'opacity, transform',
+};
 
-export { ICON_SIZE };
+export { ICON_SIZE, MOTION };
 
 function kebab(name: string): string {
   return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
@@ -96,7 +104,11 @@ function schemeVariables(scheme: ThemeName): Record<string, string> {
 }
 
 export const resolveVariables: CSSVariablesResolver = () => ({
-  variables: { '--dunari-font-display': DISPLAY_STACK, ...scaleVariables() },
+  variables: {
+    '--dunari-font-display': DISPLAY_STACK,
+    ...scaleVariables(),
+    ...motionVariables(),
+  },
   light: schemeVariables('light'),
   dark: schemeVariables('dark'),
 });
@@ -113,6 +125,11 @@ export const theme = createTheme({
       defaultProps: {
         radius: RADIUS.card,
         overlayProps: { blur: MODAL_OVERLAY_BLUR },
+        transitionProps: {
+          transition: MODAL_TRANSITION,
+          duration: MOTION.duration.base,
+          timingFunction: MOTION.easeOut,
+        },
       },
       styles: {
         content: { background: color('surface') },
@@ -122,6 +139,18 @@ export const theme = createTheme({
           fontWeight: MODAL_TITLE_WEIGHT,
         },
       },
+    },
+    Menu: {
+      defaultProps: {
+        transitionProps: {
+          transition: 'pop-bottom-left',
+          duration: MOTION.duration.fast,
+          timingFunction: MOTION.easeOut,
+        },
+      },
+    },
+    SegmentedControl: {
+      classNames: { root: 'dunari-segmented' },
     },
   },
 });

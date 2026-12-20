@@ -32,7 +32,7 @@ function open(routes: Routes) {
 
 const submit = () => screen.getByRole('button', { name: 'Criar conta' });
 
-describe('SignUpPage', () => {
+describe('AuthForm', () => {
   beforeEach(() => {
     setAccessToken(null);
     window.history.replaceState(null, '', '/cadastro');
@@ -124,6 +124,34 @@ describe('SignUpPage', () => {
         screen.queryByText('Conta criada. Entre com seu e-mail e senha.'),
       ).toBeNull(),
     );
+  });
+
+  it('keeps what was typed and shuts the extra fields when switching to sign-in', async () => {
+    open({});
+
+    await fill();
+    fireEvent.click(screen.getByRole('button', { name: 'Já tenho conta' }));
+
+    expect(screen.getByLabelText('E-mail')).toHaveValue(PAUL.email);
+    expect(screen.getByLabelText('Senha')).toHaveValue('dunas2026');
+    expect(screen.getByLabelText('Nome').closest('[inert]')).not.toBeNull();
+    expect(
+      screen.getByText('8 caracteres ou mais').closest('[inert]'),
+    ).not.toBeNull();
+    expect(screen.getByRole('button', { name: 'Entrar' })).toBeEnabled();
+  });
+
+  it('opens the extra fields when switching to sign-up', async () => {
+    window.history.replaceState(null, '', '/entrar');
+    open({});
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Criar uma conta' }),
+    );
+
+    expect(screen.getByLabelText('Nome').closest('[inert]')).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Criar conta' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Criar conta' })).toBeDisabled();
   });
 
   it('goes back to sign-in', async () => {
