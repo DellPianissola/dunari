@@ -4,6 +4,8 @@
   "private": true,
   "description": "Regras, cliente HTTP, sessão e sincronização compartilhados entre app e web. Consumido como fonte TypeScript, sem etapa de build.",
   "exports": {
+    "./auth/AuthContext": "./src/auth/AuthContext.tsx",
+    "./sync/SpaceContext": "./src/sync/SpaceContext.tsx",
     "./*": "./src/*.ts"
   },
   "scripts": {
@@ -23,6 +25,15 @@
     "jest": "~30.5.2",
     "ts-jest": "^29.4.15",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.20.0"
+    "typescript-eslint": "^8.20.0",
+    "@types/react": "~19.3.0",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.2.0",
+    "@types/react-dom": "~19.3.0",
+    "jest-environment-jsdom": "~30.5.2",
+    "react-dom": "19.3.0"
+  },
+  "peerDependencies": {
+    "react": "19.3.0"
   }
 }

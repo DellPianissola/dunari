@@ -5,6 +5,7 @@ import {
   IconSun,
   type Icon,
 } from '@tabler/icons-react';
+import { ICON_SIZE } from '../theme';
 import './theme-switch.css';
 
 const SCHEMES: { value: MantineColorScheme; label: string; icon: Icon }[] = [
@@ -27,7 +28,7 @@ export function ThemeSwitch() {
             checked={colorScheme === value}
             onChange={() => setColorScheme(value)}
           />
-          <SchemeIcon aria-hidden size={18} stroke={1.6} />
+          <SchemeIcon aria-hidden size={ICON_SIZE.md} stroke={1.6} />
         </label>
       ))}
     </div>

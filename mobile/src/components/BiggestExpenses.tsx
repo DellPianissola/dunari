@@ -1,0 +1,41 @@
+import { View } from 'react-native';
+import type { ExpenseView } from '@dunari/core/api/spaces';
+import {
+  biggestEntries,
+  entryCaption,
+  monthEntries,
+} from '@dunari/core/lib/ledger';
+import type { YearMonth } from '@dunari/core/lib/month';
+import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
+import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { Card, EmptyLine } from './Card';
+import { ExpenseRow } from './ExpenseRow';
+
+interface Props {
+  month: YearMonth;
+  onEdit: (expense: ExpenseView) => void;
+}
+
+export function BiggestExpenses({ month, onEdit }: Props) {
+  const { expenses } = useSpace();
+  const entries = biggestEntries(monthEntries(expenses, month));
+
+  return (
+    <Card title={SCREEN_TEXTS.biggest}>
+      {entries.length === 0 ? (
+        <EmptyLine text={SCREEN_TEXTS.noExpenses} />
+      ) : (
+        <View>
+          {entries.map((entry) => (
+            <ExpenseRow
+              key={entry.expense.id}
+              entry={entry}
+              caption={entryCaption(entry)}
+              onEdit={onEdit}
+            />
+          ))}
+        </View>
+      )}
+    </Card>
+  );
+}

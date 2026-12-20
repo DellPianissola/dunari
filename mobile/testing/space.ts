@@ -1,0 +1,92 @@
+import type {
+  CategoryView,
+  ExpenseView,
+  IncomeView,
+  SpaceView,
+} from '@dunari/core/api/spaces';
+import type { SpaceValue } from '@dunari/core/sync/SpaceContext';
+
+export const SPACE: SpaceView = {
+  id: 'space-1',
+  name: 'Nossas Finanças',
+  role: 'OWNER',
+  members: [
+    { userId: 'ana', name: 'Ana', role: 'OWNER' },
+    { userId: 'bia', name: 'Bia', role: 'MEMBER' },
+  ],
+};
+
+export const SOLO_SPACE: SpaceView = {
+  ...SPACE,
+  name: 'Minhas Finanças',
+  members: [SPACE.members[0]],
+};
+
+export const CATEGORIES: CategoryView[] = [
+  {
+    id: 'home',
+    name: 'Moradia',
+    color: 'copper',
+    icon: 'home',
+    position: 0,
+    archived: false,
+    deleted: false,
+  },
+  {
+    id: 'market',
+    name: 'Mercado',
+    color: 'sand',
+    icon: 'cart',
+    position: 1,
+    archived: false,
+    deleted: false,
+  },
+];
+
+export function expenseView(patch: Partial<ExpenseView> = {}): ExpenseView {
+  return {
+    id: 'expense-1',
+    name: 'Aluguel',
+    categoryId: 'home',
+    spentById: null,
+    startMonth: '2026-12',
+    day: 5,
+    kind: 'RECURRING',
+    totalCents: 217000,
+    installments: null,
+    firstInstallment: null,
+    endMonth: null,
+    deleted: false,
+    ...patch,
+  };
+}
+
+export function incomeView(patch: Partial<IncomeView> = {}): IncomeView {
+  return {
+    id: 'income-1',
+    name: 'Salário',
+    month: '2026-12',
+    amountCents: 650000,
+    memberId: 'ana',
+    deleted: false,
+    ...patch,
+  };
+}
+
+export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
+  return {
+    space: SPACE,
+    categories: CATEGORIES,
+    expenses: [],
+    incomes: [],
+    loaded: true,
+    status: 'idle',
+    pending: 0,
+    saveExpense: jest.fn(),
+    removeExpense: jest.fn(),
+    saveIncome: jest.fn(),
+    removeIncome: jest.fn(),
+    sync: jest.fn(),
+    ...patch,
+  };
+}

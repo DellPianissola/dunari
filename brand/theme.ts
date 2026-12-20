@@ -15,3 +15,47 @@ export const DISPLAY_FONT = tokens.font.display;
 export const RADIUS = tokens.radius;
 export const SPACING = tokens.spacing;
 export const TOUCH_MIN = tokens.size.touchMin;
+
+export type CategoryColorKey = keyof typeof tokens.category;
+
+export function categoryHex(key: CategoryColorKey, theme: ThemeName): string {
+  return tokens.category[key][theme];
+}
+
+export const FONT_SIZE = tokens.fontSize;
+export const ICON_SIZE = tokens.iconSize;
+export const OPACITY = tokens.opacity;
+export const CATEGORY_TINT = tokens.opacity.categoryTint;
+
+const PX_PER_REM = 16;
+
+function kebab(name: string): string {
+  return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+}
+
+function variables(
+  prefix: string,
+  scale: Record<string, number>,
+  unit: (value: number) => string,
+): [string, string][] {
+  return Object.entries(scale).map(([key, value]) => [
+    `--dunari-${prefix}-${kebab(key)}`,
+    unit(value),
+  ]);
+}
+
+const px = (value: number): string => `${value}px`;
+
+export function scaleVariables(): Record<string, string> {
+  return Object.fromEntries([
+    ...SPACING.map((value, index) => [
+      `--dunari-space-${index + 1}`,
+      px(value),
+    ]),
+    ...variables('radius', RADIUS, px),
+    ...variables('font-size', FONT_SIZE, (value) => `${value / PX_PER_REM}rem`),
+    ...variables('icon-size', ICON_SIZE, px),
+    ...variables('opacity', OPACITY, String),
+    ['--dunari-touch-min', px(TOUCH_MIN)],
+  ]);
+}

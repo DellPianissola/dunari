@@ -18,7 +18,7 @@ abrir sem conexão, e a web não pode guardar credencial onde um script alcance.
   **rotação a cada uso** e revogação. Reuso de refresh já rotacionado revoga a sessão.
 - **Duas entregas de sessão**, escolhidas no login (`session: 'body' | 'cookie'`):
   - app: refresh no corpo, guardado no `expo-secure-store`;
-  - web: refresh em cookie `httpOnly`, `Secure`, `SameSite=Lax`, `Path=/auth/refresh`. Nunca
+  - web: refresh em cookie `httpOnly`, `Secure`, `SameSite=Lax`, `Path=/api/auth`. Nunca
     `localStorage`.
 - **Refresh single-flight** no `core`: uma renovação por vez no processo e, na web, entre abas
   (Web Locks). Sem isso a rotação de uso único transforma duas renovações simultâneas em logout.
@@ -41,3 +41,13 @@ Fora da primeira versão: login social, segundo fator, entrar por código.
   encerrada continua lendo e escrevendo até o access token vencer.
 - Login social adiado significa que a Apple não exige "Sign in with Apple".
 - Criar conta e entrar pela primeira vez exigem rede; o offline vale dali em diante.
+
+## Atualização (2026-12-20)
+
+- O cookie usa `Path=/api/auth`, não `/auth/refresh`: sair também precisa lê-lo para encerrar a
+  sessão no servidor.
+- A sessão tem **prazo absoluto** (`SESSION_MAX_DAYS`): a renovação estende o refresh só até
+  esse teto. Sem ele, um refresh roubado renovaria para sempre.
+- Perder a corrida da rotação conta como reuso e revoga a sessão.
+- O limite por conta usa o e-mail normalizado como chave, em login e cadastro
+  (`AUTH_ACCOUNT_THROTTLE_LIMIT`), ao lado do limite por IP.

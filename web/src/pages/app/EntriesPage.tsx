@@ -1,0 +1,84 @@
+import { categoryOf } from '@dunari/core/lib/categories';
+import {
+  entryDay,
+  entryDetails,
+  monthEntries,
+  monthIncomes,
+  monthSummary,
+} from '@dunari/core/lib/ledger';
+import { formatCents } from '@dunari/core/lib/money';
+import { entryCount, SCREEN_TEXTS, SCREENS } from '@dunari/core/lib/screens';
+import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { CategoryBadge } from '../../components/CategoryIcon';
+import { Card } from '../../components/PageHeader';
+import { useEntryModal } from '../../components/useEntryModal';
+import { IncomesCard } from './IncomesCard';
+import { MonthHeader, type PeriodProps } from './MonthHeader';
+
+export function EntriesPage({ month, onMonth }: PeriodProps) {
+  const { space, categories, expenses, incomes } = useSpace();
+  const { openExpense, openIncome, modal } = useEntryModal(month);
+  const entries = monthEntries(expenses, month);
+  const summary = monthSummary(expenses, incomes, month);
+
+  return (
+    <>
+      <MonthHeader
+        title={SCREENS[1].label}
+        month={month}
+        onMonth={onMonth}
+        onNewExpense={() => openExpense()}
+      />
+
+      <div className="dunari-grid" data-layout="ledger">
+        <Card
+          title={SCREEN_TEXTS.entriesOfMonth}
+          action={
+            <span className="dunari-caption">
+              {entryCount(entries.length)} · {formatCents(summary.expenseCents)}
+            </span>
+          }
+        >
+          {entries.length ? (
+            <ul className="dunari-ledger">
+              {entries.map((entry) => (
+                <li key={entry.expense.id}>
+                  <button
+                    type="button"
+                    onClick={() => openExpense(entry.expense)}
+                  >
+                    <span className="dunari-ledger-day">
+                      {entryDay(entry, month)}
+                    </span>
+                    <CategoryBadge
+                      category={categoryOf(
+                        categories,
+                        entry.expense.categoryId,
+                      )}
+                    />
+                    <span className="dunari-ledger-name">
+                      <strong>{entry.expense.name}</strong>
+                      <small>{entryDetails(entry, categories, space)}</small>
+                    </span>
+                    <span className="dunari-figure">
+                      {formatCents(entry.cents)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="dunari-empty">{SCREEN_TEXTS.noExpenses}</p>
+          )}
+        </Card>
+
+        <IncomesCard
+          incomes={monthIncomes(incomes, month)}
+          space={space}
+          onOpen={openIncome}
+        />
+      </div>
+      {modal}
+    </>
+  );
+}

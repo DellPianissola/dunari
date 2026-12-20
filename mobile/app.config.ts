@@ -26,6 +26,7 @@ const config: ExpoConfig = {
     'expo-font',
     'expo-router',
     'expo-system-ui',
+    ['expo-secure-store', { faceIDPermission: false }],
     [
       'expo-splash-screen',
       {

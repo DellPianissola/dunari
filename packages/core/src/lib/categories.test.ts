@@ -1,0 +1,103 @@
+import type { CategoryView } from '@dunari/contracts/ledger';
+import { contrastRatio, mixed } from '../../../../brand/contrast';
+import {
+  CATEGORY_TINT,
+  categoryHex,
+  THEMES,
+  type ThemeName,
+} from '../../../../brand/theme';
+import tokens from '../../../../brand/tokens.json';
+import shared from '../../../../shared/categories.json';
+import {
+  CATEGORY_COLORS,
+  CATEGORY_ICONS,
+  categoryColorKey,
+  categoryIconKey,
+  categoryOf,
+  offeredCategories,
+} from './categories';
+import { SPENDER_COLORS } from './ledger';
+
+const GRAPHIC_CONTRAST = 3;
+const TEXT_CONTRAST = 4.5;
+const THEME_NAMES: ThemeName[] = ['light', 'dark'];
+
+const category = (over: Partial<CategoryView>): CategoryView => ({
+  id: 'id',
+  name: 'Mercado',
+  color: 'sand',
+  icon: 'cart',
+  position: 0,
+  archived: false,
+  deleted: false,
+  ...over,
+});
+
+describe('categories', () => {
+  it('mirror the shared lists', () => {
+    expect([...CATEGORY_COLORS]).toEqual(shared.colors);
+    expect([...CATEGORY_ICONS]).toEqual(shared.icons);
+  });
+
+  it('have a brand color for every key, in both themes', () => {
+    expect(Object.keys(tokens.category).sort()).toEqual(
+      [...CATEGORY_COLORS].sort(),
+    );
+  });
+
+  it('fall back on a key this build does not know', () => {
+    expect(categoryColorKey('neon')).toBe('slate');
+    expect(categoryIconKey('rocket')).toBe('dots');
+    expect(categoryColorKey('teal')).toBe('teal');
+  });
+
+  it('offer what is in use, in order, plus the one already chosen', () => {
+    const list = [
+      category({ id: 'c', position: 2 }),
+      category({ id: 'archived', position: 1, archived: true }),
+      category({ id: 'a', position: 0 }),
+      category({ id: 'gone', position: 3, deleted: true }),
+    ];
+    expect(offeredCategories(list, null).map((item) => item.id)).toEqual([
+      'a',
+      'c',
+    ]);
+    expect(offeredCategories(list, 'archived').map((item) => item.id)).toEqual([
+      'a',
+      'archived',
+      'c',
+    ]);
+    expect(offeredCategories(list, 'gone').map((item) => item.id)).toEqual([
+      'a',
+      'c',
+    ]);
+    expect(list.map((item) => item.id)).toEqual(['c', 'archived', 'a', 'gone']);
+    expect(categoryOf(list, 'a')?.position).toBe(0);
+    expect(categoryOf(list, 'nope')).toBeUndefined();
+  });
+
+  describe.each(THEME_NAMES)('colors in the %s theme', (theme) => {
+    const { surface, surfaceRaised, background, onAccent } = THEMES[theme];
+
+    it.each(CATEGORY_COLORS)('draw %s as an icon, a dot or a slice', (key) => {
+      const hex = categoryHex(key, theme);
+      const backdrops = [
+        surface,
+        surfaceRaised,
+        background,
+        mixed(hex, surface, CATEGORY_TINT),
+      ];
+      for (const backdrop of backdrops) {
+        expect(contrastRatio(hex, backdrop)).toBeGreaterThanOrEqual(
+          GRAPHIC_CONTRAST,
+        );
+      }
+    });
+
+    it.each(SPENDER_COLORS)('carry a label on a %s bar', (key) => {
+      expect(
+        contrastRatio(onAccent, categoryHex(key, theme)),
+      ).toBeGreaterThanOrEqual(TEXT_CONTRAST);
+    });
+  });
+});

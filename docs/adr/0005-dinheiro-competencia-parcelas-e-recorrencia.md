@@ -55,3 +55,13 @@ continuam no mês seguinte, totais por categoria, por pessoa, por forma de pagam
   ADR nova.
 - Recorrente sem fim entra no cálculo de todo mês futuro; a visão anual o conta nos doze meses.
 - Outra moeda exigiria coluna e conversão: fora de escopo, declarado.
+
+## Atualização (2026-12-20)
+
+- Parcelado exige pelo menos um centavo por parcela (`total_cents ≥ installments`); antes, o
+  resto gerava parcelas de zero que sumiam da lista.
+- Na edição de um parcelado o campo da parcela inicial não aparece: ela vale para o mês de
+  início, não para o mês em tela.
+- O recorrente só é dividido em dois quando o **valor** muda num mês depois do início. Trocar
+  nome, categoria ou pessoa continua valendo para a série inteira.
+- O servidor aceita meses de 2000 a 2199.

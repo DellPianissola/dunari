@@ -8,3 +8,144 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum SpaceRole {
+  OWNER
+  MEMBER
+}
+
+enum ExpenseKind {
+  ONE_OFF
+  INSTALLMENT
+  RECURRING
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  sessions    Session[]
+  memberships SpaceMember[]
+  expenses    Expense[]
+  incomes     Income[]
+
+  @@map("users")
+}
+
+model Session {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  refreshHash String    @map("refresh_hash")
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model Space {
+  id        String   @id @db.Uuid
+  name      String
+  changeSeq Int      @default(0) @map("change_seq")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  members    SpaceMember[]
+  categories Category[]
+  expenses   Expense[]
+  incomes    Income[]
+  appliedOps AppliedOperation[]
+
+  @@map("spaces")
+}
+
+model SpaceMember {
+  spaceId  String    @map("space_id") @db.Uuid
+  userId   String    @map("user_id") @db.Uuid
+  role     SpaceRole
+  joinedAt DateTime  @default(now()) @map("joined_at") @db.Timestamptz
+  leftAt   DateTime? @map("left_at") @db.Timestamptz
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([spaceId, userId])
+  @@index([userId])
+  @@map("space_members")
+}
+
+model Category {
+  id         String    @id @db.Uuid
+  spaceId    String    @map("space_id") @db.Uuid
+  name       String
+  color      String
+  icon       String
+  position   Int
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq  Int       @map("change_seq")
+
+  space    Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  expenses Expense[]
+
+  @@index([spaceId, changeSeq])
+  @@map("categories")
+}
+
+// The CHECK constraints on expenses and incomes live only in the migrations.
+model Expense {
+  id               String      @id @db.Uuid
+  spaceId          String      @map("space_id") @db.Uuid
+  name             String
+  categoryId       String      @map("category_id") @db.Uuid
+  spentById        String?     @map("spent_by_id") @db.Uuid
+  startMonth       DateTime    @map("start_month") @db.Date
+  day              Int?
+  kind             ExpenseKind
+  totalCents       Int         @map("total_cents")
+  installments     Int?
+  firstInstallment Int?        @map("first_installment")
+  endMonth         DateTime?   @map("end_month") @db.Date
+  deletedAt        DateTime?   @map("deleted_at") @db.Timestamptz
+  changeSeq        Int         @map("change_seq")
+
+  space    Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id])
+  spentBy  User?    @relation(fields: [spentById], references: [id], onDelete: Restrict)
+
+  @@index([spaceId, changeSeq])
+  @@map("expenses")
+}
+
+model Income {
+  id          String    @id @db.Uuid
+  spaceId     String    @map("space_id") @db.Uuid
+  name        String
+  month       DateTime  @db.Date
+  amountCents Int       @map("amount_cents")
+  memberId    String?   @map("member_id") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq   Int       @map("change_seq")
+
+  space  Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  member User? @relation(fields: [memberId], references: [id], onDelete: Restrict)
+
+  @@index([spaceId, changeSeq])
+  @@map("incomes")
+}
+
+model AppliedOperation {
+  spaceId   String   @map("space_id") @db.Uuid
+  opId      String   @map("op_id") @db.Uuid
+  appliedAt DateTime @default(now()) @map("applied_at") @db.Timestamptz
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@id([spaceId, opId])
+  @@map("applied_operations")
+}

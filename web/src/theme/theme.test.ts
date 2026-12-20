@@ -43,6 +43,29 @@ describe('color variables', () => {
   });
 });
 
+describe('scale variables', () => {
+  it('hands spacing, radius, type and touch sizes of the brand to the css', () => {
+    const { variables } = resolveVariables(
+      mergeMantineTheme(DEFAULT_THEME, theme),
+    );
+
+    expect(variables).toMatchObject({
+      '--dunari-space-1': '4px',
+      '--dunari-space-9': '32px',
+      '--dunari-radius-card': '14px',
+      '--dunari-radius-mobile-card': '12px',
+      '--dunari-font-size-heading': '1.25rem',
+      '--dunari-icon-size-md': '18px',
+      '--dunari-opacity-category-tint': '0.16',
+      '--dunari-touch-min': '44px',
+    });
+  });
+
+  it('stops the motion of whoever asked for less of it', () => {
+    expect(theme.respectReducedMotion).toBe(true);
+  });
+});
+
 describe.each(SCHEMES)('contrast in the %s theme', (scheme) => {
   const colors = THEMES[scheme];
 

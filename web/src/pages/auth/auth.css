@@ -1,0 +1,108 @@
+.dunari-auth-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  gap: clamp(var(--dunari-space-8), 5vw, 72px);
+  align-items: start;
+  padding-right: clamp(var(--dunari-space-7), 6vw, 88px);
+}
+
+.dunari-auth-card {
+  margin-top: clamp(40px, 9svh, 104px);
+  padding: var(--dunari-space-8);
+  border: 1px solid var(--dunari-border);
+  border-radius: var(--dunari-radius-card);
+  background: color-mix(in srgb, var(--dunari-surface) 92%, transparent);
+  backdrop-filter: blur(14px);
+  box-shadow: 0 var(--dunari-space-8) 60px calc(var(--dunari-space-9) * -1)
+    color-mix(in srgb, var(--dunari-scene-dune-near-shade) 45%, transparent);
+}
+
+.dunari-auth-card h2 {
+  margin: 0;
+  font-size: var(--dunari-font-size-figure);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.dunari-auth-card > p {
+  margin: var(--dunari-space-1) 0 var(--dunari-space-7);
+  color: var(--dunari-muted);
+}
+
+.dunari-auth-form {
+  display: grid;
+  gap: var(--dunari-space-5);
+}
+
+.dunari-auth-error {
+  margin: 0;
+  font-size: var(--dunari-font-size-label);
+  color: var(--dunari-negative);
+}
+
+.dunari-auth-notice {
+  margin: 0 0 var(--dunari-space-1);
+  font-size: var(--dunari-font-size-label);
+  color: var(--dunari-positive);
+}
+
+.dunari-auth-switch {
+  justify-self: center;
+  min-height: var(--dunari-touch-min);
+  padding: 0 var(--dunari-space-5);
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 500;
+  color: var(--dunari-text);
+  text-decoration: underline;
+  text-underline-offset: var(--dunari-space-1);
+  cursor: pointer;
+}
+
+.dunari-checklist {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--dunari-space-2) var(--dunari-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--dunari-font-size-small);
+  color: var(--dunari-muted);
+}
+
+.dunari-checklist li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--dunari-space-2);
+}
+
+.dunari-checklist li[data-met] {
+  color: var(--dunari-positive);
+}
+
+@media (max-width: 860px) {
+  .dunari-auth-body {
+    grid-template-columns: minmax(0, 1fr);
+    padding-right: 0;
+  }
+
+  .dunari-auth .dunari-entry-main {
+    padding-top: var(--dunari-space-8);
+  }
+
+  .dunari-auth .dunari-entry-main h1 {
+    font-size: var(--dunari-font-size-hero);
+  }
+
+  .dunari-auth .dunari-entry-lead {
+    display: none;
+  }
+
+  .dunari-auth-card {
+    margin: var(--dunari-space-8)
+      clamp(var(--dunari-space-6), 5vw, var(--dunari-space-9))
+      var(--dunari-space-9);
+    border-radius: var(--dunari-radius-mobile-card);
+  }
+}

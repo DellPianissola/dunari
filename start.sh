@@ -19,14 +19,22 @@ if git rev-parse --git-dir >/dev/null 2>&1; then
 fi
 
 MODE="${1:-dev}"
+MIN_JWT_SECRET_LENGTH=32
 
 if [ "$MODE" = "prod" ]; then
-  placeholders=$(grep -nE "^(POSTGRES_PASSWORD)=.*change-me" .env || true)
+  placeholders=$(grep -nE "^(POSTGRES_PASSWORD|JWT_SECRET)=.*change-me" .env || true)
   if [ -n "$placeholders" ]; then
     echo "Refusing to start prod: .env still has example secrets." >&2
     echo "$placeholders" >&2
     echo >&2
     echo "Generate real ones with: ./infra/gen-secrets.sh" >&2
+    exit 1
+  fi
+
+  jwt_secret="${JWT_SECRET:-}"
+  if [ "${#jwt_secret}" -lt "$MIN_JWT_SECRET_LENGTH" ]; then
+    echo "Refusing to start prod: JWT_SECRET has fewer than $MIN_JWT_SECRET_LENGTH characters." >&2
+    echo "Generate a real one with: ./infra/gen-secrets.sh" >&2
     exit 1
   fi
 

@@ -1,0 +1,77 @@
+import { useState } from 'react';
+import { Button, Menu, Modal } from '@mantine/core';
+import { IconLogout } from '@tabler/icons-react';
+import { useAuth } from '@dunari/core/auth/AuthContext';
+import {
+  ACCOUNT_TEXTS,
+  initials,
+  signOutWarning,
+} from '@dunari/core/lib/account';
+import { ThemeSwitch } from '../../components/ThemeSwitch';
+import { ICON_SIZE } from '../../theme';
+
+const MENU_WIDTH = 240;
+
+export function AccountMenu({
+  spaceName,
+  pending,
+}: {
+  spaceName: string;
+  pending: number;
+}) {
+  const { user, signOut } = useAuth();
+  const [confirming, setConfirming] = useState(false);
+  const name = user?.name ?? '';
+  const warning = signOutWarning(pending);
+
+  return (
+    <>
+      <Menu position="top-start" width={MENU_WIDTH} shadow="lg">
+        <Menu.Target>
+          <button
+            type="button"
+            className="dunari-account"
+            aria-label={`${spaceName}, ${name}`}
+          >
+            <span aria-hidden className="dunari-avatar">
+              {initials(name)}
+            </span>
+            <span className="dunari-account-text">
+              <strong>{spaceName}</strong>
+              <small>{name}</small>
+            </span>
+          </button>
+        </Menu.Target>
+        <Menu.Dropdown>
+          <Menu.Label>{user?.email}</Menu.Label>
+          <div className="dunari-menu-theme">
+            <ThemeSwitch />
+          </div>
+          <Menu.Divider />
+          <Menu.Item
+            leftSection={<IconLogout aria-hidden size={ICON_SIZE.sm} />}
+            onClick={() => (warning ? setConfirming(true) : void signOut())}
+          >
+            {ACCOUNT_TEXTS.signOut}
+          </Menu.Item>
+        </Menu.Dropdown>
+      </Menu>
+      <Modal
+        opened={confirming && warning !== null}
+        onClose={() => setConfirming(false)}
+        title={ACCOUNT_TEXTS.signOutUnsentTitle}
+        centered
+      >
+        <p className="dunari-confirm-text">{warning}</p>
+        <div className="dunari-modal-footer">
+          <Button variant="default" onClick={() => setConfirming(false)}>
+            {ACCOUNT_TEXTS.cancel}
+          </Button>
+          <Button color="red" onClick={() => void signOut()}>
+            {ACCOUNT_TEXTS.signOutAnyway}
+          </Button>
+        </div>
+      </Modal>
+    </>
+  );
+}

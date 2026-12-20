@@ -7,6 +7,12 @@ sobre a mesma conta, funcionando sem internet no app.
 - Ordem de construção: [`docs/plano.md`](docs/plano.md)
 - Deploy: [`docs/runbooks/deploy.md`](docs/runbooks/deploy.md)
 
+## Conta de exemplo
+
+O ambiente de dev nasce com um espaço de dois membros e um ano de lançamentos
+(`backend/prisma/seed.ts`, que recusa rodar em produção). E-mails e senha estão no topo
+desse arquivo, em `DEV_ACCOUNTS` e `DEV_PASSWORD`.
+
 ## Estrutura
 
 ```

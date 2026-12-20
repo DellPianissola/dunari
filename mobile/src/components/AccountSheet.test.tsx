@@ -1,0 +1,83 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import { useAuth } from '@dunari/core/auth/AuthContext';
+import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { authValue, USER } from '../../testing/auth';
+import { renderScreen } from '../../testing/render';
+import { spaceValue } from '../../testing/space';
+import { AccountSheet } from './AccountSheet';
+
+jest.mock('@dunari/core/auth/AuthContext', () => ({
+  useAuth: jest.fn(),
+}));
+jest.mock('@dunari/core/sync/SpaceContext', () => ({
+  useSpace: jest.fn(),
+}));
+
+const signOut = jest.fn();
+const button = (name: string) => screen.getByRole('button', { name });
+
+const open = async (pending: number) => {
+  jest.mocked(useSpace).mockReturnValue(spaceValue({ pending }));
+  await renderScreen(<AccountSheet visible onClose={jest.fn()} />);
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  signOut.mockResolvedValue(undefined);
+  jest
+    .mocked(useAuth)
+    .mockReturnValue(authValue({ status: 'signedIn', user: USER, signOut }));
+});
+
+describe('AccountSheet', () => {
+  it('signs out at once when nothing is waiting to be sent', async () => {
+    await open(0);
+    expect(screen.getByText('Ana Souza')).toBeOnTheScreen();
+    expect(screen.getByText('ana@dunari.app')).toBeOnTheScreen();
+
+    await fireEvent.press(button('Sair'));
+    expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('stays busy and ignores more taps while signing out', async () => {
+    signOut.mockReturnValue(new Promise(() => undefined));
+    await open(0);
+
+    await fireEvent.press(button('Sair'));
+    expect(button('Sair')).toBeBusy();
+    expect(button('Sair')).toBeDisabled();
+
+    await fireEvent.press(button('Sair'));
+    expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('warns before discarding the changes that were not sent', async () => {
+    await open(2);
+
+    await fireEvent.press(button('Sair'));
+    expect(signOut).not.toHaveBeenCalled();
+    expect(screen.getByText('Sair sem enviar?')).toBeOnTheScreen();
+    expect(
+      screen.getByText(
+        'Há 2 mudanças não enviadas. Sair agora descarta o que não foi enviado.',
+      ),
+    ).toBeOnTheScreen();
+
+    await fireEvent.press(button('Cancelar'));
+    expect(screen.getByText('Conta')).toBeOnTheScreen();
+    expect(signOut).not.toHaveBeenCalled();
+
+    await fireEvent.press(button('Sair'));
+    await fireEvent.press(button('Sair mesmo assim'));
+    expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('has a single control to close', async () => {
+    const onClose = jest.fn();
+    jest.mocked(useSpace).mockReturnValue(spaceValue());
+    await renderScreen(<AccountSheet visible onClose={onClose} />);
+
+    await fireEvent.press(screen.getByLabelText('Fechar'));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+});

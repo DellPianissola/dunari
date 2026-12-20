@@ -1,0 +1,99 @@
+import { useState } from 'react';
+import {
+  IconCalendarMonth,
+  IconChartBar,
+  IconList,
+  type Icon,
+} from '@tabler/icons-react';
+import {
+  addMonths,
+  monthOf,
+  type YearMonth,
+  yearOf,
+} from '@dunari/core/lib/month';
+import {
+  type ScreenKey,
+  SCREEN_TEXTS,
+  SCREENS,
+} from '@dunari/core/lib/screens';
+import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { BrandLockup } from '../../components/brand/BrandMark';
+import { isPlainClick, navigate, SCREEN_PATHS, screenAt } from '../../routes';
+import { ICON_SIZE } from '../../theme';
+import { AccountMenu } from './AccountMenu';
+import { EntriesPage } from './EntriesPage';
+import { MonthPage } from './MonthPage';
+import { SyncNotice } from './SyncNotice';
+import { useLeaveGuard } from './useLeaveGuard';
+import { YearPage } from './YearPage';
+import './app.css';
+
+const ICONS: Record<ScreenKey, Icon> = {
+  month: IconCalendarMonth,
+  entries: IconList,
+  year: IconChartBar,
+};
+const ICON_STROKE = 1.6;
+const MONTHS_IN_YEAR = 12;
+
+export function AppShell({ path }: { path: string }) {
+  const { space, status, pending } = useSpace();
+  const screen = screenAt(path);
+  const [month, setMonth] = useState<YearMonth>(() => monthOf(new Date()));
+  const year = yearOf(month);
+  useLeaveGuard(pending > 0);
+
+  return (
+    <div className="dunari-app">
+      <aside className="dunari-sidebar">
+        <BrandLockup size={ICON_SIZE.mark} />
+        <nav aria-label={SCREEN_TEXTS.mainNav}>
+          {SCREENS.map(({ key, label }) => {
+            const ScreenIcon = ICONS[key];
+            return (
+              <a
+                key={key}
+                href={SCREEN_PATHS[key]}
+                aria-current={screen === key ? 'page' : undefined}
+                onClick={(event) => {
+                  if (!isPlainClick(event)) return;
+                  event.preventDefault();
+                  navigate(SCREEN_PATHS[key]);
+                }}
+              >
+                <ScreenIcon
+                  aria-hidden
+                  size={ICON_SIZE.lg}
+                  stroke={ICON_STROKE}
+                />
+                <span>{label}</span>
+              </a>
+            );
+          })}
+        </nav>
+        <div className="dunari-sidebar-foot">
+          <SyncNotice status={status} pending={pending} />
+          <AccountMenu spaceName={space.name} pending={pending} />
+        </div>
+      </aside>
+      <main className="dunari-main">
+        {screen === 'month' && <MonthPage month={month} onMonth={setMonth} />}
+        {screen === 'entries' && (
+          <EntriesPage month={month} onMonth={setMonth} />
+        )}
+        {screen === 'year' && (
+          <YearPage
+            year={year}
+            onYear={(next) =>
+              setMonth(addMonths(month, (next - year) * MONTHS_IN_YEAR))
+            }
+            onOpenMonth={(next) => {
+              setMonth(next);
+              navigate(SCREEN_PATHS.month);
+            }}
+          />
+        )}
+      </main>
+    </div>
+  );
+}

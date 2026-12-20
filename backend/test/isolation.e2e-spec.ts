@@ -1,0 +1,370 @@
+import { randomUUID } from 'node:crypto';
+import { RequestMethod } from '@nestjs/common';
+import {
+  GUARDS_METADATA,
+  METHOD_METADATA,
+  PATH_METADATA,
+} from '@nestjs/common/constants';
+import { MetadataScanner, ModulesContainer, Reflector } from '@nestjs/core';
+import request from 'supertest';
+import { IS_PUBLIC } from '../src/auth/current-user';
+import {
+  CATEGORY_NOT_FOUND,
+  ID_TAKEN,
+  NOT_A_MEMBER,
+} from '../src/ledger/changes.service';
+import { Db } from '../src/prisma/db';
+import { SpaceMemberGuard } from '../src/spaces/space-member.guard';
+import { bearer, registerUser, type TestUser } from './auth-helper';
+import { createTestApp, type TestContext } from './e2e-app';
+import { incomeFields, putExpense, putIncome, remove } from './ledger-fixtures';
+import { firstCategoryId, pullChanges, pushChanges } from './ledger-helper';
+import { withOwner } from './owner-db';
+
+type Access = 'public' | 'user' | 'space';
+
+const ROUTES: Record<string, Access> = {
+  'GET /health': 'public',
+  'POST /auth/register': 'public',
+  'POST /auth/login': 'public',
+  'POST /auth/refresh': 'public',
+  'POST /auth/logout': 'public',
+  'GET /auth/me': 'user',
+  'GET /spaces': 'user',
+  'GET /spaces/:spaceId/changes': 'space',
+  'POST /spaces/:spaceId/changes': 'space',
+};
+
+const SPACE_TABLES = [
+  'categories',
+  'expenses',
+  'incomes',
+  'applied_operations',
+];
+
+function declaredRoutes(context: TestContext): Map<string, Access> {
+  const reflector = context.app.get(Reflector);
+  const scanner = new MetadataScanner();
+  const routes = new Map<string, Access>();
+  const controllers = [...context.app.get(ModulesContainer).values()].flatMap(
+    (module) => [...module.controllers.values()],
+  );
+
+  for (const { metatype } of controllers) {
+    if (typeof metatype !== 'function') continue;
+    const prototype = metatype.prototype as Record<string, () => unknown>;
+    const base = reflector.get<string>(PATH_METADATA, metatype);
+    const guardsOf = (target: Parameters<Reflector['get']>[1]): unknown[] =>
+      reflector.get<unknown[] | undefined>(GUARDS_METADATA, target) ?? [];
+
+    for (const name of scanner.getAllMethodNames(prototype)) {
+      const handler = prototype[name];
+      const method = reflector.get<RequestMethod | undefined>(
+        METHOD_METADATA,
+        handler,
+      );
+      if (method === undefined) continue;
+      const path = reflector.get<string>(PATH_METADATA, handler);
+      const route = `/${base}/${path}`.replace(/\/+/g, '/').replace(/\/$/, '');
+      const isPublic = reflector.getAllAndOverride<boolean | undefined>(
+        IS_PUBLIC,
+        [handler, metatype],
+      );
+      const guards = [...guardsOf(metatype), ...guardsOf(handler)];
+      const access: Access = isPublic
+        ? 'public'
+        : guards.includes(SpaceMemberGuard)
+          ? 'space'
+          : 'user';
+      routes.set(`${RequestMethod[method]} ${route}`, access);
+    }
+  }
+  return routes;
+}
+
+describe('isolation between spaces', () => {
+  let context: TestContext;
+  let owner: TestUser;
+  let stranger: TestUser;
+  const server = () => context.app.getHttpServer();
+
+  beforeAll(async () => {
+    context = await createTestApp();
+    owner = await registerUser(context.app, 'Paul');
+    stranger = await registerUser(context.app, 'Feyd');
+  });
+  afterAll(() => context.app.close());
+
+  it('has an access rule declared for every route', () => {
+    expect(Object.fromEntries(declaredRoutes(context))).toEqual(ROUTES);
+  });
+
+  it('guards every route that names a space', () => {
+    for (const [route, access] of declaredRoutes(context)) {
+      expect([route, access]).toEqual([
+        route,
+        route.includes(':spaceId') ? 'space' : access,
+      ]);
+    }
+  });
+
+  it.each(Object.entries(ROUTES).filter(([, access]) => access === 'space'))(
+    '%s answers 404 to a user of another space',
+    async (route) => {
+      const [method, path] = route.split(' ');
+      const send = (spaceId: string) =>
+        request(server())
+          [method.toLowerCase() as 'get' | 'post'](
+            path.replace(':spaceId', spaceId),
+          )
+          .set('Authorization', bearer(stranger))
+          .send({ operations: [] });
+      await send(owner.spaceId).expect(404);
+      await send(randomUUID()).expect(404);
+      await send('not-a-uuid').expect(404);
+    },
+  );
+
+  it.each(Object.entries(ROUTES).filter(([, access]) => access !== 'public'))(
+    '%s answers 401 without a session',
+    async (route) => {
+      const [method, path] = route.split(' ');
+      await request(server())
+        [method.toLowerCase() as 'get' | 'post'](
+          path.replace(':spaceId', owner.spaceId),
+        )
+        .expect(401);
+    },
+  );
+
+  it('lists only the spaces the user is in', async () => {
+    const spaces = await request(server())
+      .get('/spaces')
+      .set('Authorization', bearer(stranger))
+      .expect(200);
+    expect((spaces.body as { id: string }[]).map((space) => space.id)).toEqual([
+      stranger.spaceId,
+    ]);
+  });
+
+  describe('writing from another space', () => {
+    let ownerCategory: string;
+    let strangerCategory: string;
+    let ownerExpense: string;
+    let ownerIncome: string;
+
+    const pushAsStranger = (operations: unknown[]) =>
+      pushChanges(context.app, stranger, operations);
+    const ownerRows = async () => {
+      const feed = await pullChanges(context.app, owner);
+      return [...feed.expenses, ...feed.incomes].map(
+        ({ id, name, deleted }) => ({ id, name, deleted }),
+      );
+    };
+    const intact = [
+      { id: expect.any(String) as string, name: 'Aluguel', deleted: false },
+      { id: expect.any(String) as string, name: 'Salário', deleted: false },
+    ];
+
+    beforeAll(async () => {
+      ownerCategory = await firstCategoryId(context.app, owner);
+      strangerCategory = await firstCategoryId(context.app, stranger);
+      ownerExpense = randomUUID();
+      ownerIncome = randomUUID();
+      await pushChanges(context.app, owner, [
+        putExpense(ownerExpense, { categoryId: ownerCategory }),
+        putIncome(ownerIncome),
+      ]);
+    });
+    afterEach(async () => {
+      expect(await ownerRows()).toEqual(intact);
+    });
+
+    it('refuses a category of another space', async () => {
+      const results = await pushAsStranger([
+        putExpense(randomUUID(), { categoryId: ownerCategory }),
+      ]);
+      expect(results).toMatchObject([
+        { status: 'rejected', reason: CATEGORY_NOT_FOUND },
+      ]);
+    });
+
+    it('refuses a spender and an income owner of another space', async () => {
+      const results = await pushAsStranger([
+        putExpense(randomUUID(), {
+          categoryId: strangerCategory,
+          spentById: owner.id,
+        }),
+        putIncome(randomUUID(), { memberId: owner.id }),
+      ]);
+      expect(results).toMatchObject([
+        { status: 'rejected', reason: NOT_A_MEMBER },
+        { status: 'rejected', reason: NOT_A_MEMBER },
+      ]);
+    });
+
+    it('ignores a space named in the payload', async () => {
+      const id = randomUUID();
+      const results = await pushAsStranger([
+        {
+          ...putIncome(id),
+          spaceId: owner.spaceId,
+          data: { ...incomeFields(), spaceId: owner.spaceId },
+        },
+      ]);
+      expect(results).toMatchObject([{ id, status: 'applied' }]);
+      const mine = await pullChanges(context.app, stranger);
+      expect(mine.incomes.map((income) => income.id)).toContain(id);
+    });
+
+    it('refuses to overwrite a row of another space by its id', async () => {
+      const results = await pushAsStranger([
+        putExpense(ownerExpense, { categoryId: strangerCategory, name: 'Meu' }),
+        putIncome(ownerIncome, { name: 'Minha' }),
+      ]);
+      expect(results).toMatchObject([
+        { status: 'rejected', reason: ID_TAKEN },
+        { status: 'rejected', reason: ID_TAKEN },
+      ]);
+    });
+
+    it('does not delete a row of another space by its id', async () => {
+      const results = await pushAsStranger([
+        remove('expense.delete', ownerExpense),
+        remove('income.delete', ownerIncome),
+      ]);
+      expect(results.map((result) => result.status)).toEqual([
+        'applied',
+        'applied',
+      ]);
+    });
+
+    it('hides the rows of another space from a signed-in user at the database', async () => {
+      const db = context.app.get(Db);
+      const seen = await db.asUser(stranger.id, async (tx) => ({
+        spaces: await tx.space.count({ where: { id: owner.spaceId } }),
+        members: await tx.spaceMember.count({
+          where: { spaceId: owner.spaceId },
+        }),
+        categories: await tx.category.count({
+          where: { spaceId: owner.spaceId },
+        }),
+        expenses: await tx.expense.count({ where: { id: ownerExpense } }),
+        incomes: await tx.income.count({ where: { id: ownerIncome } }),
+        operations: await tx.appliedOperation.count({
+          where: { spaceId: owner.spaceId },
+        }),
+        deleted: (await tx.expense.deleteMany({ where: { id: ownerExpense } }))
+          .count,
+        renamed: (
+          await tx.income.updateMany({
+            where: { id: ownerIncome },
+            data: { name: 'Minha' },
+          })
+        ).count,
+      }));
+      expect(seen).toEqual({
+        spaces: 0,
+        members: 0,
+        categories: 0,
+        expenses: 0,
+        incomes: 0,
+        operations: 0,
+        deleted: 0,
+        renamed: 0,
+      });
+      await expect(
+        db.asUser(stranger.id, (tx) =>
+          tx.income.create({
+            data: {
+              id: randomUUID(),
+              spaceId: owner.spaceId,
+              name: 'Intruso',
+              month: new Date('2026-12-01'),
+              amountCents: 1,
+              changeSeq: 1,
+            },
+          }),
+        ),
+      ).rejects.toThrow();
+    });
+
+    it('shuts out a member from the moment they leave', async () => {
+      const leaver = await registerUser(context.app, 'Duncan');
+      const membership = {
+        spaceId_userId: { spaceId: owner.spaceId, userId: leaver.id },
+      };
+      await withOwner((db) =>
+        db.spaceMember.create({
+          data: { ...membership.spaceId_userId, role: 'MEMBER' },
+        }),
+      );
+      const reach = () =>
+        request(server())
+          .get(`/spaces/${owner.spaceId}/changes`)
+          .set('Authorization', bearer(leaver));
+      await reach().expect(200);
+
+      await withOwner((db) =>
+        db.spaceMember.update({
+          where: membership,
+          data: { leftAt: new Date() },
+        }),
+      );
+      await reach().expect(404);
+      await request(server())
+        .post(`/spaces/${owner.spaceId}/changes`)
+        .set('Authorization', bearer(leaver))
+        .send({ operations: [putIncome(randomUUID())] })
+        .expect(404);
+      const visible = await context.app
+        .get(Db)
+        .asUser(leaver.id, (tx) =>
+          tx.expense.count({ where: { spaceId: owner.spaceId } }),
+        );
+      expect(visible).toBe(0);
+    });
+  });
+
+  it('shows no space row to the API role outside a request', async () => {
+    for (const table of ['spaces', 'space_members', ...SPACE_TABLES]) {
+      const rows = await context.prisma.$queryRawUnsafe<unknown[]>(
+        `SELECT 1 FROM "${table}"`,
+      );
+      expect([table, rows.length]).toEqual([table, 0]);
+    }
+  });
+
+  it('refuses a direct write by the API role outside a request', async () => {
+    await expect(
+      context.prisma.income.create({
+        data: {
+          id: randomUUID(),
+          spaceId: owner.spaceId,
+          name: 'Intruso',
+          month: new Date('2026-12-01'),
+          amountCents: 1,
+          changeSeq: 1,
+        },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      context.prisma
+        .$queryRaw`SELECT app_next_change_seq(${owner.spaceId}::uuid)`,
+    ).rejects.toThrow();
+  });
+
+  it('has a row level security policy on every table that carries a space', async () => {
+    const unprotected = await context.prisma.$queryRaw<
+      { table_name: string }[]
+    >`
+      SELECT c.table_name
+      FROM information_schema.columns c
+      JOIN pg_class t ON t.relname = c.table_name AND t.relnamespace = 'public'::regnamespace
+      WHERE c.table_schema = 'public' AND c.column_name = 'space_id'
+        AND (NOT t.relrowsecurity OR NOT EXISTS (
+          SELECT 1 FROM pg_policies p WHERE p.schemaname = 'public' AND p.tablename = c.table_name
+        ))`;
+    expect(unprotected).toEqual([]);
+  });
+});

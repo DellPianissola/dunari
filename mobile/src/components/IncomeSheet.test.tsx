@@ -1,0 +1,78 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { renderScreen } from '../../testing/render';
+import { incomeView, spaceValue } from '../../testing/space';
+import { IncomeSheet } from './IncomeSheet';
+
+jest.mock('@dunari/core/sync/SpaceContext', () => ({
+  useSpace: jest.fn(),
+}));
+
+const MONTH = '2026-12';
+
+const space = spaceValue();
+const button = (name: string) => screen.getByRole('button', { name });
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  jest.mocked(useSpace).mockReturnValue(space);
+});
+
+describe('IncomeSheet', () => {
+  it('names what is missing and saves the new income in the month on screen', async () => {
+    const onClose = jest.fn();
+    await renderScreen(
+      <IncomeSheet visible income={null} month={MONTH} onClose={onClose} />,
+    );
+    expect(screen.getByText('Nova entrada')).toBeOnTheScreen();
+    expect(button('Informe o valor')).toBeDisabled();
+
+    await fireEvent.changeText(screen.getByLabelText('Valor'), '6500');
+    expect(button('Informe o nome')).toBeDisabled();
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), ' Salário ');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Bia' }));
+    await fireEvent.press(button('Salvar'));
+
+    expect(space.saveIncome).toHaveBeenCalledWith(null, {
+      name: 'Salário',
+      month: MONTH,
+      amountCents: 650000,
+      memberId: 'bia',
+    });
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('keeps the month of the income being edited', async () => {
+    const income = incomeView({ month: '2026-10', memberId: null });
+    await renderScreen(
+      <IncomeSheet visible income={income} month={MONTH} onClose={jest.fn()} />,
+    );
+    expect(screen.getByText('Editar entrada')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Valor').props.value).toBe('6.500,00');
+    expect(screen.getByRole('radio', { name: 'Os dois' })).toBeChecked();
+
+    await fireEvent.press(button('Salvar'));
+    expect(space.saveIncome).toHaveBeenCalledWith(income.id, {
+      name: 'Salário',
+      month: '2026-10',
+      amountCents: 650000,
+      memberId: null,
+    });
+  });
+
+  it('removes only after a second tap', async () => {
+    const onClose = jest.fn();
+    const income = incomeView();
+    await renderScreen(
+      <IncomeSheet visible income={income} month={MONTH} onClose={onClose} />,
+    );
+
+    await fireEvent.press(button('Excluir'));
+    expect(space.removeIncome).not.toHaveBeenCalled();
+
+    await fireEvent.press(button('Confirmar exclusão'));
+    expect(space.removeIncome).toHaveBeenCalledWith(income.id);
+    expect(onClose).toHaveBeenCalled();
+  });
+});

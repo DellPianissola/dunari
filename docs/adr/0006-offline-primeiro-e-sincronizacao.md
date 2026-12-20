@@ -25,7 +25,7 @@ o mesmo motor no `core`.
   funcionar sem rede.
 - Todo cálculo (ADR 0005) roda sobre a base local. Nenhuma tela espera o servidor para somar.
 
-**Linhas sincronizáveis** têm: `id` UUID **gerado no cliente**, `space_id`, `version`,
+**Linhas sincronizáveis** têm: `id` UUID **gerado no cliente**, `space_id`,
 `deleted_at` (lápide, nunca `DELETE` físico enquanto o espaço existir) e `change_seq`.
 
 **Escrita**
@@ -41,9 +41,12 @@ o mesmo motor no `core`.
 
 - `GET /spaces/:spaceId/changes?since=<cursor>` devolve as linhas alteradas depois do cursor,
   lápides incluídas, e o cursor novo.
-- `change_seq` sai de uma sequência do banco, e **toda escrita num espaço roda sob trava por
-  espaço** (`pg_advisory_xact_lock`). Sem a trava, uma transação com número menor poderia
-  confirmar depois de um cliente já ter lido além dela, e a linha nunca chegaria.
+- `change_seq` é um **contador por espaço**, guardado na linha do espaço (`spaces.change_seq`).
+  Cada escrita o incrementa com um `UPDATE`, que trava a linha até o commit: duas escritas no
+  mesmo espaço entram em fila. Sem isso, uma transação com número menor poderia confirmar
+  depois de um cliente já ter lido além dela, e a linha nunca chegaria. (Atualização de
+  2026-12-19: era uma sequência do banco com `pg_advisory_xact_lock`; o contador na linha dá
+  a mesma garantia com uma peça a menos.)
 - O cliente puxa ao abrir, ao voltar para a frente, ao reconectar e depois de cada envio.
 
 **Conflito**
@@ -70,3 +73,14 @@ com operação pendente avisa antes.
   de ~50 mil linhas ou abertura do app acima de 1 s.
 - A web sem persistência local perde o que estava na fila se a aba fechar sem rede. A tela
   avisa enquanto houver pendência.
+
+## Atualização (2026-12-20)
+
+- Caiu a coluna `version`: com "vale a última escrita" e o id de operação, nada a lia.
+- O id de operação (`opId`, UUID gerado ao enfileirar) fica em `applied_operations` por espaço.
+  Operação repetida responde `applied` sem escrever: um reenvio não desfaz a edição que outro
+  aparelho fez no meio. A tabela cresce como as lápides e entra na mesma limpeza futura.
+- `put` em linha com lápide responde `applied` e não escreve: é assim que a exclusão vence.
+- O lote tem teto (`maxOperations` em `shared/ledger.json`); o cliente envia a fila em fatias.
+- Operação que o banco recusa volta como `rejected` sozinha; o resto do lote entra.
+- A web e o app avisam enquanto houver pendência e pedem confirmação para sair com fila.

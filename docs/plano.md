@@ -20,17 +20,24 @@ endereço público da API, que o app exige no build.
 
 ## Fase 1 — Conta e espaço
 
-- Cadastro, login, refresh com rotação, sessão por cookie na web, e-mail de confirmação e de
-  recuperação (ADR 0003).
-- Espaço pessoal criado no cadastro, RLS e teste de matriz (ADR 0002).
+Feita em 2026-12-19, menos o e-mail. Falta conferir o app num aparelho.
+
+- Cadastro, login, refresh com rotação e reuso que encerra a sessão, cookie `httpOnly` na web,
+  limite de tentativas (ADR 0003).
+- Espaço pessoal criado no cadastro, RLS nas tabelas de espaço e teste de matriz (ADR 0002).
 - Casca da web e do app: tema claro e escuro, navegação, login e cadastro.
+- **Falta**: confirmação de e-mail e recuperação de senha (porta `MailSender`).
 
 ## Fase 2 — Núcleo financeiro, já offline
 
-- Regras puras no `core`, test-first: parcelas, recorrência, totais do mês e do ano (ADR 0005).
-- Motor de sincronização, base local e fila de saída; as duas rotas de mudanças (ADR 0006).
-- Categorias com o conjunto padrão (ADR 0007).
-- Telas: Lançamentos (formulário e lista), Visão mensal, Visão anual, entradas.
+Feita em parte em 2026-12-19.
+
+- Regras puras no `core`, com teste: parcelas, recorrência, totais do mês e do ano (ADR 0005).
+- As duas rotas de mudanças, fila de saída e base em memória no `core` (ADR 0006).
+- Categorias com o conjunto padrão de dez (ADR 0007).
+- Telas na web e no app: Visão mensal, Lançamentos, Visão anual, gasto e entrada.
+- **Falta**: persistir a base e a fila no aparelho (porta `LocalStore`), descartar operação
+  vencida, filtro por pessoa.
 
 ## Fase 3 — Mais de uma pessoa
 

@@ -1,0 +1,117 @@
+import { vi } from 'vitest';
+import type {
+  CategoryView,
+  ExpenseView,
+  IncomeView,
+} from '@dunari/contracts/ledger';
+import type { SpaceView } from '@dunari/contracts/spaces';
+import type { SpaceValue } from '@dunari/core/sync/SpaceContext';
+
+export const PAUL = {
+  id: 'paul',
+  name: 'Paul Atreides',
+  email: 'paul@dunari.test',
+};
+
+export const SOLO: SpaceView = {
+  id: 's1',
+  name: 'Minhas finanças',
+  role: 'OWNER',
+  members: [{ userId: 'paul', name: 'Paul Atreides', role: 'OWNER' }],
+};
+
+export const SHARED: SpaceView = {
+  ...SOLO,
+  name: 'Nossas finanças',
+  members: [
+    ...SOLO.members,
+    { userId: 'chani', name: 'Chani', role: 'MEMBER' },
+  ],
+};
+
+export const CATEGORIES: CategoryView[] = [
+  {
+    id: 'home',
+    name: 'Moradia',
+    color: 'copper',
+    icon: 'home',
+    position: 0,
+    archived: false,
+    deleted: false,
+  },
+  {
+    id: 'market',
+    name: 'Mercado',
+    color: 'teal',
+    icon: 'cart',
+    position: 1,
+    archived: false,
+    deleted: false,
+  },
+  {
+    id: 'old',
+    name: 'Antiga',
+    color: 'slate',
+    icon: 'dots',
+    position: 2,
+    archived: true,
+    deleted: false,
+  },
+];
+
+export function expense(patch: Partial<ExpenseView> = {}): ExpenseView {
+  return {
+    id: 'e1',
+    name: 'Aluguel',
+    categoryId: 'home',
+    spentById: null,
+    startMonth: '2026-12',
+    day: null,
+    kind: 'ONE_OFF',
+    totalCents: 100000,
+    installments: null,
+    firstInstallment: null,
+    endMonth: null,
+    deleted: false,
+    ...patch,
+  };
+}
+
+export function income(patch: Partial<IncomeView> = {}): IncomeView {
+  return {
+    id: 'i1',
+    name: 'Salário',
+    month: '2026-12',
+    amountCents: 500000,
+    memberId: null,
+    deleted: false,
+    ...patch,
+  };
+}
+
+export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
+  return {
+    space: SOLO,
+    categories: CATEGORIES,
+    expenses: [],
+    incomes: [],
+    loaded: true,
+    status: 'idle',
+    pending: 0,
+    saveExpense: vi.fn(),
+    removeExpense: vi.fn(),
+    saveIncome: vi.fn(),
+    removeIncome: vi.fn(),
+    sync: vi.fn(),
+    ...patch,
+  };
+}
+
+export const FEED = { cursor: 1, categories: [], expenses: [], incomes: [] };
+export const REJECTED = { status: 401, body: { message: 'Sessão encerrada.' } };
+export const SIGNED_IN = {
+  '/auth/refresh': { status: 200, body: { accessToken: 'a' } },
+  '/auth/me': { status: 200, body: PAUL },
+  '/spaces': { status: 200, body: [SOLO] },
+  '/spaces/s1/changes': { status: 200, body: FEED },
+};
