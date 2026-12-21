@@ -17,6 +17,7 @@ describe('routes', () => {
     expect(screenAt('/')).toBe('month');
     expect(screenAt('/lancamentos')).toBe('entries');
     expect(screenAt('/ano')).toBe('year');
+    expect(screenAt('/metas')).toBe('goals');
     expect(screenAt('/entrar')).toBeNull();
     expect(screenAt('/xyz')).toBeNull();
   });

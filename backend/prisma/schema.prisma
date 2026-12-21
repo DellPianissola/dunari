@@ -55,11 +55,13 @@ model Space {
   changeSeq Int      @default(0) @map("change_seq")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  members    SpaceMember[]
-  categories Category[]
-  expenses   Expense[]
-  incomes    Income[]
-  appliedOps AppliedOperation[]
+  members       SpaceMember[]
+  categories    Category[]
+  expenses      Expense[]
+  incomes       Income[]
+  goals         Goal[]
+  contributions GoalContribution[]
+  appliedOps    AppliedOperation[]
 
   @@map("spaces")
 }
@@ -137,6 +139,42 @@ model Income {
 
   @@index([spaceId, changeSeq])
   @@map("incomes")
+}
+
+// The CHECK constraints on goals and goal_contributions live only in the migrations.
+model Goal {
+  id         String    @id @db.Uuid
+  spaceId    String    @map("space_id") @db.Uuid
+  name       String
+  fixedCents Int       @map("fixed_cents")
+  percentBps Int       @map("percent_bps")
+  startMonth DateTime  @map("start_month") @db.Date
+  endMonth   DateTime? @map("end_month") @db.Date
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq  Int       @map("change_seq")
+
+  space         Space              @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  contributions GoalContribution[]
+
+  @@index([spaceId, changeSeq])
+  @@map("goals")
+}
+
+model GoalContribution {
+  id          String    @id @db.Uuid
+  spaceId     String    @map("space_id") @db.Uuid
+  goalId      String    @map("goal_id") @db.Uuid
+  month       DateTime  @db.Date
+  amountCents Int       @map("amount_cents")
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq   Int       @map("change_seq")
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  goal  Goal  @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([spaceId, changeSeq])
+  @@index([goalId])
+  @@map("goal_contributions")
 }
 
 model AppliedOperation {

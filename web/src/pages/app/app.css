@@ -381,6 +381,12 @@
   align-items: start;
 }
 
+@media (min-width: 1241px) {
+  .dunari-grid[data-layout='stats']:has(> :nth-child(4)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 .dunari-stack {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -1076,7 +1082,7 @@
   padding-top: var(--dunari-space-1);
 }
 
-.dunari-modal-remove {
+.dunari-modal-aside {
   margin-right: auto;
 }
 
@@ -1090,7 +1096,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .dunari-grid[data-layout='stats'] > :last-child,
+  .dunari-grid[data-layout='stats'] > :last-child:nth-child(odd),
   .dunari-grid[data-layout='hero'] > .dunari-stack,
   .dunari-grid[data-layout='ledger'] > :last-child {
     grid-column: span 2;

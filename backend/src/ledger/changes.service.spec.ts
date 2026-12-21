@@ -1,10 +1,20 @@
 import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
-import { putExpense, putIncome, remove } from '../../test/ledger-fixtures';
+import {
+  putCategory,
+  putContribution,
+  putExpense,
+  putGoal,
+  putIncome,
+  remove,
+} from '../../test/ledger-fixtures';
 import type { Db, Tx } from '../prisma/db';
 import {
+  CATEGORY_NAME_TAKEN,
   CATEGORY_NOT_FOUND,
   ChangesService,
+  CONTRIBUTION_OUTSIDE_GOAL,
+  GOAL_NOT_FOUND,
   ID_TAKEN,
   NOT_A_MEMBER,
   NOT_APPLIED,
@@ -14,6 +24,8 @@ const USER = randomUUID();
 const SPACE = randomUUID();
 const LIVE = { deletedAt: null };
 const TOMBSTONE = { deletedAt: new Date('2026-12-01T00:00:00.000Z') };
+const DECEMBER = new Date('2026-12-01T00:00:00.000Z');
+const OPEN_GOAL = { startMonth: DECEMBER, endMonth: null };
 const written = { count: 1 };
 const untouched = { count: 0 };
 
@@ -33,9 +45,12 @@ function fakeTx() {
     appliedOperation: { createMany: jest.fn().mockResolvedValue(written) },
     space: { findUniqueOrThrow: jest.fn().mockResolvedValue({ changeSeq: 7 }) },
     category: {
+      ...syncedTable(),
       findFirst: jest.fn().mockResolvedValue({ id: randomUUID() }),
-      findMany: jest.fn().mockResolvedValue([]),
+      aggregate: jest.fn().mockResolvedValue({ _max: { position: 9 } }),
     },
+    goal: syncedTable(),
+    goalContribution: syncedTable(),
     spaceMember: { findFirst: jest.fn().mockResolvedValue(null) },
     expense: syncedTable(),
     income: syncedTable(),
@@ -218,6 +233,209 @@ describe('ChangesService', () => {
     },
   );
 
+  it('creates a goal and refuses an amount for a goal it cannot see', async () => {
+    const goal = putGoal(randomUUID());
+    const results = await push([goal, putContribution(randomUUID())]);
+    expect(results).toMatchObject([
+      { status: 'applied' },
+      { status: 'rejected', reason: GOAL_NOT_FOUND },
+    ]);
+    expect(tx.goal.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({
+          id: goal.id,
+          spaceId: SPACE,
+          startMonth: new Date('2026-12-01T00:00:00.000Z'),
+          endMonth: null,
+        }),
+      ],
+      skipDuplicates: true,
+    });
+    expect(tx.goalContribution.createMany).not.toHaveBeenCalled();
+  });
+
+  it('keeps an amount for a live goal of the space', async () => {
+    const goalId = randomUUID();
+    tx.goal.findFirst.mockResolvedValue(OPEN_GOAL);
+    const [result] = await push([putContribution(randomUUID(), { goalId })]);
+    expect(result.status).toBe('applied');
+    expect(tx.goal.findFirst).toHaveBeenCalledWith({
+      where: { id: goalId, spaceId: SPACE, deletedAt: null },
+      select: { startMonth: true, endMonth: true },
+    });
+  });
+
+  it('refuses an amount in a month the goal does not cover', async () => {
+    tx.goal.findFirst.mockResolvedValue({
+      startMonth: DECEMBER,
+      endMonth: new Date('2027-01-01T00:00:00.000Z'),
+    });
+    const results = await push([
+      putContribution(randomUUID(), { month: '2026-11' }),
+      putContribution(randomUUID(), { month: '2027-02' }),
+      putContribution(randomUUID(), { month: '2027-01' }),
+    ]);
+    expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+      CONTRIBUTION_OUTSIDE_GOAL,
+      CONTRIBUTION_OUTSIDE_GOAL,
+      'applied',
+    ]);
+    expect(tx.goalContribution.createMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('buries any other amount of the same goal and month', async () => {
+    const goalId = randomUUID();
+    tx.goal.findFirst.mockResolvedValue(OPEN_GOAL);
+    const operation = putContribution(randomUUID(), { goalId });
+    await push([operation]);
+    expect(tx.goalContribution.updateMany.mock.calls).toEqual([
+      [
+        {
+          where: {
+            spaceId: SPACE,
+            goalId,
+            month: DECEMBER,
+            id: { not: operation.id },
+            deletedAt: null,
+          },
+          data: { deletedAt: expect.any(Date) as Date, changeSeq: 7 },
+        },
+      ],
+    ]);
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the other amounts alone when the put is refused', async () => {
+    tx.goal.findFirst.mockResolvedValue(OPEN_GOAL);
+    tx.goalContribution.createMany.mockResolvedValue(untouched);
+    const operation = putContribution(randomUUID());
+    const [result] = await push([operation]);
+    expect(result.reason).toBe(ID_TAKEN);
+    expect(
+      tx.goalContribution.updateMany.mock.calls.map(
+        ([{ where }]: [{ where: object }]) => where,
+      ),
+    ).toEqual([{ id: operation.id, spaceId: SPACE, deletedAt: null }]);
+  });
+
+  it('buries what was put in a goal together with it', async () => {
+    const id = randomUUID();
+    tx.goal.findFirst.mockResolvedValue(LIVE);
+    tx.goal.updateMany.mockResolvedValue(written);
+    tx.goalContribution.updateMany.mockResolvedValue(written);
+
+    await push([remove('goal.delete', id)]);
+
+    const tombstone = {
+      deletedAt: expect.any(Date) as Date,
+      changeSeq: 7,
+    };
+    expect(tx.goalContribution.updateMany.mock.calls).toEqual([
+      [
+        {
+          where: { goalId: id, spaceId: SPACE, deletedAt: null },
+          data: tombstone,
+        },
+      ],
+    ]);
+    expect(tx.goal.updateMany).toHaveBeenCalledWith({
+      where: { id, spaceId: SPACE, deletedAt: null },
+      data: tombstone,
+    });
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the amounts alone when the goal is not live', async () => {
+    await push([remove('goal.delete', randomUUID())]);
+    tx.goal.findFirst.mockResolvedValue(TOMBSTONE);
+    await push([remove('goal.delete', randomUUID())]);
+    expect(tx.goalContribution.updateMany).not.toHaveBeenCalled();
+    expect(tx.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('puts a new category after the last one', async () => {
+    tx.category.findFirst.mockResolvedValue(null);
+    const operation = putCategory(randomUUID());
+    const [result] = await push([operation]);
+    expect(result.status).toBe('applied');
+    expect(tx.category.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({
+          id: operation.id,
+          spaceId: SPACE,
+          name: 'Pet',
+          position: 10,
+        }),
+      ],
+      skipDuplicates: true,
+    });
+  });
+
+  it('edits a category without moving it', async () => {
+    tx.category.findFirst.mockResolvedValue(LIVE);
+    tx.category.updateMany.mockResolvedValue(written);
+    await push([putCategory(randomUUID())]);
+    const [{ data }] = tx.category.updateMany.mock.calls[0] as [
+      { data: Record<string, unknown> },
+    ];
+    expect(data).toEqual({
+      name: 'Pet',
+      color: 'sage',
+      icon: 'dots',
+      changeSeq: 7,
+    });
+    expect(tx.category.aggregate).not.toHaveBeenCalled();
+  });
+
+  it.each(['Pet', 'PÉT ', 'pet'])(
+    'refuses a second live category when one is named %j',
+    async (taken) => {
+      tx.category.findFirst.mockResolvedValue(null);
+      tx.category.findMany.mockResolvedValue([
+        { name: 'Pets' },
+        { name: taken },
+      ]);
+      const operation = putCategory(randomUUID());
+      const [result] = await push([operation]);
+      expect(result).toMatchObject({
+        status: 'rejected',
+        reason: CATEGORY_NAME_TAKEN,
+      });
+      expect(tx.category.findMany).toHaveBeenCalledWith({
+        where: {
+          spaceId: SPACE,
+          id: { not: operation.id },
+          deletedAt: null,
+          archivedAt: null,
+        },
+        select: { name: true },
+      });
+      expect(tx.category.createMany).not.toHaveBeenCalled();
+    },
+  );
+
+  it('locks the space before it looks for a category with the same name', async () => {
+    tx.category.findFirst.mockResolvedValue(null);
+    await push([putCategory(randomUUID())]);
+    expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.category.findMany.mock.invocationCallOrder[0],
+    );
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes a name that only looks like another as free', async () => {
+    tx.category.findFirst.mockResolvedValue(null);
+    tx.category.findMany.mockResolvedValue([{ name: 'Pets' }, { name: '%' }]);
+    const results = await push([
+      putCategory(randomUUID(), { name: 'Pet_' }),
+      putCategory(randomUUID(), { name: 'Pet' }),
+    ]);
+    expect(results.map((result) => result.status)).toEqual([
+      'applied',
+      'applied',
+    ]);
+  });
+
   it('pulls what changed after the cursor, tombstones included', async () => {
     const category = {
       id: randomUUID(),
@@ -239,10 +457,56 @@ describe('ChangesService', () => {
         deletedAt: TOMBSTONE.deletedAt,
       },
     ]);
+    const goalId = randomUUID();
+    const contributionId = randomUUID();
+    tx.goal.findMany.mockResolvedValue([
+      {
+        id: goalId,
+        spaceId: SPACE,
+        name: 'Reserva',
+        fixedCents: 50000,
+        percentBps: 1000,
+        startMonth: DECEMBER,
+        endMonth: new Date('2027-02-01T00:00:00.000Z'),
+        deletedAt: null,
+        changeSeq: 5,
+      },
+    ]);
+    tx.goalContribution.findMany.mockResolvedValue([
+      {
+        id: contributionId,
+        spaceId: SPACE,
+        goalId,
+        month: DECEMBER,
+        amountCents: 20000,
+        deletedAt: TOMBSTONE.deletedAt,
+        changeSeq: 6,
+      },
+    ]);
     const feed = await service.pull(USER, SPACE, 3);
     expect(feed.cursor).toBe(7);
     expect(feed.categories).toMatchObject([{ archived: false, deleted: true }]);
     expect(feed.incomes).toMatchObject([{ month: '2026-12', deleted: true }]);
+    expect(feed.goals).toEqual([
+      {
+        id: goalId,
+        name: 'Reserva',
+        fixedCents: 50000,
+        percentBps: 1000,
+        startMonth: '2026-12',
+        endMonth: '2027-02',
+        deleted: false,
+      },
+    ]);
+    expect(feed.contributions).toEqual([
+      {
+        id: contributionId,
+        goalId,
+        month: '2026-12',
+        amountCents: 20000,
+        deleted: true,
+      },
+    ]);
     expect(tx.expense.findMany).toHaveBeenCalledWith({
       where: { spaceId: SPACE, changeSeq: { gt: 3 } },
       orderBy: { changeSeq: 'asc' },

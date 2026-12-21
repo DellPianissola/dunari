@@ -5,6 +5,7 @@ import type {
   ChangeOperation,
   ExpenseFields,
   ExpenseView,
+  GoalView,
   PushChangesResult,
 } from '@dunari/contracts/ledger';
 import type { SpaceView } from '@dunari/contracts/spaces';
@@ -64,11 +65,23 @@ const SALARY = {
 
 const RENT: ExpenseView = { ...fields(), id: 'rent', deleted: false };
 
+const GOAL: GoalView = {
+  id: 'goal',
+  name: 'Reserva',
+  fixedCents: 50000,
+  percentBps: 0,
+  startMonth: '2026-10',
+  endMonth: null,
+  deleted: false,
+};
+
 const feed = (over: Partial<ChangeFeed> = {}): ChangeFeed => ({
   cursor: 1,
   categories: [],
   expenses: [],
   incomes: [],
+  goals: [],
+  contributions: [],
   ...over,
 });
 
@@ -360,6 +373,49 @@ describe('SpaceProvider', () => {
     });
     expect(opened.id).not.toBe('rent');
     expect(new Set([closed.opId, opened.opId]).size).toBe(2);
+  });
+
+  it('moves what was set aside along when a goal changes its value', async () => {
+    const { id: _id, deleted: _deleted, ...kept } = GOAL;
+    jest.mocked(pullChanges).mockResolvedValue(feed({ goals: [GOAL] }));
+    await ready();
+
+    act(() => {
+      seen.setGoalDone('goal', '2026-12', 20000);
+      seen.setGoalDone('goal', '2026-12', 30000);
+      seen.saveGoal(GOAL, { ...kept, fixedCents: 60000 }, '2026-12');
+    });
+    await waitFor(() => expect(seen.pending).toBe(0));
+
+    const [first, second, closed, opened, moved] = pushed();
+    expect(second).toMatchObject({
+      id: first.id,
+      data: { amountCents: 30000 },
+    });
+    expect(closed).toMatchObject({ id: 'goal', data: { endMonth: '2026-11' } });
+    expect(moved).toMatchObject({
+      type: 'contribution.put',
+      id: first.id,
+      data: { goalId: opened.id, month: '2026-12', amountCents: 30000 },
+    });
+    expect(pushed()).toHaveLength(5);
+  });
+
+  it('takes back what was set aside when a goal ends', async () => {
+    jest.mocked(pullChanges).mockResolvedValue(feed({ goals: [GOAL] }));
+    await ready();
+
+    act(() => {
+      seen.setGoalDone('goal', '2026-12', 20000);
+      seen.endGoal(GOAL, '2026-12');
+    });
+    await waitFor(() => expect(seen.pending).toBe(0));
+
+    expect(pushed().map((operation) => operation.type)).toEqual([
+      'contribution.put',
+      'contribution.delete',
+      'goal.put',
+    ]);
   });
 
   it('writes incomes and removals through the queue', async () => {

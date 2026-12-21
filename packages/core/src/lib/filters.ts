@@ -7,6 +7,7 @@ import type {
 import type { SpaceMemberView } from '@dunari/contracts/spaces';
 import { spenderIdOf, spenderOptions } from './ledger';
 import { SCREEN_TEXTS } from './screens';
+import { plainText } from './text';
 
 export interface LedgerFilter {
   name: string;
@@ -39,12 +40,6 @@ export const FILTER_TEXTS = {
   noExpenses: 'Nenhum gasto com estes filtros.',
   noIncomes: 'Nenhuma entrada com estes filtros.',
 } as const;
-
-const MARKS = /[\u0300-\u036f]/g;
-
-function plain(text: string): string {
-  return text.normalize('NFD').replace(MARKS, '').toLowerCase().trim();
-}
 
 const picked = <T>(list: T[], value: T): boolean =>
   list.length === 0 || list.includes(value);
@@ -91,8 +86,9 @@ export function filterLedger<T extends Ledger>(
   members: SpaceMemberView[],
 ): T {
   if (!isFiltering(filter)) return ledger;
-  const wanted = plain(filter.name);
-  const named = (item: { name: string }) => plain(item.name).includes(wanted);
+  const wanted = plainText(filter.name);
+  const named = (item: { name: string }) =>
+    plainText(item.name).includes(wanted);
   const owned = (id: string | null) =>
     picked(filter.spenderIds, spenderIdOf(members, id));
 

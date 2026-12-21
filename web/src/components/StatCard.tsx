@@ -8,9 +8,16 @@ interface Props {
   cents: number;
   tone: 'positive' | 'accent' | 'balance';
   icon?: Icon;
+  caption?: string;
 }
 
-export function StatCard({ label, cents, tone, icon: StatIcon }: Props) {
+export function StatCard({
+  label,
+  cents,
+  tone,
+  icon: StatIcon,
+  caption,
+}: Props) {
   const balanceTone = cents < 0 ? 'negative' : undefined;
   return (
     <Card className="dunari-stat">
@@ -25,6 +32,7 @@ export function StatCard({ label, cents, tone, icon: StatIcon }: Props) {
       >
         <Cents value={cents} />
       </p>
+      {caption && <p className="dunari-caption">{caption}</p>}
     </Card>
   );
 }

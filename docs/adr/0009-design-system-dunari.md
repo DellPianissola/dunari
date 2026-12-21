@@ -34,8 +34,8 @@ medida. A marca aprovada existe só como PNG.
 - **Marca e paisagem são dados de `brand/`**: `mark.ts` (o D em vetor) e `scene.ts` (dunas, sol
   e lua), com as cores por tema em `tokens.json → scene`. Web e app só desenham. A paisagem
   aparece nas áreas de marca, nunca atrás de tabela, gráfico ou formulário.
-- **Navegação**: três destinos (Mês, Lançamentos, Ano). App com barra inferior; web com barra
-  lateral a partir de ~900 px e a mesma barra inferior abaixo disso.
+- **Navegação**: Mês, Lançamentos e Ano; a web tem também Metas (ADR 0008). App com barra
+  inferior; web com barra lateral a partir de ~900 px e a mesma barra inferior abaixo disso.
 - **Web**: Mantine com tema derivado dos tokens. **App**: `StyleSheet` com hook de tema.
 - **Gráficos**: recharts (`@mantine/charts`) na web; `react-native-svg` no app, com a geometria
   pura no `core`.

@@ -2,8 +2,11 @@ import type {
   CategoryView,
   ChangeFeed,
   ChangeOperation,
+  ContributionView,
+  Draft,
   ExpenseFields,
   ExpenseView,
+  GoalView,
   IncomeFields,
   IncomeView,
   OperationResult,
@@ -18,6 +21,8 @@ export interface SpaceData {
   categories: CategoryView[];
   expenses: ExpenseView[];
   incomes: IncomeView[];
+  goals: GoalView[];
+  contributions: ContributionView[];
 }
 
 export type SyncStatus = 'idle' | 'syncing' | 'offline' | 'failed';
@@ -64,12 +69,16 @@ export interface SpaceStoreOptions {
   onSaveFailed?: () => void;
 }
 
-type Draft<T = ChangeOperation> = T extends unknown ? Omit<T, 'opId'> : never;
-
 const REJECTED = 'A mudança foi recusada.';
 const QUEUE_MAX_AGE_MS = OFFLINE_LIMITS.queueMaxAgeDays * DAY_MS;
 
-const EMPTY: SpaceData = { categories: [], expenses: [], incomes: [] };
+const EMPTY: SpaceData = {
+  categories: [],
+  expenses: [],
+  incomes: [],
+  goals: [],
+  contributions: [],
+};
 
 function merged<T extends { id: string }>(
   current: T[],
@@ -112,6 +121,42 @@ export function withPending(
         };
       case 'income.delete':
         return { ...view, incomes: view.incomes.filter((i) => i.id !== id) };
+      case 'category.put': {
+        const known = view.categories.find((category) => category.id === id);
+        const last = Math.max(-1, ...view.categories.map((c) => c.position));
+        return {
+          ...view,
+          categories: put(view.categories, {
+            position: last + 1,
+            archived: false,
+            ...known,
+            ...operation.data,
+            id,
+            deleted: false,
+          }),
+        };
+      }
+      case 'goal.put':
+        return {
+          ...view,
+          goals: put(view.goals, { ...operation.data, id, deleted: false }),
+        };
+      case 'goal.delete':
+        return { ...view, goals: view.goals.filter((g) => g.id !== id) };
+      case 'contribution.put':
+        return {
+          ...view,
+          contributions: put(view.contributions, {
+            ...operation.data,
+            id,
+            deleted: false,
+          }),
+        };
+      case 'contribution.delete':
+        return {
+          ...view,
+          contributions: view.contributions.filter((c) => c.id !== id),
+        };
     }
   }, data);
 }
@@ -164,6 +209,10 @@ export class SpaceStore {
 
   removeIncome(id: string): Promise<void> {
     return this.write({ type: 'income.delete', id });
+  }
+
+  apply(drafts: Draft[]): Promise<void> {
+    return drafts.length > 0 ? this.write(...drafts) : Promise.resolve();
   }
 
   async restore(): Promise<void> {
@@ -275,6 +324,12 @@ export class SpaceStore {
           (e) => e.deleted,
         ),
         incomes: merged(this.confirmed.incomes, feed.incomes, (i) => i.deleted),
+        goals: merged(this.confirmed.goals, feed.goals, (g) => g.deleted),
+        contributions: merged(
+          this.confirmed.contributions,
+          feed.contributions,
+          (c) => c.deleted,
+        ),
       };
       const moved = feed.cursor !== this.cursor;
       this.cursor = feed.cursor;

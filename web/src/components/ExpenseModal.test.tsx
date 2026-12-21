@@ -31,7 +31,7 @@ const RENT = expense({
   totalCents: 180000,
 });
 
-function open(target: typeof SOFA | null, onClose = vi.fn()) {
+function open(target: typeof SOFA, onClose = vi.fn()) {
   const value = spaceValue({ space: SHARED });
   space.current = value as never;
   renderUi(
@@ -65,51 +65,35 @@ describe('ExpenseModal', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('says what is missing on the button until the form is complete', () => {
-    const { saveExpense, onClose } = open(null);
+    const { saveExpense, onClose } = open(RENT);
 
+    fireEvent.change(screen.getByLabelText(/^Valor/), {
+      target: { value: '' },
+    });
     expect(
       screen.getByRole('button', { name: 'Informe o valor' }),
-    ).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Valor'), {
-      target: { value: '1.297,20' },
-    });
-    fireEvent.change(screen.getByLabelText('Nome'), {
-      target: { value: 'Mercado' },
-    });
-    expect(
-      screen.getByRole('button', { name: 'Escolha a categoria' }),
     ).toBeDisabled();
     expect(
       screen.queryByRole('radio', { name: 'Antiga' }),
     ).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('radio', { name: 'Moradia' }));
-    fireEvent.click(screen.getByRole('radio', { name: 'Os dois' }));
+    fireEvent.change(screen.getByLabelText(/^Valor/), {
+      target: { value: '1.297,20' },
+    });
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
     expect(saveExpense).toHaveBeenCalledWith(
-      null,
-      {
-        name: 'Mercado',
-        categoryId: 'home',
-        spentById: null,
-        startMonth: '2026-12',
-        day: null,
-        kind: 'ONE_OFF',
-        totalCents: 129720,
-        installments: null,
-        firstInstallment: null,
-        endMonth: null,
-      },
+      RENT,
+      expect.objectContaining({ kind: 'RECURRING', totalCents: 129720 }),
       '2026-12',
     );
     expect(onClose).toHaveBeenCalled();
   });
 
   it('writes the texts and limits of the fields', () => {
-    open(null);
+    open(RENT);
 
-    expect(screen.getByLabelText('Valor')).toHaveAttribute(
+    expect(screen.getByLabelText(/^Valor/)).toHaveAttribute(
       'placeholder',
       '0,00',
     );
@@ -122,7 +106,7 @@ describe('ExpenseModal', () => {
   });
 
   it('names each group of choices and lets the arrows walk inside it', () => {
-    open(null);
+    open(RENT);
 
     const categories = screen.getByRole('radiogroup', { name: 'Categoria' });
     const spenders = screen.getByRole('radiogroup', { name: 'Quem gastou' });
@@ -142,8 +126,8 @@ describe('ExpenseModal', () => {
     ).toEqual(['INPUT', 'INPUT', 'INPUT']);
   });
 
-  it('asks which instalment this month is only for a new plan', () => {
-    open(null);
+  it('asks which instalment this month when a plan starts', () => {
+    open(RENT);
 
     fireEvent.click(screen.getByRole('radio', { name: 'Parcelado' }));
 
@@ -232,12 +216,27 @@ describe('useEntryModal', () => {
 
     trigger.focus();
     fireEvent.click(trigger);
-    await screen.findByRole('dialog', { name: 'Novo gasto' });
-    await waitFor(() => expect(screen.getByLabelText('Valor')).toHaveFocus());
+    await screen.findByRole('dialog', { name: /^Novos gastos/ });
+    await waitFor(() =>
+      expect(screen.getByLabelText('Nome, linha 1')).toHaveFocus(),
+    );
     fireEvent.click(document.querySelector('.mantine-Modal-close') as Element);
 
     await waitFor(() => expect(trigger).toHaveFocus());
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  });
+
+  it('gives the focus back after editing an expense', async () => {
+    space.current = spaceValue() as never;
+    renderUi(<Opener />);
+    const trigger = screen.getByRole('button', { name: 'Abrir sofá' });
+
+    trigger.focus();
+    fireEvent.click(trigger);
+    await screen.findByRole('dialog', { name: 'Editar gasto' });
+    fireEvent.click(document.querySelector('.mantine-Modal-close') as Element);
+
+    await waitFor(() => expect(trigger).toHaveFocus());
   });
 
   it('starts a clean form each time it opens', async () => {
@@ -251,7 +250,7 @@ describe('useEntryModal', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     fireEvent.click(screen.getByRole('button', { name: 'Abrir novo' }));
-    await screen.findByRole('dialog', { name: 'Novo gasto' });
-    expect(screen.getByLabelText('Nome')).toHaveValue('');
+    await screen.findByRole('dialog', { name: /^Novos gastos/ });
+    expect(screen.getByLabelText('Nome, linha 1')).toHaveValue('');
   });
 });

@@ -34,6 +34,8 @@ const MODAL_TRANSITION = {
   transitionProperty: 'opacity, transform',
 };
 
+const SELECT_MAX_HEIGHT = 320;
+
 const POP = {
   duration: MOTION.duration.fast,
   timingFunction: MOTION.easeOut,
@@ -169,6 +171,21 @@ export const theme = createTheme({
           duration: MOTION.duration.fast,
           timingFunction: MOTION.easeOut,
         },
+      },
+    },
+    Select: {
+      defaultProps: {
+        allowDeselect: false,
+        checkIconPosition: 'right',
+        maxDropdownHeight: SELECT_MAX_HEIGHT,
+        comboboxProps: {
+          shadow: 'lg',
+          transitionProps: { ...POP, transition: 'pop-top-left' },
+        },
+      },
+      classNames: {
+        dropdown: 'dunari-select-dropdown',
+        option: 'dunari-select-option',
       },
     },
     SegmentedControl: {

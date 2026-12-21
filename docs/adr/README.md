@@ -13,11 +13,12 @@ renumerada.
 | [0004](0004-membros-convite-e-saida.md) | Membros, convite e saída | A implementar |
 | [0005](0005-dinheiro-competencia-parcelas-e-recorrencia.md) | Dinheiro, competência, parcelas e recorrência | Em implementação: falta validar os filtros num aparelho |
 | [0006](0006-offline-primeiro-e-sincronizacao.md) | Offline primeiro e sincronização entre aparelhos | Em implementação: falta o canal SSE |
-| [0007](0007-categorias-do-espaco.md) | Categorias do espaço | Em implementação: dez padrão em uso, a validar; falta criar e arquivar |
-| [0008](0008-metas-objetivos-patrimonio-e-contas-a-vencer.md) | Metas, objetivos, patrimônio e contas a vencer | A implementar |
+| [0007](0007-categorias-do-espaco.md) | Categorias do espaço | Em implementação: dez padrão em uso, a validar; criação pela sincronização; falta a tela de criar e arquivar |
+| [0008](0008-metas-objetivos-patrimonio-e-contas-a-vencer.md) | Metas, objetivos, patrimônio e contas a vencer | Em implementação: metas do mês na web, a validar; faltam objetivos e saldo inicial |
 | [0009](0009-design-system-dunari.md) | Design system Dunari | Em implementação: tokens, marca em vetor e tela de entrada feitos; traçado da marca a aprovar |
 | [0010](0010-landing-cadastro-e-modelo-de-venda.md) | Landing, cadastro e modelo de venda | A implementar; gratuito na primeira versão, cobrança a decidir antes de publicar |
 | [0011](0011-infra-deploy-e-backup.md) | Infra, deploy e backup | A implementar |
+| [0012](0012-importacao-de-planilha-e-lancamento-em-lote.md) | Importação de planilha e lançamento em lote | Parcial: importação e lote na web, a validar; falta o app; há perguntas em aberto |
 
 Situações: **Proposta** · **Aceita** (decidida, sem código a escrever) · **A implementar** ·
 **Parcial** (diz o que falta) · **Implementada** · **Por gatilho** · **Substituída pela NNNN**.

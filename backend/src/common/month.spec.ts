@@ -1,4 +1,11 @@
+import months from '../../../shared/months.json';
 import { dateToMonth, isYearMonth, monthToDate, YEAR_RANGE } from './month';
+
+describe('year range', () => {
+  it('mirrors the shared limits', () => {
+    expect(YEAR_RANGE).toEqual(months.year);
+  });
+});
 
 describe('isYearMonth', () => {
   it('accepts the first and the last month of the range', () => {

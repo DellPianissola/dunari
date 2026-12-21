@@ -10,6 +10,7 @@ import request from 'supertest';
 import { IS_PUBLIC } from '../src/auth/current-user';
 import {
   CATEGORY_NOT_FOUND,
+  GOAL_NOT_FOUND,
   ID_TAKEN,
   NOT_A_MEMBER,
 } from '../src/ledger/changes.service';
@@ -17,7 +18,15 @@ import { Db } from '../src/prisma/db';
 import { SpaceMemberGuard } from '../src/spaces/space-member.guard';
 import { bearer, registerUser, type TestUser } from './auth-helper';
 import { createTestApp, type TestContext } from './e2e-app';
-import { incomeFields, putExpense, putIncome, remove } from './ledger-fixtures';
+import {
+  incomeFields,
+  putCategory,
+  putContribution,
+  putExpense,
+  putGoal,
+  putIncome,
+  remove,
+} from './ledger-fixtures';
 import { firstCategoryId, pullChanges, pushChanges } from './ledger-helper';
 import { withOwner } from './owner-db';
 
@@ -39,6 +48,8 @@ const SPACE_TABLES = [
   'categories',
   'expenses',
   'incomes',
+  'goals',
+  'goal_contributions',
   'applied_operations',
 ];
 
@@ -152,18 +163,21 @@ describe('isolation between spaces', () => {
     let strangerCategory: string;
     let ownerExpense: string;
     let ownerIncome: string;
+    let ownerGoal: string;
+    let ownerContribution: string;
 
     const pushAsStranger = (operations: unknown[]) =>
       pushChanges(context.app, stranger, operations);
     const ownerRows = async () => {
       const feed = await pullChanges(context.app, owner);
-      return [...feed.expenses, ...feed.incomes].map(
+      return [...feed.expenses, ...feed.incomes, ...feed.goals].map(
         ({ id, name, deleted }) => ({ id, name, deleted }),
       );
     };
     const intact = [
       { id: expect.any(String) as string, name: 'Aluguel', deleted: false },
       { id: expect.any(String) as string, name: 'Salário', deleted: false },
+      { id: expect.any(String) as string, name: 'Reserva', deleted: false },
     ];
 
     beforeAll(async () => {
@@ -171,9 +185,13 @@ describe('isolation between spaces', () => {
       strangerCategory = await firstCategoryId(context.app, stranger);
       ownerExpense = randomUUID();
       ownerIncome = randomUUID();
+      ownerGoal = randomUUID();
+      ownerContribution = randomUUID();
       await pushChanges(context.app, owner, [
         putExpense(ownerExpense, { categoryId: ownerCategory }),
         putIncome(ownerIncome),
+        putGoal(ownerGoal),
+        putContribution(ownerContribution, { goalId: ownerGoal }),
       ]);
     });
     afterEach(async () => {
@@ -187,6 +205,42 @@ describe('isolation between spaces', () => {
       expect(results).toMatchObject([
         { status: 'rejected', reason: CATEGORY_NOT_FOUND },
       ]);
+    });
+
+    it('refuses an amount for a goal of another space', async () => {
+      const results = await pushAsStranger([
+        putContribution(randomUUID(), { goalId: ownerGoal }),
+      ]);
+      expect(results).toMatchObject([
+        { status: 'rejected', reason: GOAL_NOT_FOUND },
+      ]);
+    });
+
+    it('refuses to overwrite a goal, an amount or a category of another space', async () => {
+      const mine = randomUUID();
+      const results = await pushAsStranger([
+        putGoal(mine),
+        putGoal(ownerGoal, { name: 'Minha' }),
+        putContribution(ownerContribution, { goalId: mine }),
+        putCategory(ownerCategory, { name: 'Minha' }),
+        remove('goal.delete', ownerGoal),
+        remove('contribution.delete', ownerContribution),
+      ]);
+      expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+        'applied',
+        ID_TAKEN,
+        ID_TAKEN,
+        ID_TAKEN,
+        'applied',
+        'applied',
+      ]);
+      const feed = await pullChanges(context.app, owner);
+      expect(feed.contributions).toMatchObject([
+        { id: ownerContribution, goalId: ownerGoal, deleted: false },
+      ]);
+      expect(
+        feed.categories.find((category) => category.id === ownerCategory)?.name,
+      ).not.toBe('Minha');
     });
 
     it('refuses a spender and an income owner of another space', async () => {
@@ -251,6 +305,10 @@ describe('isolation between spaces', () => {
         }),
         expenses: await tx.expense.count({ where: { id: ownerExpense } }),
         incomes: await tx.income.count({ where: { id: ownerIncome } }),
+        goals: await tx.goal.count({ where: { id: ownerGoal } }),
+        contributions: await tx.goalContribution.count({
+          where: { id: ownerContribution },
+        }),
         operations: await tx.appliedOperation.count({
           where: { spaceId: owner.spaceId },
         }),
@@ -269,6 +327,8 @@ describe('isolation between spaces', () => {
         categories: 0,
         expenses: 0,
         incomes: 0,
+        goals: 0,
+        contributions: 0,
         operations: 0,
         deleted: 0,
         renamed: 0,

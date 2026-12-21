@@ -8,8 +8,13 @@ deixa a outra vermelha.
 Arquivos só de teste e de leitura em build; nenhuma imagem Docker de produção depende deles em
 tempo de execução.
 
-- `ledger.json`: limites de gasto e entrada e o teto de operações por lote de sincronização.
+- `ledger.json`: limites de valor e de nome de gasto, entrada e meta, e o teto de operações por
+  lote de sincronização.
 - `offline.json`: por quantos dias uma operação espera na fila antes de ser descartada. Só os
   clientes leem.
-- `categories.json`: as dez categorias padrão.
+- `categories.json`: as dez categorias padrão, as cores, os ícones e o tamanho do nome.
+- `goals.json`: o teto da parte das entradas de uma meta, em pontos-base.
+- `months.json`: o primeiro e o último ano que um mês pode ter.
+- `names.json`: pares de nomes que contam como o mesmo (sem acento, maiúscula nem espaço nas
+  pontas) e pares que não.
 - `password-policy.json`: composição da senha e casos com o resultado esperado.

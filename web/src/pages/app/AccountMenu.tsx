@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Button, Menu, Modal } from '@mantine/core';
-import { IconLogout } from '@tabler/icons-react';
+import { IconFileImport, IconLogout } from '@tabler/icons-react';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import {
   ACCOUNT_TEXTS,
   initials,
   signOutWarning,
 } from '@dunari/core/lib/account';
+import { IMPORT_TEXTS } from '@dunari/core/lib/sheetImport';
 import { ThemeSwitch } from '../../components/ThemeSwitch';
 import { ICON_SIZE } from '../../theme';
 
@@ -15,9 +16,11 @@ const MENU_WIDTH = 240;
 export function AccountMenu({
   spaceName,
   pending,
+  onImport,
 }: {
   spaceName: string;
   pending: number;
+  onImport(): void;
 }) {
   const { user, signOut } = useAuth();
   const [confirming, setConfirming] = useState(false);
@@ -48,6 +51,12 @@ export function AccountMenu({
             <ThemeSwitch />
           </div>
           <Menu.Divider />
+          <Menu.Item
+            leftSection={<IconFileImport aria-hidden size={ICON_SIZE.sm} />}
+            onClick={onImport}
+          >
+            {IMPORT_TEXTS.open}
+          </Menu.Item>
           <Menu.Item
             leftSection={<IconLogout aria-hidden size={ICON_SIZE.sm} />}
             onClick={() => (warning ? setConfirming(true) : void signOut())}

@@ -121,8 +121,8 @@ export function YearPage({ year, onYear, onOpenMonth }: Props) {
         <PairedBars
           rows={rows.map((row) => ({
             label: shortMonth(row.month),
-            income: row.incomeCents,
-            expense: row.expenseCents,
+            first: row.incomeCents,
+            second: row.expenseCents,
           }))}
         />
         <div className="dunari-table-wrap">

@@ -1,6 +1,8 @@
 export type YearMonth = string;
 
-const NAMES = [
+export const YEAR_RANGE = { min: 2000, max: 2199 } as const;
+
+export const MONTH_NAMES = [
   'Janeiro',
   'Fevereiro',
   'Março',
@@ -42,7 +44,7 @@ export function monthsOfYear(year: number): YearMonth[] {
 }
 
 export function monthName(month: YearMonth): string {
-  return NAMES[monthNumber(month) - 1];
+  return MONTH_NAMES[monthNumber(month) - 1];
 }
 
 export function monthLabel(month: YearMonth): string {

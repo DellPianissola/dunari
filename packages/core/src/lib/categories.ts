@@ -26,6 +26,8 @@ export const CATEGORY_ICONS = [
   'dots',
 ] as const;
 
+export const CATEGORY_NAME_MAX_LENGTH = 40;
+
 export type CategoryColor = (typeof CATEGORY_COLORS)[number];
 export type CategoryIcon = (typeof CATEGORY_ICONS)[number];
 

@@ -201,8 +201,10 @@ export function buildExpense(
   };
 }
 
-function fieldsOf(expense: ExpenseView): ExpenseFields {
-  const { id: _id, deleted: _deleted, ...fields } = expense;
+export function fieldsOf<Row extends { id: string; deleted: boolean }>(
+  row: Row,
+): Omit<Row, 'id' | 'deleted'> {
+  const { id: _id, deleted: _deleted, ...fields } = row;
   return fields;
 }
 

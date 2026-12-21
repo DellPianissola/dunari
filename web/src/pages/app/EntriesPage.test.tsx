@@ -93,7 +93,7 @@ describe('EntriesPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Novo gasto' }));
     expect(
-      await screen.findByRole('dialog', { name: 'Novo gasto' }),
+      await screen.findByRole('dialog', { name: /^Novos gastos/ }),
     ).toBeInTheDocument();
   });
 });

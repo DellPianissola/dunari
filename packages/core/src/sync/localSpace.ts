@@ -8,6 +8,7 @@ import type {
 } from './spaceStore';
 
 const SPACES_KEY = 'spaces';
+const BASE_VERSION = 2;
 const baseKey = (spaceId: string) => `space.${spaceId}`;
 const queueKey = (spaceId: string) => `queue.${spaceId}`;
 
@@ -17,11 +18,12 @@ export function spacePersistence(
 ): SpacePersistence {
   return {
     load: async () => ({
-      base: await readRecord<SavedBase>(local, baseKey(spaceId)),
+      base: await readRecord<SavedBase>(local, baseKey(spaceId), BASE_VERSION),
       queue:
         (await readRecord<QueuedOperation[]>(local, queueKey(spaceId))) ?? [],
     }),
-    saveBase: (base) => writeRecord(local, baseKey(spaceId), base),
+    saveBase: (base) =>
+      writeRecord(local, baseKey(spaceId), base, BASE_VERSION),
     saveQueue: (queue) => writeRecord(local, queueKey(spaceId), queue),
   };
 }

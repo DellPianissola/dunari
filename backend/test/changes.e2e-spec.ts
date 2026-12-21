@@ -2,14 +2,24 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import limits from '../../shared/ledger.json';
 import {
+  CATEGORY_NAME_TAKEN,
   CATEGORY_NOT_FOUND,
+  CONTRIBUTION_OUTSIDE_GOAL,
+  GOAL_NOT_FOUND,
   ID_TAKEN,
   NOT_APPLIED,
 } from '../src/ledger/changes.service';
 import type { ChangeOperation } from '../src/ledger/domain/operations';
 import { bearer, registerUser, type TestUser } from './auth-helper';
 import { createTestApp, type TestContext } from './e2e-app';
-import { putExpense, putIncome, remove } from './ledger-fixtures';
+import {
+  putCategory,
+  putContribution,
+  putExpense,
+  putGoal,
+  putIncome,
+  remove,
+} from './ledger-fixtures';
 import { firstCategoryId, pullChanges, pushChanges } from './ledger-helper';
 import { withOwner } from './owner-db';
 
@@ -251,6 +261,234 @@ describe('changes', () => {
     expect((response.body as { message: string[] }).message).toEqual([
       `Envie no máximo ${limits.maxOperations} operações por vez.`,
     ]);
+  });
+
+  it('keeps a goal with what was put in it, and edits both', async () => {
+    const goalId = randomUUID();
+    const contributionId = randomUUID();
+    const results = await push([
+      putGoal(goalId),
+      putContribution(contributionId, { goalId }),
+      putGoal(goalId, { name: 'Colchão', fixedCents: 0, endMonth: '2027-02' }),
+      putContribution(contributionId, { goalId, amountCents: 35000 }),
+    ]);
+    expect(results.map((result) => result.status)).toEqual(
+      Array(4).fill('applied'),
+    );
+
+    const feed = await pull();
+    expect(feed.goals).toEqual([
+      {
+        id: goalId,
+        name: 'Colchão',
+        fixedCents: 0,
+        percentBps: 1000,
+        startMonth: '2026-12',
+        endMonth: '2027-02',
+        deleted: false,
+      },
+    ]);
+    expect(feed.contributions).toEqual([
+      {
+        id: contributionId,
+        goalId,
+        month: '2026-12',
+        amountCents: 35000,
+        deleted: false,
+      },
+    ]);
+  });
+
+  it('buries a goal together with what was put in it', async () => {
+    const goalId = randomUUID();
+    const contributionId = randomUUID();
+    await push([putGoal(goalId), putContribution(contributionId, { goalId })]);
+    const { cursor } = await pull();
+
+    const results = await push([
+      remove('goal.delete', goalId),
+      putContribution(randomUUID(), { goalId }),
+    ]);
+    expect(results).toMatchObject([
+      { status: 'applied' },
+      { status: 'rejected', reason: GOAL_NOT_FOUND },
+    ]);
+    const feed = await pull(cursor);
+    expect(feed.goals).toMatchObject([{ id: goalId, deleted: true }]);
+    expect(feed.contributions).toMatchObject([
+      { id: contributionId, deleted: true },
+    ]);
+  });
+
+  it('deletes what was put in a goal and leaves the goal', async () => {
+    const goalId = randomUUID();
+    const contributionId = randomUUID();
+    await push([putGoal(goalId), putContribution(contributionId, { goalId })]);
+    const { cursor } = await pull();
+
+    const operation = remove('contribution.delete', contributionId);
+    expect(await push([operation])).toEqual([
+      { opId: operation.opId, id: contributionId, status: 'applied' },
+    ]);
+    const feed = await pull(cursor);
+    expect(feed.cursor).toBeGreaterThan(cursor);
+    expect(feed.goals).toEqual([]);
+    expect(feed.contributions).toMatchObject([
+      { id: contributionId, goalId, deleted: true },
+    ]);
+  });
+
+  it('keeps one amount per goal and month, the last one sent', async () => {
+    const goalId = randomUUID();
+    const [first, second, nextMonth] = [
+      randomUUID(),
+      randomUUID(),
+      randomUUID(),
+    ];
+    await push([
+      putGoal(goalId),
+      putContribution(first, { goalId, amountCents: 100 }),
+      putContribution(nextMonth, { goalId, month: '2027-01' }),
+    ]);
+    const { cursor } = await pull();
+
+    const results = await push([
+      putContribution(second, { goalId, amountCents: 200 }),
+    ]);
+    expect(results).toMatchObject([{ status: 'applied' }]);
+    const delivered = (await pull(cursor)).contributions;
+    expect(delivered).toHaveLength(2);
+    expect(delivered).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: first, deleted: true }),
+        expect.objectContaining({
+          id: second,
+          amountCents: 200,
+          deleted: false,
+        }),
+      ]),
+    );
+    const live = (await pull()).contributions.filter((row) => !row.deleted);
+    expect(live.map((row) => row.id).sort()).toEqual(
+      [second, nextMonth].sort(),
+    );
+  });
+
+  it('refuses an amount in a month the goal does not cover', async () => {
+    const goalId = randomUUID();
+    const inside = randomUUID();
+    const results = await push([
+      putGoal(goalId, { startMonth: '2026-12', endMonth: '2027-01' }),
+      putContribution(randomUUID(), { goalId, month: '2026-11' }),
+      putContribution(randomUUID(), { goalId, month: '2027-02' }),
+      putContribution(inside, { goalId, month: '2027-01' }),
+    ]);
+    expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+      'applied',
+      CONTRIBUTION_OUTSIDE_GOAL,
+      CONTRIBUTION_OUTSIDE_GOAL,
+      'applied',
+    ]);
+    expect((await pull()).contributions.map((row) => row.id)).toEqual([inside]);
+  });
+
+  it('refuses a goal without a target', async () => {
+    const results = await push([
+      putGoal(randomUUID(), { fixedCents: 0, percentBps: 0 }),
+    ]);
+    expect(results).toMatchObject([{ status: 'rejected' }]);
+    expect((await pull()).goals).toEqual([]);
+  });
+
+  it('creates a category after the defaults, usable by an expense in the same batch', async () => {
+    const petId = randomUUID();
+    const expenseId = randomUUID();
+    const results = await push([
+      putCategory(petId),
+      putExpense(expenseId, { categoryId: petId }),
+      putCategory(randomUUID(), { name: 'pet' }),
+      putCategory(randomUUID(), { name: 'Mercado' }),
+    ]);
+    expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+      'applied',
+      'applied',
+      CATEGORY_NAME_TAKEN,
+      CATEGORY_NAME_TAKEN,
+    ]);
+
+    const feed = await pull();
+    expect(feed.categories).toHaveLength(11);
+    expect(feed.categories.find((category) => category.id === petId)).toEqual({
+      id: petId,
+      name: 'Pet',
+      color: 'sage',
+      icon: 'dots',
+      position: 10,
+      archived: false,
+      deleted: false,
+    });
+  });
+
+  it('compares category names without accents, case or outer spaces, and nothing else', async () => {
+    const results = await push([
+      putCategory(randomUUID(), { name: 'Saude' }),
+      putCategory(randomUUID(), { name: ' SAÚDE ' }),
+      putCategory(randomUUID(), { name: 'Pets' }),
+      putCategory(randomUUID(), { name: 'Pet_' }),
+      putCategory(randomUUID(), { name: '%' }),
+    ]);
+    expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+      CATEGORY_NAME_TAKEN,
+      CATEGORY_NAME_TAKEN,
+      'applied',
+      'applied',
+      'applied',
+    ]);
+  });
+
+  it('keeps one category when two devices send the same name at once', async () => {
+    const { pushes } = await withOwner((owner) =>
+      owner.$transaction(async (holder) => {
+        await holder.$executeRaw`SELECT id FROM spaces WHERE id = ${user.spaceId}::uuid FOR UPDATE`;
+        const pushes = Promise.all([
+          push([putCategory(randomUUID())]),
+          push([putCategory(randomUUID(), { name: 'pet' })]),
+        ]);
+        let waiting = 0;
+        while (waiting < 2) {
+          [{ waiting }] = await holder.$queryRaw<
+            { waiting: number }[]
+          >`SELECT count(*)::int AS waiting FROM pg_locks WHERE NOT granted`;
+        }
+        return { pushes };
+      }),
+    );
+    const results = await pushes;
+    expect(
+      results.map(([{ status, reason }]) => reason ?? status).sort(),
+    ).toEqual([CATEGORY_NAME_TAKEN, 'applied'].sort());
+    const pets = (await pull()).categories.filter(
+      (category) => !category.deleted && category.name.toLowerCase() === 'pet',
+    );
+    expect(pets).toHaveLength(1);
+  });
+
+  it('recolors a category and keeps its place', async () => {
+    const before = (await pull()).categories.find(
+      (category) => category.id === categoryId,
+    );
+    await push([
+      putCategory(categoryId, { name: 'Casa', color: 'plum', icon: 'home' }),
+    ]);
+    const after = (await pull()).categories.find(
+      (category) => category.id === categoryId,
+    );
+    expect(after).toEqual({
+      ...before,
+      name: 'Casa',
+      color: 'plum',
+      icon: 'home',
+    });
   });
 
   it.each(['ontem', '-1', '1.5', '2147483648', '99999999999999999999'])(

@@ -1,12 +1,17 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { intEnv } from '../common/env';
 import { dateToMonth, monthToDate } from '../common/month';
+import { sameName } from '../common/text';
 import { Prisma } from '../generated/prisma/client';
 import { Db, keepOrUndo, type Tx } from '../prisma/db';
 import { nextChangeSeq } from '../spaces/spaces.service';
 import {
+  type CategoryFields,
   type ChangeOperation,
+  type ContributionFields,
   type ExpenseFields,
+  type GoalFields,
+  goalCoversMonth,
   type IncomeFields,
   parseOperation,
 } from './domain/operations';
@@ -31,11 +36,23 @@ export interface IncomeView extends IncomeFields {
   deleted: boolean;
 }
 
+export interface GoalView extends GoalFields {
+  id: string;
+  deleted: boolean;
+}
+
+export interface ContributionView extends ContributionFields {
+  id: string;
+  deleted: boolean;
+}
+
 export interface ChangeFeed {
   cursor: number;
   categories: CategoryView[];
   expenses: ExpenseView[];
   incomes: IncomeView[];
+  goals: GoalView[];
+  contributions: ContributionView[];
 }
 
 export interface OperationResult {
@@ -53,6 +70,9 @@ export const ID_TAKEN = 'Este identificador já está em uso.';
 export const NOT_APPLIED = 'Não foi possível aplicar esta operação.';
 export const CATEGORY_NOT_FOUND = 'Categoria não encontrada.';
 export const NOT_A_MEMBER = 'Essa pessoa não participa deste espaço.';
+export const GOAL_NOT_FOUND = 'Meta não encontrada.';
+export const CATEGORY_NAME_TAKEN = 'Já existe uma categoria com esse nome.';
+export const CONTRIBUTION_OUTSIDE_GOAL = 'A meta não vale neste mês.';
 
 interface RowKey {
   id: string;
@@ -64,6 +84,13 @@ interface Written {
 }
 
 type Stamped<Row> = Row & { changeSeq: number };
+
+type Tombstone = Stamped<{ deletedAt: Date }>;
+
+interface UnderSpaceLock {
+  refusal?: () => Promise<string | null>;
+  afterWrite?: (changeSeq: number) => Promise<unknown>;
+}
 
 interface SyncedTable<Row> {
   find(key: RowKey): Promise<{ deletedAt: Date | null } | null>;
@@ -81,7 +108,45 @@ type ExpenseRow = Omit<ExpenseFields, 'startMonth' | 'endMonth'> & {
 
 type IncomeRow = Omit<IncomeFields, 'month'> & { month: Date };
 
+type GoalRow = Omit<GoalFields, 'startMonth' | 'endMonth'> & {
+  startMonth: Date;
+  endMonth: Date | null;
+};
+
+type ContributionRow = Omit<ContributionFields, 'month'> & { month: Date };
+
 const live = (key: RowKey) => ({ ...key, deletedAt: null });
+
+const goals = (tx: Tx): SyncedTable<GoalRow> => ({
+  find: (where) => tx.goal.findFirst({ where, select: { deletedAt: true } }),
+  update: (key, data) => tx.goal.updateMany({ where: live(key), data }),
+  create: (row) => tx.goal.createMany({ data: [row], skipDuplicates: true }),
+});
+
+const contributions = (tx: Tx): SyncedTable<ContributionRow> => ({
+  find: (where) =>
+    tx.goalContribution.findFirst({ where, select: { deletedAt: true } }),
+  update: (key, data) =>
+    tx.goalContribution.updateMany({ where: live(key), data }),
+  create: (row) =>
+    tx.goalContribution.createMany({ data: [row], skipDuplicates: true }),
+});
+
+const categories = (tx: Tx): SyncedTable<CategoryFields> => ({
+  find: (where) =>
+    tx.category.findFirst({ where, select: { deletedAt: true } }),
+  update: (key, data) => tx.category.updateMany({ where: live(key), data }),
+  create: async (row) => {
+    const last = await tx.category.aggregate({
+      where: { spaceId: row.spaceId },
+      _max: { position: true },
+    });
+    return tx.category.createMany({
+      data: [{ ...row, position: (last._max.position ?? -1) + 1 }],
+      skipDuplicates: true,
+    });
+  },
+});
 
 const expenses = (tx: Tx): SyncedTable<ExpenseRow> => ({
   find: (where) => tx.expense.findFirst({ where, select: { deletedAt: true } }),
@@ -122,6 +187,11 @@ export class ChangesService {
       });
       const expenses = await tx.expense.findMany({ where: changed, ...order });
       const incomes = await tx.income.findMany({ where: changed, ...order });
+      const goals = await tx.goal.findMany({ where: changed, ...order });
+      const contributions = await tx.goalContribution.findMany({
+        where: changed,
+        ...order,
+      });
       return {
         cursor: space.changeSeq,
         categories: categories.map((category) => ({
@@ -154,6 +224,22 @@ export class ChangesService {
           amountCents: income.amountCents,
           memberId: income.memberId,
           deleted: income.deletedAt !== null,
+        })),
+        goals: goals.map((goal) => ({
+          id: goal.id,
+          name: goal.name,
+          fixedCents: goal.fixedCents,
+          percentBps: goal.percentBps,
+          startMonth: dateToMonth(goal.startMonth),
+          endMonth: goal.endMonth ? dateToMonth(goal.endMonth) : null,
+          deleted: goal.deletedAt !== null,
+        })),
+        contributions: contributions.map((contribution) => ({
+          id: contribution.id,
+          goalId: contribution.goalId,
+          month: dateToMonth(contribution.month),
+          amountCents: contribution.amountCents,
+          deleted: contribution.deletedAt !== null,
         })),
       };
     });
@@ -225,7 +311,97 @@ export class ChangesService {
         return this.remove(tx, expenses(tx), key);
       case 'income.delete':
         return this.remove(tx, incomes(tx), key);
+      case 'category.put':
+        return this.putCategory(tx, key, operation.data);
+      case 'goal.put':
+        return this.put(tx, goals(tx), key, {
+          ...operation.data,
+          startMonth: monthToDate(operation.data.startMonth),
+          endMonth: operation.data.endMonth
+            ? monthToDate(operation.data.endMonth)
+            : null,
+        });
+      case 'goal.delete':
+        return this.removeGoal(tx, key);
+      case 'contribution.put':
+        return this.putContribution(tx, key, operation.data);
+      case 'contribution.delete':
+        return this.remove(tx, contributions(tx), key);
     }
+  }
+
+  private putCategory(
+    tx: Tx,
+    key: RowKey,
+    fields: CategoryFields,
+  ): Promise<string | null> {
+    return this.put(tx, categories(tx), key, fields, {
+      refusal: async () => {
+        const others = await tx.category.findMany({
+          where: {
+            spaceId: key.spaceId,
+            id: { not: key.id },
+            deletedAt: null,
+            archivedAt: null,
+          },
+          select: { name: true },
+        });
+        return others.some((other) => sameName(other.name, fields.name))
+          ? CATEGORY_NAME_TAKEN
+          : null;
+      },
+    });
+  }
+
+  private putContribution(
+    tx: Tx,
+    key: RowKey,
+    fields: ContributionFields,
+  ): Promise<string | null> {
+    const { spaceId } = key;
+    const month = monthToDate(fields.month);
+    return this.put(
+      tx,
+      contributions(tx),
+      key,
+      { ...fields, month },
+      {
+        refusal: async () => {
+          const goal = await tx.goal.findFirst({
+            where: { id: fields.goalId, spaceId, deletedAt: null },
+            select: { startMonth: true, endMonth: true },
+          });
+          if (!goal) return GOAL_NOT_FOUND;
+          const window = {
+            startMonth: dateToMonth(goal.startMonth),
+            endMonth: goal.endMonth ? dateToMonth(goal.endMonth) : null,
+          };
+          return goalCoversMonth(window, fields.month)
+            ? null
+            : CONTRIBUTION_OUTSIDE_GOAL;
+        },
+        afterWrite: (changeSeq) =>
+          tx.goalContribution.updateMany({
+            where: {
+              spaceId,
+              goalId: fields.goalId,
+              month,
+              id: { not: key.id },
+              deletedAt: null,
+            },
+            data: { deletedAt: new Date(), changeSeq },
+          }),
+      },
+    );
+  }
+
+  private removeGoal(tx: Tx, key: RowKey): Promise<null> {
+    return this.remove(tx, goals(tx), key, (tombstone) =>
+      tx.goalContribution.updateMany({
+        where: { goalId: key.id, spaceId: key.spaceId, deletedAt: null },
+        data: tombstone,
+      }),
+    );
   }
 
   private async putExpense(
@@ -280,15 +456,23 @@ export class ChangesService {
     table: SyncedTable<Row>,
     key: RowKey,
     row: Row,
+    locked: UnderSpaceLock = {},
   ): Promise<string | null> {
     const before = await table.find(key);
     if (before?.deletedAt) return null;
 
-    const data = { ...row, changeSeq: await nextChangeSeq(tx, key.spaceId) };
+    const changeSeq = await nextChangeSeq(tx, key.spaceId);
+    const refusal = await locked.refusal?.();
+    if (refusal) return refusal;
+
+    const data = { ...row, changeSeq };
     const update = () => table.update(key, data);
     const create = () => table.create({ ...data, ...key });
     for (const write of before ? [update, create] : [create, update]) {
-      if ((await write()).count > 0) return null;
+      if ((await write()).count > 0) {
+        await locked.afterWrite?.(changeSeq);
+        return null;
+      }
     }
     return (await table.find(key))?.deletedAt ? null : ID_TAKEN;
   }
@@ -297,13 +481,16 @@ export class ChangesService {
     tx: Tx,
     table: SyncedTable<Row>,
     key: RowKey,
+    buryAlong?: (tombstone: Tombstone) => Promise<unknown>,
   ): Promise<null> {
     const row = await table.find(key);
     if (row && !row.deletedAt) {
-      await table.update(key, {
+      const tombstone = {
         deletedAt: new Date(),
         changeSeq: await nextChangeSeq(tx, key.spaceId),
-      });
+      };
+      await buryAlong?.(tombstone);
+      await table.update(key, tombstone);
     }
     return null;
   }

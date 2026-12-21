@@ -6,6 +6,14 @@ export const LEDGER_LIMITS = {
   day: { min: 1, max: 31 },
 } as const;
 
+export const BULK_LIMITS = {
+  maxRows: LEDGER_LIMITS.maxOperations,
+} as const;
+
+export const GOAL_LIMITS = {
+  maxPercentBps: 10_000,
+} as const;
+
 export const OFFLINE_LIMITS = {
   queueMaxAgeDays: 30,
 } as const;

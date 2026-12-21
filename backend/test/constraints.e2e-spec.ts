@@ -1,14 +1,21 @@
 import { randomUUID } from 'node:crypto';
+import goalLimits from '../../shared/goals.json';
 import limits from '../../shared/ledger.json';
 import { monthToDate } from '../src/common/month';
 import { registerUser, type TestUser } from './auth-helper';
 import { createTestApp, type TestContext } from './e2e-app';
-import { expenseFields, incomeFields } from './ledger-fixtures';
+import {
+  contributionFields,
+  expenseFields,
+  goalFields,
+  incomeFields,
+} from './ledger-fixtures';
 import { firstCategoryId } from './ledger-helper';
 import { withOwner } from './owner-db';
 
 type ExpenseOver = Parameters<typeof expenseFields>[0];
 type IncomeOver = Parameters<typeof incomeFields>[0];
+type GoalOver = Parameters<typeof goalFields>[0];
 
 const INSTALLMENT = { kind: 'INSTALLMENT', firstInstallment: 1 } as const;
 
@@ -40,6 +47,37 @@ describe('ledger constraints in the database', () => {
     const { month, ...fields } = incomeFields(over);
     return withOwner((owner) =>
       owner.income.create({
+        data: {
+          ...fields,
+          id: randomUUID(),
+          spaceId: user.spaceId,
+          month: monthToDate(month),
+          changeSeq: 1,
+        },
+      }),
+    );
+  };
+
+  const insertGoal = (over: GoalOver = {}) => {
+    const { startMonth, endMonth, ...fields } = goalFields(over);
+    return withOwner((owner) =>
+      owner.goal.create({
+        data: {
+          ...fields,
+          id: randomUUID(),
+          spaceId: user.spaceId,
+          startMonth: monthToDate(startMonth),
+          endMonth: endMonth ? monthToDate(endMonth) : null,
+          changeSeq: 1,
+        },
+      }),
+    );
+  };
+
+  const insertContribution = (goalId: string, amountCents: number) => {
+    const { month, ...fields } = contributionFields({ goalId, amountCents });
+    return withOwner((owner) =>
+      owner.goalContribution.create({
         data: {
           ...fields,
           id: randomUUID(),
@@ -99,6 +137,40 @@ describe('ledger constraints in the database', () => {
     ['a spender who is not a user', { spentById: randomUUID() }],
   ])('refuses an expense with %s', async (_, over) => {
     await expect(insertExpense(over)).rejects.toThrow();
+  });
+
+  it('accepts the edges of a goal and of what is put in it', async () => {
+    await insertGoal({ fixedCents: limits.maxCents, percentBps: 0 });
+    const goal = await insertGoal({
+      fixedCents: 0,
+      percentBps: goalLimits.maxPercentBps,
+      endMonth: '2026-12',
+    });
+    await insertContribution(goal.id, 1);
+    await insertContribution(goal.id, limits.maxCents);
+  });
+
+  it.each<[string, GoalOver]>([
+    ['negative cents', { fixedCents: -1 }],
+    ['cents above the ceiling', { fixedCents: limits.maxCents + 1 }],
+    ['a share above the whole', { percentBps: goalLimits.maxPercentBps + 1 }],
+    ['a negative share', { percentBps: -1 }],
+    ['no target at all', { fixedCents: 0, percentBps: 0 }],
+    ['an end before the start', { endMonth: '2026-11' }],
+  ])('refuses a goal with %s', async (_, over) => {
+    await expect(insertGoal(over)).rejects.toThrow();
+  });
+
+  it.each([0, limits.maxCents + 1])(
+    'refuses %p cents put in a goal',
+    async (amountCents) => {
+      const goal = await insertGoal();
+      await expect(insertContribution(goal.id, amountCents)).rejects.toThrow();
+    },
+  );
+
+  it('refuses an amount put in a goal that does not exist', async () => {
+    await expect(insertContribution(randomUUID(), 100)).rejects.toThrow();
   });
 
   it.each<[string, IncomeOver]>([

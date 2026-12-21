@@ -1,6 +1,17 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { expense, income, SHARED, spaceValue } from '../../../testing/fixtures';
+import {
+  expense,
+  goal,
+  income,
+  SHARED,
+  spaceValue,
+} from '../../../testing/fixtures';
+import { NO_FILTER } from '@dunari/core/lib/filters';
+import {
+  LedgerFilterProvider,
+  useLedgerFilter,
+} from '@dunari/core/sync/ledgerFilter';
 import { renderUi } from '../../../testing/render';
 import { MonthPage } from './MonthPage';
 
@@ -47,6 +58,9 @@ function show(patch: Parameters<typeof spaceValue>[0] = {}, month = '2026-12') {
   return { ...view, onMonth };
 }
 
+const stat = (label: string) =>
+  screen.getByText(label).closest('section') as HTMLElement;
+
 const card = (title: string) =>
   screen
     .getByRole('heading', { level: 2, name: title })
@@ -72,10 +86,63 @@ describe('MonthPage', () => {
     expect(
       screen.getByText('R$ 3.000,00', { selector: 'p span' }),
     ).toBeVisible();
-    expect(screen.getByText('R$ 850,00')).toBeVisible();
+    expect(stat('Saldo do mês')).toHaveTextContent('R$ 850,00');
     expect(
       container.querySelector('.dunari-figure[data-size="xl"]'),
     ).toHaveTextContent('R$ 1.050,00');
+  });
+
+  it('shows what is left before and after the planned goals', () => {
+    show({
+      goals: [
+        goal({ fixedCents: 20000 }),
+        goal({ id: 'g2', fixedCents: 0, percentBps: 1000 }),
+      ],
+    });
+
+    const before = stat('Saldo do mês');
+    const after = stat('Sobra depois das metas');
+    expect(before).toHaveTextContent('R$ 850,00');
+    expect(before).toHaveTextContent('Antes das metas');
+    expect(after).toHaveTextContent('R$ 350,00');
+    expect(after).toHaveTextContent('R$ 500,00 em 2 metas');
+  });
+
+  it('takes the goals from the whole balance while the ledger is filtered', () => {
+    space.current = spaceValue({
+      expenses: EXPENSES,
+      incomes: INCOMES,
+      goals: [goal({ fixedCents: 20000 })],
+    }) as never;
+    function OnlyMarket() {
+      const { setFilter } = useLedgerFilter();
+      return (
+        <button
+          type="button"
+          onClick={() => setFilter({ ...NO_FILTER, categoryIds: ['market'] })}
+        >
+          Só mercado
+        </button>
+      );
+    }
+    renderUi(
+      <LedgerFilterProvider>
+        <OnlyMarket />
+        <MonthPage month="2026-12" onMonth={vi.fn()} />
+      </LedgerFilterProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Só mercado' }));
+
+    expect(stat('Saldo do mês')).not.toHaveTextContent('R$ 850,00');
+    expect(stat('Sobra depois das metas')).toHaveTextContent('R$ 650,00');
+  });
+
+  it('keeps the balance when the month has no goals', () => {
+    show();
+
+    const after = stat('Sobra depois das metas');
+    expect(after).toHaveTextContent('R$ 850,00');
+    expect(after).toHaveTextContent('Nenhuma meta neste mês');
   });
 
   it('marks the month on screen in the accumulated line', () => {

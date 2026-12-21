@@ -9,14 +9,18 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type {
+  Draft,
   ExpenseFields,
   ExpenseView,
+  GoalFields,
+  GoalView,
   IncomeFields,
 } from '@dunari/contracts/ledger';
 import type { SpaceView } from '@dunari/contracts/spaces';
 import { isOffline } from '../api/client';
 import { listSpaces, pullChanges, pushChanges } from '../api/spaces';
 import { expenseWrites } from '../lib/entryForms';
+import { goalDoneDrafts, goalEndDrafts, goalSaveDrafts } from '../lib/goals';
 import type { YearMonth } from '../lib/month';
 import { accountStore } from '../auth/localAccount';
 import { discardedNotice, SYNC_NOTICES } from '../lib/syncNotices';
@@ -33,6 +37,15 @@ export interface SpaceActions {
   removeExpense(id: string): void;
   saveIncome(id: string | null, fields: IncomeFields): void;
   removeIncome(id: string): void;
+  addExpenses(entries: ExpenseFields[]): void;
+  saveGoal(
+    original: GoalView | null,
+    fields: GoalFields,
+    month: YearMonth,
+  ): void;
+  endGoal(goal: GoalView, month: YearMonth): void;
+  setGoalDone(goalId: string, month: YearMonth, amountCents: number): void;
+  applyChanges(drafts: Draft[]): void;
   sync(): void;
 }
 
@@ -78,12 +91,26 @@ function storeFor(spaceId: string, local?: LocalStore): SpaceStore {
 
 function actionsOf(store: SpaceStore): SpaceActions {
   const newId = () => coreConfig().randomUuid();
+  const saved = () => store.getSnapshot().contributions;
   return {
     saveExpense: (original, fields, month) =>
       void store.putExpenses(expenseWrites(original, fields, month, newId)),
     removeExpense: (id) => void store.removeExpense(id),
     saveIncome: (id, fields) => void store.putIncome(id ?? newId(), fields),
     removeIncome: (id) => void store.removeIncome(id),
+    addExpenses: (entries) =>
+      void store.putExpenses(
+        entries.map((fields) => ({ id: newId(), fields })),
+      ),
+    saveGoal: (original, fields, month) =>
+      void store.apply(goalSaveDrafts(original, fields, month, saved(), newId)),
+    endGoal: (goal, month) =>
+      void store.apply(goalEndDrafts(goal, saved(), month)),
+    setGoalDone: (goalId, month, amountCents) =>
+      void store.apply(
+        goalDoneDrafts(goalId, saved(), month, amountCents, newId),
+      ),
+    applyChanges: (drafts) => void store.apply(drafts),
     sync: () => void store.sync(),
   };
 }

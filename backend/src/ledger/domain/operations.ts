@@ -1,6 +1,11 @@
 import { isYearMonth } from '../../common/month';
 import { hasControlCharacter } from '../../common/text';
 import { isUuid } from '../../common/uuid';
+import {
+  CATEGORY_COLORS,
+  CATEGORY_ICONS,
+  CATEGORY_NAME_MAX_LENGTH,
+} from '../../spaces/domain/default-categories';
 
 export const LEDGER_LIMITS = {
   nameMaxLength: 80,
@@ -8,6 +13,10 @@ export const LEDGER_LIMITS = {
   maxOperations: 200,
   installments: { min: 2, max: 24 },
   day: { min: 1, max: 31 },
+} as const;
+
+export const GOAL_LIMITS = {
+  maxPercentBps: 10_000,
 } as const;
 
 export const MAX_OPERATIONS = LEDGER_LIMITS.maxOperations;
@@ -34,11 +43,36 @@ export interface IncomeFields {
   memberId: string | null;
 }
 
+export interface CategoryFields {
+  name: string;
+  color: string;
+  icon: string;
+}
+
+export interface GoalFields {
+  name: string;
+  fixedCents: number;
+  percentBps: number;
+  startMonth: string;
+  endMonth: string | null;
+}
+
+export interface ContributionFields {
+  goalId: string;
+  month: string;
+  amountCents: number;
+}
+
 export type ChangeOperation = { opId: string } & (
   | { type: 'expense.put'; id: string; data: ExpenseFields }
   | { type: 'expense.delete'; id: string }
   | { type: 'income.put'; id: string; data: IncomeFields }
   | { type: 'income.delete'; id: string }
+  | { type: 'category.put'; id: string; data: CategoryFields }
+  | { type: 'goal.put'; id: string; data: GoalFields }
+  | { type: 'goal.delete'; id: string }
+  | { type: 'contribution.put'; id: string; data: ContributionFields }
+  | { type: 'contribution.delete'; id: string }
 );
 
 export type ParsedOperation =
@@ -65,11 +99,14 @@ const intBetween = (
   value >= min &&
   value <= max;
 
-function nameViolation(name: unknown): string | null {
+function nameViolation(
+  name: unknown,
+  maxLength: number = LEDGER_LIMITS.nameMaxLength,
+): string | null {
   if (typeof name !== 'string' || !name.trim()) return 'Informe o nome.';
   if (hasControlCharacter(name)) return 'O nome tem caracteres inválidos.';
-  return name.trim().length > LEDGER_LIMITS.nameMaxLength
-    ? `O nome aceita no máximo ${LEDGER_LIMITS.nameMaxLength} caracteres.`
+  return name.trim().length > maxLength
+    ? `O nome aceita no máximo ${maxLength} caracteres.`
     : null;
 }
 
@@ -138,6 +175,46 @@ export function incomeViolation(data: Raw): string | null {
   );
 }
 
+const oneOf = (list: readonly string[], value: unknown): value is string =>
+  typeof value === 'string' && list.includes(value);
+
+export function categoryViolation(data: Raw): string | null {
+  return (
+    nameViolation(data.name, CATEGORY_NAME_MAX_LENGTH) ??
+    (oneOf(CATEGORY_COLORS, data.color) ? null : 'Cor inválida.') ??
+    (oneOf(CATEGORY_ICONS, data.icon) ? null : 'Ícone inválido.')
+  );
+}
+
+export function goalViolation(data: Raw): string | null {
+  const { fixedCents, percentBps, startMonth, endMonth } = data;
+  return (
+    nameViolation(data.name) ??
+    (intBetween(fixedCents, 0, LEDGER_LIMITS.maxCents)
+      ? null
+      : 'Valor fixo inválido.') ??
+    (intBetween(percentBps, 0, GOAL_LIMITS.maxPercentBps)
+      ? null
+      : 'A parte das entradas vai de 0 a 100%.') ??
+    (fixedCents === 0 && percentBps === 0
+      ? 'Informe um valor fixo ou uma parte das entradas.'
+      : null) ??
+    (isYearMonth(startMonth) ? null : 'Mês inválido.') ??
+    (endMonth === null ||
+    (isYearMonth(endMonth) && endMonth >= (startMonth as string))
+      ? null
+      : 'O fim precisa ser no mês de início ou depois.')
+  );
+}
+
+export function contributionViolation(data: Raw): string | null {
+  return (
+    (isUuid(data.goalId) ? null : 'Escolha uma meta.') ??
+    (isYearMonth(data.month) ? null : 'Mês inválido.') ??
+    centsViolation(data.amountCents)
+  );
+}
+
 function expenseFields(data: Raw): ExpenseFields {
   return {
     name: (data.name as string).trim(),
@@ -162,6 +239,83 @@ function incomeFields(data: Raw): IncomeFields {
   };
 }
 
+function categoryFields(data: Raw): CategoryFields {
+  return {
+    name: (data.name as string).trim(),
+    color: data.color as string,
+    icon: data.icon as string,
+  };
+}
+
+function goalFields(data: Raw): GoalFields {
+  return {
+    name: (data.name as string).trim(),
+    fixedCents: data.fixedCents as number,
+    percentBps: data.percentBps as number,
+    startMonth: data.startMonth as string,
+    endMonth: data.endMonth as string | null,
+  };
+}
+
+function contributionFields(data: Raw): ContributionFields {
+  return {
+    goalId: data.goalId as string,
+    month: data.month as string,
+    amountCents: data.amountCents as number,
+  };
+}
+
+export function goalCoversMonth(
+  goal: Pick<GoalFields, 'startMonth' | 'endMonth'>,
+  month: string,
+): boolean {
+  return (
+    month >= goal.startMonth &&
+    (goal.endMonth === null || month <= goal.endMonth)
+  );
+}
+
+type PutOperation = Extract<ChangeOperation, { data: unknown }>;
+type PutType = PutOperation['type'];
+type PutBody<T extends PutType> = Omit<
+  Extract<PutOperation, { type: T }>,
+  'opId' | 'id'
+>;
+
+interface PutParser<T extends PutType> {
+  violation: (data: Raw) => string | null;
+  body: (data: Raw) => PutBody<T>;
+}
+
+const PUTS: { [T in PutType]: PutParser<T> } = {
+  'expense.put': {
+    violation: expenseViolation,
+    body: (data) => ({ type: 'expense.put', data: expenseFields(data) }),
+  },
+  'income.put': {
+    violation: incomeViolation,
+    body: (data) => ({ type: 'income.put', data: incomeFields(data) }),
+  },
+  'category.put': {
+    violation: categoryViolation,
+    body: (data) => ({ type: 'category.put', data: categoryFields(data) }),
+  },
+  'goal.put': {
+    violation: goalViolation,
+    body: (data) => ({ type: 'goal.put', data: goalFields(data) }),
+  },
+  'contribution.put': {
+    violation: contributionViolation,
+    body: (data) => ({
+      type: 'contribution.put',
+      data: contributionFields(data),
+    }),
+  },
+};
+
+const isPutType = (type: unknown): type is PutType =>
+  typeof type === 'string' && Object.hasOwn(PUTS, type);
+
 export function parseOperation(raw: unknown): ParsedOperation {
   const given = isRecord(raw) ? raw : {};
   const refuse = (reason: string): ParsedOperation => ({
@@ -176,25 +330,19 @@ export function parseOperation(raw: unknown): ParsedOperation {
   switch (type) {
     case 'expense.delete':
     case 'income.delete':
+    case 'goal.delete':
+    case 'contribution.delete':
       return { ok: true, operation: { opId, type, id } };
-    case 'expense.put': {
+    default: {
+      if (!isPutType(type)) {
+        return refuse('Operação desconhecida. Atualize o aplicativo.');
+      }
       if (!isRecord(data)) return refuse(INVALID);
-      const violation = expenseViolation(data);
+      const put = PUTS[type];
+      const violation = put.violation(data);
       return violation
         ? refuse(violation)
-        : {
-            ok: true,
-            operation: { opId, type, id, data: expenseFields(data) },
-          };
+        : { ok: true, operation: { opId, id, ...put.body(data) } };
     }
-    case 'income.put': {
-      if (!isRecord(data)) return refuse(INVALID);
-      const violation = incomeViolation(data);
-      return violation
-        ? refuse(violation)
-        : { ok: true, operation: { opId, type, id, data: incomeFields(data) } };
-    }
-    default:
-      return refuse('Operação desconhecida. Atualize o aplicativo.');
   }
 }

@@ -2,6 +2,7 @@ import {
   IconArrowDownLeft,
   IconArrowUpRight,
   IconScale,
+  IconTarget,
 } from '@tabler/icons-react';
 import {
   biggestEntries,
@@ -18,6 +19,12 @@ import {
   yearRows,
 } from '@dunari/core/lib/ledger';
 import { emptyText } from '@dunari/core/lib/filters';
+import {
+  GOAL_TEXTS,
+  goalsCaption,
+  leftAfterGoals,
+  monthGoals,
+} from '@dunari/core/lib/goals';
 import { formatCents } from '@dunari/core/lib/money';
 import {
   addMonths,
@@ -37,15 +44,24 @@ import { useListMotion } from '../../motion/useListMotion';
 import { categoryColor } from '../../theme';
 import { IncomesCard } from './IncomesCard';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
+import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { MonthHeader, type PeriodProps } from './MonthHeader';
 
 export function MonthPage({ month, onMonth }: PeriodProps) {
   const { space, categories, expenses, incomes, filtering, filteringIncomes } =
     useFilteredSpace();
+  const whole = useSpace();
+  const goals = monthGoals(
+    whole.goals,
+    whole.contributions,
+    whole.incomes,
+    month,
+  );
   const biggest = useListMotion<HTMLUListElement>();
   const { openExpense, openIncome, modal } = useEntryModal(month);
   const entries = monthEntries(expenses, month);
   const summary = monthSummary(expenses, incomes, month);
+  const unfiltered = monthSummary(whole.expenses, whole.incomes, month);
   const rows = yearRows(expenses, incomes, yearOf(month));
   const position = monthNumber(month) - 1;
   const accumulatedCents = rows[position].accumulatedCents;
@@ -140,6 +156,14 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
           cents={summary.balanceCents}
           tone="balance"
           icon={IconScale}
+          caption={GOAL_TEXTS.beforeGoals}
+        />
+        <StatCard
+          label={GOAL_TEXTS.afterGoals}
+          cents={leftAfterGoals(unfiltered.balanceCents, goals)}
+          tone="balance"
+          icon={IconTarget}
+          caption={goalsCaption(goals)}
         />
       </div>
 

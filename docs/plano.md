@@ -51,9 +51,14 @@ Feita em parte em 2026-12-19.
 
 ## Fase 4 — Metas e horizonte
 
-- Meta de investimento do mês, objetivos e aportes, saldo acumulado, contas a vencer
-  (ADR 0008, depois de fechadas as perguntas em aberto).
-- Criar, editar e arquivar categorias.
+Adiantada em parte em 2026-12-20, a pedido do dono, só na web.
+
+- Metas do mês, com valor fixo e parte das entradas (ADR 0008).
+  Feito na web, conferido no navegador; falta o app.
+- Lançar vários gastos de uma vez e importar a planilha `.xlsx` (ADR 0012). Feito na web; a
+  importação foi conferida no navegador até a revisão, sem gravar.
+- **Falta**: objetivos e aportes, saldo inicial (ADR 0008); tela de criar, editar e arquivar
+  categorias (a criação já existe na sincronização, ADR 0007).
 
 ## Fase 5 — Abrir ao público
 

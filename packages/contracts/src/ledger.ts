@@ -1,10 +1,13 @@
 export type ExpenseKind = 'ONE_OFF' | 'INSTALLMENT' | 'RECURRING';
 
-export interface CategoryView {
-  id: string;
+export interface CategoryFields {
   name: string;
   color: string;
   icon: string;
+}
+
+export interface CategoryView extends CategoryFields {
+  id: string;
   position: number;
   archived: boolean;
   deleted: boolean;
@@ -40,12 +43,45 @@ export interface IncomeView extends IncomeFields {
   deleted: boolean;
 }
 
+export interface GoalFields {
+  name: string;
+  fixedCents: number;
+  percentBps: number;
+  startMonth: string;
+  endMonth: string | null;
+}
+
+export interface GoalView extends GoalFields {
+  id: string;
+  deleted: boolean;
+}
+
+export interface ContributionFields {
+  goalId: string;
+  month: string;
+  amountCents: number;
+}
+
+export interface ContributionView extends ContributionFields {
+  id: string;
+  deleted: boolean;
+}
+
 export type ChangeOperation = { opId: string } & (
   | { type: 'expense.put'; id: string; data: ExpenseFields }
   | { type: 'expense.delete'; id: string }
   | { type: 'income.put'; id: string; data: IncomeFields }
   | { type: 'income.delete'; id: string }
+  | { type: 'category.put'; id: string; data: CategoryFields }
+  | { type: 'goal.put'; id: string; data: GoalFields }
+  | { type: 'goal.delete'; id: string }
+  | { type: 'contribution.put'; id: string; data: ContributionFields }
+  | { type: 'contribution.delete'; id: string }
 );
+
+export type Draft<T = ChangeOperation> = T extends unknown
+  ? Omit<T, 'opId'>
+  : never;
 
 export interface PushChangesPayload {
   operations: ChangeOperation[];
@@ -67,4 +103,6 @@ export interface ChangeFeed {
   categories: CategoryView[];
   expenses: ExpenseView[];
   incomes: IncomeView[];
+  goals: GoalView[];
+  contributions: ContributionView[];
 }

@@ -1,14 +1,28 @@
+import categories from '../../../../shared/categories.json';
+import goals from '../../../../shared/goals.json';
 import limits from '../../../../shared/ledger.json';
 import {
+  categoryFields,
+  contributionFields,
   expenseFields,
+  goalFields,
   incomeFields,
+  putCategory,
+  putContribution,
   putExpense,
+  putGoal,
   putIncome,
+  remove,
 } from '../../../test/ledger-fixtures';
 import { YEAR_RANGE } from '../../common/month';
 import {
+  categoryViolation,
+  contributionViolation,
   type ExpenseFields,
   expenseViolation,
+  GOAL_LIMITS,
+  goalCoversMonth,
+  goalViolation,
   incomeViolation,
   LEDGER_LIMITS,
   MAX_OPERATIONS,
@@ -77,6 +91,7 @@ describe('ledger limits', () => {
   it('match the shared contract', () => {
     expect(LEDGER_LIMITS).toEqual(limits);
     expect(MAX_OPERATIONS).toBe(limits.maxOperations);
+    expect(GOAL_LIMITS).toEqual(goals);
   });
 });
 
@@ -125,6 +140,142 @@ describe('incomeViolation', () => {
     { memberId: 'x' },
   ])('refuses %p', (over) => {
     expect(incomeViolation({ ...incomeFields(), ...over })).not.toBeNull();
+  });
+});
+
+describe('goalViolation', () => {
+  it('accepts a fixed value, a share of the incomes, or both', () => {
+    expect(goalViolation({ ...goalFields() })).toBeNull();
+    expect(goalViolation({ ...goalFields({ percentBps: 0 }) })).toBeNull();
+    expect(
+      goalViolation({
+        ...goalFields({ fixedCents: 0, percentBps: goals.maxPercentBps }),
+      }),
+    ).toBeNull();
+    expect(
+      goalViolation({
+        ...goalFields({ endMonth: '2027-01' }),
+      }),
+    ).toBeNull();
+  });
+
+  it.each([
+    { name: ' ' },
+    { name: 'x'.repeat(limits.nameMaxLength + 1) },
+    { fixedCents: -1 },
+    { fixedCents: 1.5 },
+    { fixedCents: limits.maxCents + 1 },
+    { percentBps: goals.maxPercentBps + 1 },
+    { percentBps: 12.5 },
+    { percentBps: -1 },
+    { fixedCents: 0, percentBps: 0 },
+    { startMonth: '2026-13' },
+    { endMonth: '2026-11' },
+    { endMonth: undefined },
+  ])('refuses %p', (over) => {
+    expect(goalViolation({ ...goalFields(), ...over })).not.toBeNull();
+  });
+});
+
+describe('goalCoversMonth', () => {
+  const open = { startMonth: '2026-12', endMonth: null };
+  const closed = { startMonth: '2026-12', endMonth: '2027-02' };
+
+  it.each([
+    [open, '2026-12'],
+    [open, '2199-12'],
+    [closed, '2027-01'],
+    [closed, '2027-02'],
+  ])('%j covers %s', (goal, month) => {
+    expect(goalCoversMonth(goal, month)).toBe(true);
+  });
+
+  it.each([
+    [open, '2026-11'],
+    [closed, '2026-11'],
+    [closed, '2027-03'],
+  ])('%j does not cover %s', (goal, month) => {
+    expect(goalCoversMonth(goal, month)).toBe(false);
+  });
+});
+
+describe('contributionViolation', () => {
+  it('accepts an amount in a month of a goal', () => {
+    expect(contributionViolation({ ...contributionFields() })).toBeNull();
+  });
+
+  it.each([
+    { goalId: 'x' },
+    { month: '2026-00' },
+    { amountCents: 0 },
+    { amountCents: limits.maxCents + 1 },
+    { amountCents: 10.5 },
+  ])('refuses %p', (over) => {
+    expect(
+      contributionViolation({ ...contributionFields(), ...over }),
+    ).not.toBeNull();
+  });
+});
+
+describe('categoryViolation', () => {
+  it('accepts a name with a color and an icon of the brand', () => {
+    expect(categoryViolation({ ...categoryFields() })).toBeNull();
+  });
+
+  it.each([
+    { name: '' },
+    { name: 'x'.repeat(categories.nameMaxLength + 1) },
+    { color: '#ff0000' },
+    { icon: 'rocket' },
+  ])('refuses %p', (over) => {
+    expect(categoryViolation({ ...categoryFields(), ...over })).not.toBeNull();
+  });
+});
+
+describe('parseOperation beyond expenses and incomes', () => {
+  it('accepts goals, what was put in them and categories', () => {
+    for (const operation of [
+      putGoal(ID),
+      putContribution(ID),
+      putCategory(ID, { name: ' Pet ' }),
+      remove('goal.delete', ID),
+      remove('contribution.delete', ID),
+    ]) {
+      expect(parseOperation(operation)).toMatchObject({
+        ok: true,
+        operation: { type: operation.type, id: ID },
+      });
+    }
+    expect(parseOperation(putCategory(ID, { name: ' Pet ' }))).toMatchObject({
+      operation: { data: { name: 'Pet' } },
+    });
+  });
+
+  it('drops what a category put carries beyond name, color and icon', () => {
+    const operation = putCategory(ID);
+    const parsed = parseOperation({
+      ...operation,
+      data: { ...categoryFields(), position: 3, archived: true },
+    });
+    expect(parsed).toEqual({ ok: true, operation });
+  });
+
+  it('refuses a type that is only a property of every object', () => {
+    expect(
+      parseOperation({ opId: ID, id: ID, type: 'toString', data: {} }),
+    ).toMatchObject({ ok: false });
+  });
+
+  it('refuses them with the reason', () => {
+    expect(
+      parseOperation(putGoal(ID, { fixedCents: 0, percentBps: 0 })),
+    ).toMatchObject({
+      ok: false,
+      reason: 'Informe um valor fixo ou uma parte das entradas.',
+    });
+    expect(parseOperation({ ...putGoal(ID), data: null })).toMatchObject({
+      ok: false,
+    });
   });
 });
 

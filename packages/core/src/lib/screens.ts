@@ -1,5 +1,6 @@
 import type { SyncStatus } from '../sync/spaceStore';
 import { monthLabel, type YearMonth } from './month';
+import { counted } from './text';
 
 export const SCREENS = [
   { key: 'month', label: 'Visão mensal' },
@@ -56,7 +57,7 @@ export interface SyncNotice {
 }
 
 export function entryCount(count: number): string {
-  return count === 1 ? '1 lançamento' : `${count} lançamentos`;
+  return counted(count, 'lançamento', 'lançamentos');
 }
 
 export function entryCountIn(count: number, month: YearMonth): string {

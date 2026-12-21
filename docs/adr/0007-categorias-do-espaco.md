@@ -27,6 +27,16 @@ categoria dependem de cores que se distinguem.
   totais. Nome é único entre as ativas do espaço.
 - Todo gasto tem categoria. Não existe "sem categoria"; o conjunto padrão inclui "Outros".
 
+## Criação pela sincronização (2026-12-20)
+
+- `category.put` entrou no protocolo da ADR 0006: cria ou edita nome, cor e ícone. A API põe a
+  categoria nova depois da última e recusa nome repetido entre as ativas, sem diferenciar
+  maiúsculas, acentos nem espaços nas pontas. A regra é a mesma nos clientes e os casos ficam
+  em `shared/names.json`. A checagem roda com o espaço travado: dois aparelhos criando o mesmo
+  nome ao mesmo tempo ficam com uma só.
+- Quem usa hoje é a importação de planilha (ADR 0012). Tela de criar, editar e arquivar
+  categorias continua por fazer.
+
 ## Em aberto
 
 - **Qual é o conjunto padrão**: as 18 da especificação, as seis das pranchas ou outra lista.

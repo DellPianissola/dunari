@@ -6,7 +6,6 @@ import {
   amountLabel,
   asksFirstInstallment,
   buildExpense,
-  emptyExpenseForm,
   ENTRY_TEXTS,
   type ExpenseFormValues,
   expenseFormOf,
@@ -26,14 +25,14 @@ import {
 
 interface FormProps {
   month: YearMonth;
-  expense: ExpenseView | null;
+  expense: ExpenseView;
   onClose(): void;
 }
 
 function ExpenseForm({ month, expense, onClose }: FormProps) {
   const { categories, space, saveExpense, removeExpense } = useSpace();
   const [values, setValues] = useState<ExpenseFormValues>(() =>
-    expense ? expenseFormOf(expense) : emptyExpenseForm(),
+    expenseFormOf(expense),
   );
   const set = (patch: Partial<ExpenseFormValues>) =>
     setValues((current) => ({ ...current, ...patch }));
@@ -64,7 +63,7 @@ function ExpenseForm({ month, expense, onClose }: FormProps) {
 
       <ChoiceGroup
         legend={ENTRY_TEXTS.category}
-        options={offeredCategories(categories, expense?.categoryId ?? null).map(
+        options={offeredCategories(categories, expense.categoryId).map(
           (category) => ({
             value: category.id,
             label: category.name,
@@ -125,34 +124,33 @@ function ExpenseForm({ month, expense, onClose }: FormProps) {
 
       <EntryFooter
         missing={missing}
-        onRemove={
-          expense
-            ? () => {
-                removeExpense(expense.id);
-                onClose();
-              }
-            : undefined
-        }
+        onRemove={() => {
+          removeExpense(expense.id);
+          onClose();
+        }}
       />
     </form>
   );
 }
 
-interface Props extends FormProps {
+interface Props {
   opened: boolean;
   turn: number;
+  month: YearMonth;
+  expense: ExpenseView | null;
+  onClose(): void;
 }
 
-export function ExpenseModal({ opened, turn, ...form }: Props) {
+export function ExpenseModal({ opened, turn, expense, ...form }: Props) {
   return (
     <Modal
-      opened={opened}
+      opened={opened && expense !== null}
       onClose={form.onClose}
-      title={form.expense ? ENTRY_TEXTS.editExpense : ENTRY_TEXTS.newExpense}
+      title={ENTRY_TEXTS.editExpense}
       size="lg"
       centered
     >
-      <ExpenseForm key={turn} {...form} />
+      {expense && <ExpenseForm key={turn} expense={expense} {...form} />}
     </Modal>
   );
 }

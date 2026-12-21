@@ -139,27 +139,39 @@ export function NameInput({
 export function EntryFooter({
   missing,
   onRemove,
+  labels = ENTRY_TEXTS,
 }: {
   missing: string | null;
   onRemove?: () => void;
+  labels?: {
+    save: string;
+    remove: string;
+    confirmRemove: string;
+    removeHint?: string;
+  };
 }) {
   const [confirming, setConfirming] = useState(false);
 
   if (confirming && onRemove) {
     return (
-      <div className="dunari-modal-footer">
-        <Button
-          key="cancel"
-          variant="default"
-          autoFocus
-          onClick={() => setConfirming(false)}
-        >
-          {ACCOUNT_TEXTS.cancel}
-        </Button>
-        <Button key="confirm" color="red" onClick={onRemove}>
-          {ENTRY_TEXTS.confirmRemove}
-        </Button>
-      </div>
+      <>
+        {labels.removeHint && (
+          <p className="dunari-confirm-text">{labels.removeHint}</p>
+        )}
+        <div className="dunari-modal-footer">
+          <Button
+            key="cancel"
+            variant="default"
+            autoFocus
+            onClick={() => setConfirming(false)}
+          >
+            {ACCOUNT_TEXTS.cancel}
+          </Button>
+          <Button key="confirm" color="red" onClick={onRemove}>
+            {labels.confirmRemove}
+          </Button>
+        </div>
+      </>
     );
   }
   return (
@@ -169,14 +181,14 @@ export function EntryFooter({
           key="remove"
           variant="subtle"
           color="red"
-          className="dunari-modal-remove"
+          className="dunari-modal-aside"
           onClick={() => setConfirming(true)}
         >
-          {ENTRY_TEXTS.remove}
+          {labels.remove}
         </Button>
       )}
       <Button key="save" type="submit" disabled={missing !== null}>
-        {missing ?? ENTRY_TEXTS.save}
+        {missing ?? labels.save}
       </Button>
     </div>
   );

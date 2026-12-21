@@ -146,29 +146,38 @@ export function AreaLine({
   );
 }
 
+export type BarKind = 'income' | 'expense' | 'planned' | 'done';
+
 export interface BarPair {
   label: string;
-  income: number;
-  expense: number;
+  first: number;
+  second: number;
 }
 
 function barStyle(value: number, peak: number): CSSProperties {
   return { '--bar': `${barPercent(value, peak)}%` } as CSSProperties;
 }
 
-export function PairedBars({ rows }: { rows: BarPair[] }) {
-  const peak = Math.max(...rows.flatMap((row) => [row.income, row.expense]));
+export function PairedBars({
+  rows,
+  kinds = ['income', 'expense'],
+}: {
+  rows: BarPair[];
+  kinds?: [BarKind, BarKind];
+}) {
+  const peak = Math.max(...rows.flatMap((row) => [row.first, row.second]));
+  const [first, second] = kinds;
   return (
     <div aria-hidden className="dunari-bars">
       {rows.map((row, order) => (
         <div
-          key={row.label}
+          key={order}
           className="dunari-bars-month"
           style={{ '--order': order } as CSSProperties}
         >
           <div className="dunari-bars-pair">
-            <span data-kind="income" style={barStyle(row.income, peak)} />
-            <span data-kind="expense" style={barStyle(row.expense, peak)} />
+            <span data-kind={first} style={barStyle(row.first, peak)} />
+            <span data-kind={second} style={barStyle(row.second, peak)} />
           </div>
           <small>{row.label}</small>
         </div>

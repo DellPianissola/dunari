@@ -1,7 +1,9 @@
 import { vi } from 'vitest';
 import type {
   CategoryView,
+  ContributionView,
   ExpenseView,
+  GoalView,
   IncomeView,
 } from '@dunari/contracts/ledger';
 import type { SpaceView } from '@dunari/contracts/spaces';
@@ -89,12 +91,40 @@ export function income(patch: Partial<IncomeView> = {}): IncomeView {
   };
 }
 
+export function goal(patch: Partial<GoalView> = {}): GoalView {
+  return {
+    id: 'g1',
+    name: 'Reserva',
+    fixedCents: 50000,
+    percentBps: 0,
+    startMonth: '2026-12',
+    endMonth: null,
+    deleted: false,
+    ...patch,
+  };
+}
+
+export function contribution(
+  patch: Partial<ContributionView> = {},
+): ContributionView {
+  return {
+    id: 'c1',
+    goalId: 'g1',
+    month: '2026-12',
+    amountCents: 20000,
+    deleted: false,
+    ...patch,
+  };
+}
+
 export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
   return {
     space: SOLO,
     categories: CATEGORIES,
     expenses: [],
     incomes: [],
+    goals: [],
+    contributions: [],
     loaded: true,
     status: 'idle',
     pending: 0,
@@ -102,12 +132,24 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     removeExpense: vi.fn(),
     saveIncome: vi.fn(),
     removeIncome: vi.fn(),
+    addExpenses: vi.fn(),
+    saveGoal: vi.fn(),
+    endGoal: vi.fn(),
+    setGoalDone: vi.fn(),
+    applyChanges: vi.fn(),
     sync: vi.fn(),
     ...patch,
   };
 }
 
-export const FEED = { cursor: 1, categories: [], expenses: [], incomes: [] };
+export const FEED = {
+  cursor: 1,
+  categories: [],
+  expenses: [],
+  incomes: [],
+  goals: [],
+  contributions: [],
+};
 export const REJECTED = { status: 401, body: { message: 'Sessão encerrada.' } };
 export const SIGNED_IN = {
   '/auth/refresh': { status: 200, body: { accessToken: 'a' } },

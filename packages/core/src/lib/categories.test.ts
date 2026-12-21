@@ -11,6 +11,7 @@ import shared from '../../../../shared/categories.json';
 import {
   CATEGORY_COLORS,
   CATEGORY_ICONS,
+  CATEGORY_NAME_MAX_LENGTH,
   categoryColorKey,
   categoryIconKey,
   categoryOf,
@@ -38,6 +39,7 @@ describe('categories', () => {
   it('mirror the shared lists', () => {
     expect([...CATEGORY_COLORS]).toEqual(shared.colors);
     expect([...CATEGORY_ICONS]).toEqual(shared.icons);
+    expect(CATEGORY_NAME_MAX_LENGTH).toBe(shared.nameMaxLength);
   });
 
   it('have a brand color for every key, in both themes', () => {

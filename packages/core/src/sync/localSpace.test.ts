@@ -1,11 +1,18 @@
 import type { SpaceView } from '@dunari/contracts/spaces';
+import { writeRecord } from '../localRecord';
 import { createMemoryLocalStore } from '../runtime';
 import { rememberSpaces, savedSpaces, spacePersistence } from './localSpace';
 import type { QueuedOperation, SavedBase } from './spaceStore';
 
 const BASE: SavedBase = {
   cursor: 7,
-  data: { categories: [], expenses: [], incomes: [] },
+  data: {
+    categories: [],
+    expenses: [],
+    incomes: [],
+    goals: [],
+    contributions: [],
+  },
 };
 const QUEUE: QueuedOperation[] = [
   { operation: { type: 'expense.delete', id: 'a', opId: 'op' }, queuedAt: 3 },
@@ -24,6 +31,20 @@ describe('spacePersistence', () => {
     expect(await spacePersistence(local, 'two').load()).toEqual({
       base: null,
       queue: [],
+    });
+  });
+
+  it('starts over from a base saved before goals existed, keeping the queue', async () => {
+    const local = createMemoryLocalStore();
+    await writeRecord(local, 'space.one', {
+      cursor: 7,
+      data: { categories: [], expenses: [], incomes: [] },
+    });
+    await spacePersistence(local, 'one').saveQueue(QUEUE);
+
+    expect(await spacePersistence(local, 'one').load()).toEqual({
+      base: null,
+      queue: QUEUE,
     });
   });
 

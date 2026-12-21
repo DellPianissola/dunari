@@ -51,8 +51,8 @@ describe('PairedBars', () => {
     const { container } = renderUi(
       <PairedBars
         rows={[
-          { label: 'JAN', income: 200, expense: 100 },
-          { label: 'FEV', income: 0, expense: 50 },
+          { label: 'JAN', first: 200, second: 100 },
+          { label: 'FEV', first: 0, second: 50 },
         ]}
       />,
     );

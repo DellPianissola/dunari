@@ -277,4 +277,26 @@ describe('AppShell', () => {
 
     expect(signOut).toHaveBeenCalledTimes(1);
   });
+
+  it('opens the goals from the navigation', () => {
+    show();
+
+    fireEvent.click(screen.getByRole('link', { name: 'Metas' }));
+
+    expect(heading('Metas')).toBeVisible();
+    expect(window.location.pathname).toBe('/metas');
+  });
+
+  it('offers the spreadsheet import in the account menu', async () => {
+    show();
+    await openAccount();
+
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: 'Importar planilha' }),
+    );
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Importar planilha' }),
+    ).toBeVisible();
+  });
 });

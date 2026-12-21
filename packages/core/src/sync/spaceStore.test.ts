@@ -2,8 +2,11 @@ import type {
   CategoryView,
   ChangeFeed,
   ChangeOperation,
+  ContributionView,
   ExpenseFields,
   ExpenseView,
+  GoalFields,
+  GoalView,
   IncomeFields,
   IncomeView,
   OperationResult,
@@ -57,6 +60,8 @@ class FakeServer implements SpaceTransport {
   expenses = new Map<string, Sequenced<ExpenseView>>();
   incomes = new Map<string, Sequenced<IncomeView>>();
   categories = new Map<string, Sequenced<CategoryView>>();
+  goals = new Map<string, Sequenced<GoalView>>();
+  contributions = new Map<string, Sequenced<ContributionView>>();
   applied = new Set<string>();
   seq = 0;
   down = false;
@@ -82,6 +87,8 @@ class FakeServer implements SpaceTransport {
       categories: after(this.categories),
       expenses: after(this.expenses),
       incomes: after(this.incomes),
+      goals: after(this.goals),
+      contributions: after(this.contributions),
     };
   }
 
@@ -113,6 +120,33 @@ class FakeServer implements SpaceTransport {
         break;
       case 'income.delete':
         this.bury(this.incomes, id);
+        break;
+      case 'category.put':
+        this.categories.set(id, {
+          position: this.categories.size,
+          archived: false,
+          ...operation.data,
+          id,
+          deleted: false,
+          seq,
+        });
+        break;
+      case 'goal.put':
+        this.goals.set(id, { ...operation.data, id, deleted: false, seq });
+        break;
+      case 'goal.delete':
+        this.bury(this.goals, id);
+        break;
+      case 'contribution.put':
+        this.contributions.set(id, {
+          ...operation.data,
+          id,
+          deleted: false,
+          seq,
+        });
+        break;
+      case 'contribution.delete':
+        this.bury(this.contributions, id);
         break;
     }
     return { opId, id, status: 'applied' };
@@ -374,6 +408,105 @@ describe('SpaceStore', () => {
     listener.mockClear();
     await store.putExpense('b', fields());
     expect(listener).not.toHaveBeenCalled();
+  });
+});
+
+const reserve = (over: Partial<GoalFields> = {}): GoalFields => ({
+  name: 'Reserva',
+  fixedCents: 50000,
+  percentBps: 0,
+  startMonth: '2026-12',
+  endMonth: null,
+  ...over,
+});
+
+describe('SpaceStore beyond expenses and incomes', () => {
+  let server: FakeServer;
+  let store: SpaceStore;
+  let ids: number;
+
+  beforeEach(() => {
+    server = new FakeServer();
+    ids = 0;
+    store = new SpaceStore({
+      transport: server,
+      newId: () => `op-${(ids += 1)}`,
+    });
+  });
+
+  it('shows goals and what was put in them before the server answers', async () => {
+    server.down = true;
+    await store.apply([
+      { type: 'goal.put', id: 'g', data: reserve() },
+      {
+        type: 'contribution.put',
+        id: 'c',
+        data: { goalId: 'g', month: '2026-12', amountCents: 20000 },
+      },
+    ]);
+
+    expect(store.getSnapshot()).toMatchObject({
+      pending: 2,
+      goals: [{ id: 'g', name: 'Reserva', deleted: false }],
+      contributions: [{ id: 'c', amountCents: 20000 }],
+    });
+
+    server.down = false;
+    await store.sync();
+    expect(store.getSnapshot()).toMatchObject({ pending: 0, status: 'idle' });
+    expect(store.getSnapshot().goals).toHaveLength(1);
+    expect(server.contributions.has('c')).toBe(true);
+  });
+
+  it('takes a deleted goal and its amounts out of the view', async () => {
+    await store.apply([
+      { type: 'goal.put', id: 'g', data: reserve() },
+      {
+        type: 'contribution.put',
+        id: 'c',
+        data: { goalId: 'g', month: '2026-12', amountCents: 20000 },
+      },
+    ]);
+    await store.apply([
+      { type: 'contribution.delete', id: 'c' },
+      { type: 'goal.delete', id: 'g' },
+    ]);
+
+    expect(store.getSnapshot()).toMatchObject({ goals: [], contributions: [] });
+  });
+
+  it('puts a new category after the ones it has, keeping an edited one in place', async () => {
+    server.setCategory(category());
+    await store.sync();
+    server.down = true;
+    await store.apply([
+      {
+        type: 'category.put',
+        id: 'pet',
+        data: { name: 'Pet', color: 'sage', icon: 'dots' },
+      },
+      {
+        type: 'category.put',
+        id: 'home',
+        data: { name: 'Casa', color: 'rust', icon: 'home' },
+      },
+    ]);
+
+    expect(
+      store
+        .getSnapshot()
+        .categories.map(({ id, name, position }) => ({ id, name, position }))
+        .sort((a, b) => a.position - b.position),
+    ).toEqual([
+      { id: 'home', name: 'Casa', position: 0 },
+      { id: 'pet', name: 'Pet', position: 1 },
+    ]);
+  });
+
+  it('does nothing when asked to apply nothing', async () => {
+    await store.apply([]);
+
+    expect(server.pushes).toEqual([]);
   });
 });
 

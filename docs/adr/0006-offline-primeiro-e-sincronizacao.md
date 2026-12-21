@@ -1,6 +1,6 @@
 # ADR 0006 — Offline primeiro e sincronização entre aparelhos
 
-- **Status**: aceita (2026-12-19), a implementar
+- **Status**: aceita (2026-12-19), em implementação: falta o canal SSE
 - **Relacionadas**: 0002 (sincroniza-se por espaço), 0003 (sair apaga a base local), 0005 (o
   que é calculado no cliente)
 
@@ -36,6 +36,8 @@ o mesmo motor no `core`.
 - O servidor valida cada operação com as mesmas regras de sempre. Operação recusada volta com o
   motivo; o cliente desfaz a mudança local e avisa a pessoa.
 - Operação que esperou mais que o prazo de `shared/offline.json` é descartada com aviso.
+- Operações: `expense`, `income`, `goal` e `contribution` com `put` e `delete`; `category` só
+  com `put` (ADRs 0007 e 0008).
 
 **Leitura**
 
@@ -91,7 +93,8 @@ com operação pendente avisa antes.
   segue só em memória.
 - Por espaço ficam dois registros: a base (cursor e linhas confirmadas) e a fila, com a hora em
   que cada operação entrou. Lançar grava só a fila; a base só é regravada quando o servidor
-  traz algo novo. Todo registro é versionado: versão desconhecida vale como nada salvo.
+  traz algo novo. Todo registro é versionado: versão desconhecida vale como nada salvo. A base
+  tem versão própria, que sobe quando entra um tipo de linha novo; a fila sobrevive.
 - App: um arquivo por chave na pasta de documentos, cifrado com AES-GCM (`expo-crypto`); a chave
   de 256 bits fica no `expo-secure-store`. Arquivo que não abre (chave perdida, gravação
   interrompida) vale como nada salvo. As gravações saem uma de cada vez, na ordem pedida.

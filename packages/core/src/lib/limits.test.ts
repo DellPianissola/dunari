@@ -1,6 +1,14 @@
+import goals from '../../../../shared/goals.json';
 import limits from '../../../../shared/ledger.json';
+import months from '../../../../shared/months.json';
 import offline from '../../../../shared/offline.json';
-import { LEDGER_LIMITS, OFFLINE_LIMITS } from './limits';
+import {
+  BULK_LIMITS,
+  GOAL_LIMITS,
+  LEDGER_LIMITS,
+  OFFLINE_LIMITS,
+} from './limits';
+import { YEAR_RANGE } from './month';
 
 describe('ledger limits', () => {
   it('mirror the shared limits', () => {
@@ -8,8 +16,26 @@ describe('ledger limits', () => {
   });
 });
 
+describe('goal limits', () => {
+  it('mirror the shared limits', () => {
+    expect(GOAL_LIMITS).toEqual(goals);
+  });
+});
+
 describe('offline limits', () => {
   it('mirror the shared limits', () => {
     expect(OFFLINE_LIMITS).toEqual(offline);
+  });
+});
+
+describe('year range', () => {
+  it('mirrors the shared limits', () => {
+    expect(YEAR_RANGE).toEqual(months.year);
+  });
+});
+
+describe('bulk limits', () => {
+  it('fit one sync batch', () => {
+    expect(BULK_LIMITS.maxRows).toBe(limits.maxOperations);
   });
 });

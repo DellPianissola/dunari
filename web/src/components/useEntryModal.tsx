@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ExpenseView, IncomeView } from '@dunari/contracts/ledger';
 import type { YearMonth } from '@dunari/core/lib/month';
+import { BulkExpensesModal } from './BulkExpensesModal';
 import { ExpenseModal } from './ExpenseModal';
 import { IncomeModal } from './IncomeModal';
 
@@ -10,7 +11,7 @@ interface Target<T> {
   turn: number;
 }
 
-function useTarget<T>() {
+export function useEntryTarget<T>() {
   const [target, setTarget] = useState<Target<T>>({
     opened: false,
     item: null,
@@ -25,14 +26,20 @@ function useTarget<T>() {
 }
 
 export function useEntryModal(month: YearMonth) {
-  const expense = useTarget<ExpenseView>();
-  const income = useTarget<IncomeView>();
+  const expense = useEntryTarget<ExpenseView>();
+  const income = useEntryTarget<IncomeView>();
 
   return {
     openExpense: expense.open,
     openIncome: income.open,
     modal: (
       <>
+        <BulkExpensesModal
+          opened={expense.target.opened && !expense.target.item}
+          turn={expense.target.turn}
+          month={month}
+          onClose={expense.close}
+        />
         <ExpenseModal
           opened={expense.target.opened}
           turn={expense.target.turn}

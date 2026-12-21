@@ -3,6 +3,7 @@ import {
   IconCalendarMonth,
   IconChartBar,
   IconList,
+  IconTarget,
   type Icon,
 } from '@tabler/icons-react';
 import {
@@ -11,28 +12,35 @@ import {
   type YearMonth,
   yearOf,
 } from '@dunari/core/lib/month';
-import {
-  type ScreenKey,
-  SCREEN_TEXTS,
-  SCREENS,
-} from '@dunari/core/lib/screens';
+import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { BrandLockup } from '../../components/brand/BrandMark';
-import { isPlainClick, navigate, SCREEN_PATHS, screenAt } from '../../routes';
+import { ImportModal } from '../../components/ImportModal';
+import {
+  isPlainClick,
+  navigate,
+  SCREEN_PATHS,
+  screenAt,
+  WEB_SCREENS,
+  type WebScreen,
+} from '../../routes';
 import { ICON_SIZE } from '../../theme';
 import { AccountMenu } from './AccountMenu';
 import { EntriesPage } from './EntriesPage';
+import { GoalsPage } from './GoalsPage';
 import { LedgerFilterProvider } from '@dunari/core/sync/ledgerFilter';
 import { MonthPage } from './MonthPage';
 import { SyncNotice } from './SyncNotice';
 import { useLeaveGuard } from './useLeaveGuard';
 import { YearPage } from './YearPage';
 import './app.css';
+import './tools.css';
 
-const ICONS: Record<ScreenKey, Icon> = {
+const ICONS: Record<WebScreen, Icon> = {
   month: IconCalendarMonth,
   entries: IconList,
   year: IconChartBar,
+  goals: IconTarget,
 };
 const ICON_STROKE = 1.6;
 const MONTHS_IN_YEAR = 12;
@@ -42,6 +50,7 @@ export function AppShell({ path }: { path: string }) {
   const screen = screenAt(path);
   const [month, setMonth] = useState<YearMonth>(() => monthOf(new Date()));
   const year = yearOf(month);
+  const [importing, setImporting] = useState(false);
   useLeaveGuard(pending > 0);
 
   return (
@@ -52,12 +61,12 @@ export function AppShell({ path }: { path: string }) {
           aria-label={SCREEN_TEXTS.mainNav}
           style={
             {
-              '--nav-index': SCREENS.findIndex(({ key }) => key === screen),
-              '--nav-count': SCREENS.length,
+              '--nav-index': WEB_SCREENS.findIndex(({ key }) => key === screen),
+              '--nav-count': WEB_SCREENS.length,
             } as CSSProperties
           }
         >
-          {SCREENS.map(({ key, label }) => {
+          {WEB_SCREENS.map(({ key, label }) => {
             const ScreenIcon = ICONS[key];
             return (
               <a
@@ -82,7 +91,11 @@ export function AppShell({ path }: { path: string }) {
         </nav>
         <div className="dunari-sidebar-foot">
           <SyncNotice status={status} pending={pending} />
-          <AccountMenu spaceName={space.name} pending={pending} />
+          <AccountMenu
+            spaceName={space.name}
+            pending={pending}
+            onImport={() => setImporting(true)}
+          />
         </div>
       </aside>
       <main className="dunari-main">
@@ -103,8 +116,10 @@ export function AppShell({ path }: { path: string }) {
               }}
             />
           )}
+          {screen === 'goals' && <GoalsPage month={month} onMonth={setMonth} />}
         </LedgerFilterProvider>
       </main>
+      <ImportModal opened={importing} onClose={() => setImporting(false)} />
     </div>
   );
 }
