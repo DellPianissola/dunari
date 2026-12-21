@@ -9,10 +9,13 @@ import {
   type CategoryFields,
   type ChangeOperation,
   type ContributionFields,
+  type DepositFields,
   type ExpenseFields,
   type GoalFields,
   goalCoversMonth,
   type IncomeFields,
+  type ObjectiveFields,
+  type OpeningBalanceFields,
   parseOperation,
 } from './domain/operations';
 
@@ -46,6 +49,21 @@ export interface ContributionView extends ContributionFields {
   deleted: boolean;
 }
 
+export interface ObjectiveView extends ObjectiveFields {
+  id: string;
+  deleted: boolean;
+}
+
+export interface DepositView extends DepositFields {
+  id: string;
+  deleted: boolean;
+}
+
+export interface OpeningBalanceView extends OpeningBalanceFields {
+  id: string;
+  deleted: boolean;
+}
+
 export interface ChangeFeed {
   cursor: number;
   categories: CategoryView[];
@@ -53,6 +71,9 @@ export interface ChangeFeed {
   incomes: IncomeView[];
   goals: GoalView[];
   contributions: ContributionView[];
+  objectives: ObjectiveView[];
+  deposits: DepositView[];
+  openingBalances: OpeningBalanceView[];
 }
 
 export interface OperationResult {
@@ -75,6 +96,7 @@ export const CATEGORY_NAME_TAKEN = 'Já existe uma categoria com esse nome.';
 export const CATEGORY_LAST_ACTIVE =
   'O espaço precisa de ao menos uma categoria ativa.';
 export const CONTRIBUTION_OUTSIDE_GOAL = 'A meta não vale neste mês.';
+export const OBJECTIVE_NOT_FOUND = 'Objetivo não encontrado.';
 
 interface RowKey {
   id: string;
@@ -117,6 +139,10 @@ type GoalRow = Omit<GoalFields, 'startMonth' | 'endMonth'> & {
 
 type ContributionRow = Omit<ContributionFields, 'month'> & { month: Date };
 
+type DepositRow = Omit<DepositFields, 'month'> & { month: Date };
+
+type OpeningBalanceRow = Omit<OpeningBalanceFields, 'month'> & { month: Date };
+
 type CategoryRow = Omit<CategoryFields, 'archived'> & {
   archivedAt: Date | null;
 };
@@ -136,6 +162,32 @@ const contributions = (tx: Tx): SyncedTable<ContributionRow> => ({
     tx.goalContribution.updateMany({ where: live(key), data }),
   create: (row) =>
     tx.goalContribution.createMany({ data: [row], skipDuplicates: true }),
+});
+
+const objectives = (tx: Tx): SyncedTable<ObjectiveFields> => ({
+  find: (where) =>
+    tx.objective.findFirst({ where, select: { deletedAt: true } }),
+  update: (key, data) => tx.objective.updateMany({ where: live(key), data }),
+  create: (row) =>
+    tx.objective.createMany({ data: [row], skipDuplicates: true }),
+});
+
+const deposits = (tx: Tx): SyncedTable<DepositRow> => ({
+  find: (where) =>
+    tx.objectiveDeposit.findFirst({ where, select: { deletedAt: true } }),
+  update: (key, data) =>
+    tx.objectiveDeposit.updateMany({ where: live(key), data }),
+  create: (row) =>
+    tx.objectiveDeposit.createMany({ data: [row], skipDuplicates: true }),
+});
+
+const openingBalances = (tx: Tx): SyncedTable<OpeningBalanceRow> => ({
+  find: (where) =>
+    tx.openingBalance.findFirst({ where, select: { deletedAt: true } }),
+  update: (key, data) =>
+    tx.openingBalance.updateMany({ where: live(key), data }),
+  create: (row) =>
+    tx.openingBalance.createMany({ data: [row], skipDuplicates: true }),
 });
 
 const categories = (tx: Tx): SyncedTable<CategoryRow> => ({
@@ -198,6 +250,18 @@ export class ChangesService {
         where: changed,
         ...order,
       });
+      const objectives = await tx.objective.findMany({
+        where: changed,
+        ...order,
+      });
+      const deposits = await tx.objectiveDeposit.findMany({
+        where: changed,
+        ...order,
+      });
+      const openingBalances = await tx.openingBalance.findMany({
+        where: changed,
+        ...order,
+      });
       return {
         cursor: space.changeSeq,
         categories: categories.map((category) => ({
@@ -246,6 +310,26 @@ export class ChangesService {
           month: dateToMonth(contribution.month),
           amountCents: contribution.amountCents,
           deleted: contribution.deletedAt !== null,
+        })),
+        objectives: objectives.map((objective) => ({
+          id: objective.id,
+          name: objective.name,
+          targetCents: objective.targetCents,
+          featured: objective.featured,
+          deleted: objective.deletedAt !== null,
+        })),
+        deposits: deposits.map((deposit) => ({
+          id: deposit.id,
+          objectiveId: deposit.objectiveId,
+          month: dateToMonth(deposit.month),
+          amountCents: deposit.amountCents,
+          deleted: deposit.deletedAt !== null,
+        })),
+        openingBalances: openingBalances.map((opening) => ({
+          id: opening.id,
+          month: dateToMonth(opening.month),
+          amountCents: opening.amountCents,
+          deleted: opening.deletedAt !== null,
         })),
       };
     });
@@ -333,6 +417,18 @@ export class ChangesService {
         return this.putContribution(tx, key, operation.data);
       case 'contribution.delete':
         return this.remove(tx, contributions(tx), key);
+      case 'objective.put':
+        return this.putObjective(tx, key, operation.data);
+      case 'objective.delete':
+        return this.removeObjective(tx, key);
+      case 'deposit.put':
+        return this.putDeposit(tx, key, operation.data);
+      case 'deposit.delete':
+        return this.remove(tx, deposits(tx), key);
+      case 'opening.put':
+        return this.putOpeningBalance(tx, key, operation.data);
+      case 'opening.delete':
+        return this.remove(tx, openingBalances(tx), key);
     }
   }
 
@@ -418,6 +514,85 @@ export class ChangesService {
         where: { goalId: key.id, spaceId: key.spaceId, deletedAt: null },
         data: tombstone,
       }),
+    );
+  }
+
+  private putObjective(
+    tx: Tx,
+    key: RowKey,
+    fields: ObjectiveFields,
+  ): Promise<string | null> {
+    if (!fields.featured) return this.put(tx, objectives(tx), key, fields);
+    return this.put(tx, objectives(tx), key, fields, {
+      afterWrite: (changeSeq) =>
+        tx.objective.updateMany({
+          where: {
+            spaceId: key.spaceId,
+            id: { not: key.id },
+            featured: true,
+            deletedAt: null,
+          },
+          data: { featured: false, changeSeq },
+        }),
+    });
+  }
+
+  private removeObjective(tx: Tx, key: RowKey): Promise<null> {
+    return this.remove(tx, objectives(tx), key, (tombstone) =>
+      tx.objectiveDeposit.updateMany({
+        where: { objectiveId: key.id, spaceId: key.spaceId, deletedAt: null },
+        data: tombstone,
+      }),
+    );
+  }
+
+  private putDeposit(
+    tx: Tx,
+    key: RowKey,
+    fields: DepositFields,
+  ): Promise<string | null> {
+    return this.put(
+      tx,
+      deposits(tx),
+      key,
+      { ...fields, month: monthToDate(fields.month) },
+      {
+        refusal: async () => {
+          const objective = await tx.objective.findFirst({
+            where: {
+              id: fields.objectiveId,
+              spaceId: key.spaceId,
+              deletedAt: null,
+            },
+            select: { id: true },
+          });
+          return objective ? null : OBJECTIVE_NOT_FOUND;
+        },
+      },
+    );
+  }
+
+  private putOpeningBalance(
+    tx: Tx,
+    key: RowKey,
+    fields: OpeningBalanceFields,
+  ): Promise<string | null> {
+    return this.put(
+      tx,
+      openingBalances(tx),
+      key,
+      { ...fields, month: monthToDate(fields.month) },
+      {
+        afterWrite: (changeSeq) =>
+          tx.openingBalance.updateMany({
+            where: {
+              spaceId: key.spaceId,
+              id: { not: key.id },
+              deletedAt: null,
+            },
+            data: { deletedAt: new Date(), changeSeq },
+          }),
+      },
     );
   }
 

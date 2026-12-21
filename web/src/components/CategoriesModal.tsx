@@ -116,7 +116,7 @@ function CategoryList({
 
   return (
     <div className="dunari-form">
-      <ul className="dunari-category-rows" aria-label={CATEGORY_TEXTS.open}>
+      <ul className="dunari-plain-rows" aria-label={CATEGORY_TEXTS.open}>
         {activeCategories(categories).map((category) => (
           <li key={category.id}>
             <button type="button" onClick={() => onEdit(category)}>
@@ -133,7 +133,7 @@ function CategoryList({
       {archived.length > 0 && (
         <section aria-label={CATEGORY_TEXTS.archived}>
           <p className="dunari-eyebrow">{CATEGORY_TEXTS.archived}</p>
-          <ul className="dunari-category-rows">
+          <ul className="dunari-plain-rows">
             {archived.map((category) => {
               const refusal = restoreRefusal(categories, category);
               return (

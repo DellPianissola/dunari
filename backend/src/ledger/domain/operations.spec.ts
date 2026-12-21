@@ -4,20 +4,27 @@ import limits from '../../../../shared/ledger.json';
 import {
   categoryFields,
   contributionFields,
+  depositFields,
   expenseFields,
   goalFields,
   incomeFields,
+  objectiveFields,
+  openingFields,
   putCategory,
   putContribution,
+  putDeposit,
   putExpense,
   putGoal,
   putIncome,
+  putObjective,
+  putOpening,
   remove,
 } from '../../../test/ledger-fixtures';
 import { YEAR_RANGE } from '../../common/month';
 import {
   categoryViolation,
   contributionViolation,
+  depositViolation,
   type ExpenseFields,
   expenseViolation,
   GOAL_LIMITS,
@@ -26,6 +33,8 @@ import {
   incomeViolation,
   LEDGER_LIMITS,
   MAX_OPERATIONS,
+  objectiveViolation,
+  openingViolation,
   parseOperation,
 } from './operations';
 
@@ -217,6 +226,85 @@ describe('contributionViolation', () => {
   });
 });
 
+describe('objectiveViolation', () => {
+  it('accepts a name with a target, featured or not', () => {
+    expect(objectiveViolation({ ...objectiveFields() })).toBeNull();
+    expect(
+      objectiveViolation({ ...objectiveFields({ featured: true }) }),
+    ).toBeNull();
+    expect(
+      objectiveViolation({
+        ...objectiveFields({ targetCents: limits.maxCents }),
+      }),
+    ).toBeNull();
+    expect(objectiveViolation({ name: 'Viagem', targetCents: 1 })).toBeNull();
+  });
+
+  it.each([
+    { name: ' ' },
+    { name: 'x'.repeat(limits.nameMaxLength + 1) },
+    { name: 'Via\u0000gem' },
+    { targetCents: 0 },
+    { targetCents: -1 },
+    { targetCents: 10.5 },
+    { targetCents: limits.maxCents + 1 },
+    { targetCents: '100' },
+    { featured: 'true' },
+    { featured: 1 },
+    { featured: null },
+  ])('refuses %p', (over) => {
+    expect(
+      objectiveViolation({ ...objectiveFields(), ...over }),
+    ).not.toBeNull();
+  });
+});
+
+describe('depositViolation', () => {
+  it('accepts an amount in a month for an objective', () => {
+    expect(depositViolation({ ...depositFields() })).toBeNull();
+    expect(
+      depositViolation({ ...depositFields({ amountCents: limits.maxCents }) }),
+    ).toBeNull();
+  });
+
+  it.each([
+    { objectiveId: 'x' },
+    { objectiveId: undefined },
+    { objectiveId: null },
+    { month: '2026-00' },
+    { month: 'dezembro' },
+    { amountCents: 0 },
+    { amountCents: -1 },
+    { amountCents: limits.maxCents + 1 },
+    { amountCents: 10.5 },
+  ])('refuses %p', (over) => {
+    expect(depositViolation({ ...depositFields(), ...over })).not.toBeNull();
+  });
+});
+
+describe('openingViolation', () => {
+  it.each([0, 1, -1, limits.maxCents, -limits.maxCents])(
+    'accepts %p cents',
+    (amountCents) => {
+      expect(
+        openingViolation({ ...openingFields({ amountCents }) }),
+      ).toBeNull();
+    },
+  );
+
+  it.each([
+    { month: '2026-13' },
+    { month: undefined },
+    { amountCents: limits.maxCents + 1 },
+    { amountCents: -limits.maxCents - 1 },
+    { amountCents: 10.5 },
+    { amountCents: '100' },
+    { amountCents: undefined },
+  ])('refuses %p', (over) => {
+    expect(openingViolation({ ...openingFields(), ...over })).not.toBeNull();
+  });
+});
+
 describe('categoryViolation', () => {
   it('accepts a name with a color and an icon of the brand', () => {
     expect(categoryViolation({ ...categoryFields() })).toBeNull();
@@ -296,6 +384,86 @@ describe('parseOperation beyond expenses and incomes', () => {
     });
     expect(parseOperation({ ...putGoal(ID), data: null })).toMatchObject({
       ok: false,
+    });
+  });
+});
+
+describe('parseOperation for objectives, deposits and the opening balance', () => {
+  it('accepts the three puts and their deletes', () => {
+    for (const operation of [
+      putObjective(ID),
+      putDeposit(ID),
+      putOpening(ID),
+      putOpening(ID, { amountCents: -5000 }),
+      remove('objective.delete', ID),
+      remove('deposit.delete', ID),
+      remove('opening.delete', ID),
+    ]) {
+      expect(parseOperation(operation)).toEqual({ ok: true, operation });
+    }
+  });
+
+  it('trims the name of an objective and drops what else the put carries', () => {
+    const operation = putObjective(ID, { featured: true });
+    const parsed = parseOperation({
+      ...operation,
+      data: {
+        ...objectiveFields({ featured: true }),
+        name: ' Viagem ',
+        spaceId: ID,
+      },
+    });
+    expect(parsed).toEqual({ ok: true, operation });
+  });
+
+  it('takes an objective put without featured as not featured', () => {
+    const operation = putObjective(ID);
+    const parsed = parseOperation({
+      ...operation,
+      data: { name: 'Viagem', targetCents: 800000 },
+    });
+    expect(parsed).toEqual({ ok: true, operation });
+  });
+
+  it('drops what else a deposit and an opening balance carry', () => {
+    const deposit = putDeposit(ID);
+    const opening = putOpening(ID);
+    for (const operation of [deposit, opening]) {
+      const parsed = parseOperation({
+        ...operation,
+        data: {
+          ...(operation as { data: object }).data,
+          spaceId: ID,
+          name: 'x',
+        },
+      });
+      expect(parsed).toEqual({ ok: true, operation });
+    }
+  });
+
+  it('refuses them with the reason', () => {
+    expect(
+      parseOperation({
+        ...putObjective(ID),
+        data: { ...objectiveFields(), featured: 'sim' },
+      }),
+    ).toMatchObject({ ok: false, reason: 'Destaque inválido.' });
+    expect(parseOperation(putObjective(ID, { targetCents: 0 }))).toMatchObject({
+      ok: false,
+      reason: 'Informe um valor maior que zero.',
+    });
+    expect(
+      parseOperation({
+        ...putDeposit(ID),
+        data: { month: '2026-12', amountCents: 1 },
+      }),
+    ).toMatchObject({ ok: false, reason: 'Escolha um objetivo.' });
+    expect(
+      parseOperation(putOpening(ID, { amountCents: limits.maxCents + 1 })),
+    ).toMatchObject({ ok: false, reason: 'Valor inválido.' });
+    expect(parseOperation(putOpening(ID, { month: '2026-13' }))).toMatchObject({
+      ok: false,
+      reason: 'Mês inválido.',
     });
   });
 });

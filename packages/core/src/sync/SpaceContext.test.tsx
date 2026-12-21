@@ -82,6 +82,9 @@ const feed = (over: Partial<ChangeFeed> = {}): ChangeFeed => ({
   incomes: [],
   goals: [],
   contributions: [],
+  objectives: [],
+  deposits: [],
+  openingBalances: [],
   ...over,
 });
 
@@ -437,6 +440,34 @@ describe('SpaceProvider', () => {
       id: 'pet',
       data: { archived: true },
     });
+  });
+
+  it('writes objectives, deposits and the opening balance through the queue', async () => {
+    await ready();
+    const trip = { name: 'Viagem', targetCents: 1000000, featured: true };
+
+    act(() => {
+      seen.saveObjective(null, trip);
+      seen.saveObjective('trip', trip);
+      seen.addDeposit({
+        objectiveId: 'trip',
+        month: '2026-12',
+        amountCents: 5000,
+      });
+      seen.removeDeposit('d1');
+      seen.removeObjective('trip');
+      seen.saveOpening({ month: '2026-01', amountCents: -100 });
+    });
+    await waitFor(() => expect(seen.pending).toBe(0));
+
+    expect(pushed().map(({ type, id }) => [type, id])).toEqual([
+      ['objective.put', expect.not.stringMatching(/^trip$/)],
+      ['objective.put', 'trip'],
+      ['deposit.put', expect.any(String)],
+      ['deposit.delete', 'd1'],
+      ['objective.delete', 'trip'],
+      ['opening.put', expect.any(String)],
+    ]);
   });
 
   it('writes incomes and removals through the queue', async () => {

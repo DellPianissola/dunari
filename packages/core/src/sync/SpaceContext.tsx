@@ -11,12 +11,15 @@ import {
 import type {
   CategoryFields,
   CategoryView,
+  DepositFields,
   Draft,
   ExpenseFields,
   ExpenseView,
   GoalFields,
   GoalView,
   IncomeFields,
+  ObjectiveFields,
+  OpeningBalanceFields,
 } from '@dunari/contracts/ledger';
 import type { SpaceView } from '@dunari/contracts/spaces';
 import { isOffline } from '../api/client';
@@ -24,6 +27,7 @@ import { listSpaces, pullChanges, pushChanges } from '../api/spaces';
 import { expenseWrites } from '../lib/entryForms';
 import { goalDoneDrafts, goalEndDrafts, goalSaveDrafts } from '../lib/goals';
 import type { YearMonth } from '../lib/month';
+import { openingOf } from '../lib/objectives';
 import { accountStore } from '../auth/localAccount';
 import { discardedNotice, SYNC_NOTICES } from '../lib/syncNotices';
 import { coreConfig, type LocalStore } from '../runtime';
@@ -48,6 +52,12 @@ export interface SpaceActions {
   endGoal(goal: GoalView, month: YearMonth): void;
   setGoalDone(goalId: string, month: YearMonth, amountCents: number): void;
   saveCategory(original: CategoryView | null, fields: CategoryFields): void;
+  saveObjective(id: string | null, fields: ObjectiveFields): void;
+  removeObjective(id: string): void;
+  addDeposit(fields: DepositFields): void;
+  removeDeposit(id: string): void;
+  saveOpening(fields: OpeningBalanceFields): void;
+  removeOpening(): void;
   applyChanges(drafts: Draft[]): void;
   sync(): void;
 }
@@ -117,6 +127,27 @@ function actionsOf(store: SpaceStore): SpaceActions {
       void store.apply([
         { type: 'category.put', id: original?.id ?? newId(), data },
       ]),
+    saveObjective: (id, data) =>
+      void store.apply([{ type: 'objective.put', id: id ?? newId(), data }]),
+    removeObjective: (id) =>
+      void store.apply([{ type: 'objective.delete', id }]),
+    addDeposit: (data) =>
+      void store.apply([{ type: 'deposit.put', id: newId(), data }]),
+    removeDeposit: (id) => void store.apply([{ type: 'deposit.delete', id }]),
+    saveOpening: (data) =>
+      void store.apply([
+        {
+          type: 'opening.put',
+          id: openingOf(store.getSnapshot().openingBalances)?.id ?? newId(),
+          data,
+        },
+      ]),
+    removeOpening: () =>
+      void store.apply(
+        store
+          .getSnapshot()
+          .openingBalances.map(({ id }) => ({ type: 'opening.delete', id })),
+      ),
     applyChanges: (drafts) => void store.apply(drafts),
     sync: () => void store.sync(),
   };

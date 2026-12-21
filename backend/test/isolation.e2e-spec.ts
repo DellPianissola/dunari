@@ -13,6 +13,7 @@ import {
   GOAL_NOT_FOUND,
   ID_TAKEN,
   NOT_A_MEMBER,
+  OBJECTIVE_NOT_FOUND,
 } from '../src/ledger/changes.service';
 import { Db } from '../src/prisma/db';
 import { SpaceMemberGuard } from '../src/spaces/space-member.guard';
@@ -22,9 +23,12 @@ import {
   incomeFields,
   putCategory,
   putContribution,
+  putDeposit,
   putExpense,
   putGoal,
   putIncome,
+  putObjective,
+  putOpening,
   remove,
 } from './ledger-fixtures';
 import { firstCategoryId, pullChanges, pushChanges } from './ledger-helper';
@@ -50,6 +54,9 @@ const SPACE_TABLES = [
   'incomes',
   'goals',
   'goal_contributions',
+  'objectives',
+  'objective_deposits',
+  'opening_balances',
   'applied_operations',
 ];
 
@@ -165,19 +172,26 @@ describe('isolation between spaces', () => {
     let ownerIncome: string;
     let ownerGoal: string;
     let ownerContribution: string;
+    let ownerObjective: string;
+    let ownerDeposit: string;
+    let ownerOpening: string;
 
     const pushAsStranger = (operations: unknown[]) =>
       pushChanges(context.app, stranger, operations);
     const ownerRows = async () => {
       const feed = await pullChanges(context.app, owner);
-      return [...feed.expenses, ...feed.incomes, ...feed.goals].map(
-        ({ id, name, deleted }) => ({ id, name, deleted }),
-      );
+      return [
+        ...feed.expenses,
+        ...feed.incomes,
+        ...feed.goals,
+        ...feed.objectives,
+      ].map(({ id, name, deleted }) => ({ id, name, deleted }));
     };
     const intact = [
       { id: expect.any(String) as string, name: 'Aluguel', deleted: false },
       { id: expect.any(String) as string, name: 'Salário', deleted: false },
       { id: expect.any(String) as string, name: 'Reserva', deleted: false },
+      { id: expect.any(String) as string, name: 'Viagem', deleted: false },
     ];
 
     beforeAll(async () => {
@@ -187,11 +201,17 @@ describe('isolation between spaces', () => {
       ownerIncome = randomUUID();
       ownerGoal = randomUUID();
       ownerContribution = randomUUID();
+      ownerObjective = randomUUID();
+      ownerDeposit = randomUUID();
+      ownerOpening = randomUUID();
       await pushChanges(context.app, owner, [
         putExpense(ownerExpense, { categoryId: ownerCategory }),
         putIncome(ownerIncome),
         putGoal(ownerGoal),
         putContribution(ownerContribution, { goalId: ownerGoal }),
+        putObjective(ownerObjective, { featured: true }),
+        putDeposit(ownerDeposit, { objectiveId: ownerObjective }),
+        putOpening(ownerOpening),
       ]);
     });
     afterEach(async () => {
@@ -241,6 +261,54 @@ describe('isolation between spaces', () => {
       expect(
         feed.categories.find((category) => category.id === ownerCategory)?.name,
       ).not.toBe('Minha');
+    });
+
+    it('refuses a deposit for an objective of another space', async () => {
+      const results = await pushAsStranger([
+        putDeposit(randomUUID(), { objectiveId: ownerObjective }),
+      ]);
+      expect(results).toMatchObject([
+        { status: 'rejected', reason: OBJECTIVE_NOT_FOUND },
+      ]);
+    });
+
+    it('refuses to overwrite an objective, a deposit or an opening balance of another space', async () => {
+      const mine = randomUUID();
+      const results = await pushAsStranger([
+        putObjective(mine, { featured: true }),
+        putObjective(ownerObjective, { name: 'Minha' }),
+        putDeposit(ownerDeposit, { objectiveId: mine }),
+        putOpening(randomUUID()),
+        putOpening(ownerOpening, { amountCents: 1 }),
+        remove('objective.delete', ownerObjective),
+        remove('deposit.delete', ownerDeposit),
+        remove('opening.delete', ownerOpening),
+      ]);
+      expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+        'applied',
+        ID_TAKEN,
+        ID_TAKEN,
+        'applied',
+        ID_TAKEN,
+        'applied',
+        'applied',
+        'applied',
+      ]);
+      const feed = await pullChanges(context.app, owner);
+      expect(feed.objectives).toMatchObject([
+        { id: ownerObjective, name: 'Viagem', featured: true, deleted: false },
+      ]);
+      expect(feed.deposits).toMatchObject([
+        { id: ownerDeposit, objectiveId: ownerObjective, deleted: false },
+      ]);
+      expect(feed.openingBalances).toEqual([
+        {
+          id: ownerOpening,
+          month: '2026-12',
+          amountCents: 150000,
+          deleted: false,
+        },
+      ]);
     });
 
     it('refuses a spender and an income owner of another space', async () => {
@@ -309,6 +377,15 @@ describe('isolation between spaces', () => {
         contributions: await tx.goalContribution.count({
           where: { id: ownerContribution },
         }),
+        objectives: await tx.objective.count({
+          where: { id: ownerObjective },
+        }),
+        deposits: await tx.objectiveDeposit.count({
+          where: { id: ownerDeposit },
+        }),
+        openings: await tx.openingBalance.count({
+          where: { id: ownerOpening },
+        }),
         operations: await tx.appliedOperation.count({
           where: { spaceId: owner.spaceId },
         }),
@@ -329,6 +406,9 @@ describe('isolation between spaces', () => {
         incomes: 0,
         goals: 0,
         contributions: 0,
+        objectives: 0,
+        deposits: 0,
+        openings: 0,
         operations: 0,
         deleted: 0,
         renamed: 0,

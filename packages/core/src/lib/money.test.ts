@@ -1,4 +1,10 @@
-import { formatAmount, formatCents, parseCents, percents } from './money';
+import {
+  formatAmount,
+  formatCents,
+  parseCents,
+  parseSignedCents,
+  percents,
+} from './money';
 
 describe('parseCents', () => {
   it.each([
@@ -34,6 +40,26 @@ describe('parseCents', () => {
     expect(parseCents('1,15')).toBe(115);
     expect(parseCents('8,70')).toBe(870);
   });
+});
+
+describe('parseSignedCents', () => {
+  it.each([
+    ['12,50', 1250],
+    ['-12,50', -1250],
+    ['−1.000', -100000],
+    [' - R$ 3,00', -300],
+    ['0', 0],
+    ['-0,00', 0],
+  ])('reads %s', (text, cents) => {
+    expect(parseSignedCents(text)).toBe(cents);
+  });
+
+  it.each(['', '-', '--5', '5-', 'abc', '-99999999,99'])(
+    'refuses %p',
+    (text) => {
+      expect(parseSignedCents(text)).toBeNull();
+    },
+  );
 });
 
 describe('formatCents', () => {

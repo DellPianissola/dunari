@@ -4,9 +4,12 @@ import shared from '../../../shared/categories.json';
 import {
   putCategory,
   putContribution,
+  putDeposit,
   putExpense,
   putGoal,
   putIncome,
+  putObjective,
+  putOpening,
   remove,
 } from '../../test/ledger-fixtures';
 import type { Db, Tx } from '../prisma/db';
@@ -20,6 +23,7 @@ import {
   ID_TAKEN,
   NOT_A_MEMBER,
   NOT_APPLIED,
+  OBJECTIVE_NOT_FOUND,
 } from './changes.service';
 
 const USER = randomUUID();
@@ -53,6 +57,9 @@ function fakeTx() {
     },
     goal: syncedTable(),
     goalContribution: syncedTable(),
+    objective: syncedTable(),
+    objectiveDeposit: syncedTable(),
+    openingBalance: syncedTable(),
     spaceMember: { findFirst: jest.fn().mockResolvedValue(null) },
     expense: syncedTable(),
     income: syncedTable(),
@@ -355,6 +362,190 @@ describe('ChangesService', () => {
     expect(tx.$queryRaw).not.toHaveBeenCalled();
   });
 
+  it('creates an objective and leaves the others alone when it is not featured', async () => {
+    const operation = putObjective(randomUUID());
+    const [result] = await push([operation]);
+    expect(result.status).toBe('applied');
+    expect(tx.objective.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          id: operation.id,
+          spaceId: SPACE,
+          name: 'Viagem',
+          targetCents: 800000,
+          featured: false,
+          changeSeq: 7,
+        },
+      ],
+      skipDuplicates: true,
+    });
+    expect(tx.objective.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('unfeatures the other objectives with the sequence of the featured put', async () => {
+    const operation = putObjective(randomUUID(), { featured: true });
+    await push([operation]);
+    expect(tx.objective.updateMany.mock.calls).toEqual([
+      [
+        {
+          where: {
+            spaceId: SPACE,
+            id: { not: operation.id },
+            featured: true,
+            deletedAt: null,
+          },
+          data: { featured: false, changeSeq: 7 },
+        },
+      ],
+    ]);
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the featured objective alone when the put is refused', async () => {
+    tx.objective.createMany.mockResolvedValue(untouched);
+    const operation = putObjective(randomUUID(), { featured: true });
+    const [result] = await push([operation]);
+    expect(result.reason).toBe(ID_TAKEN);
+    expect(
+      tx.objective.updateMany.mock.calls.map(
+        ([{ where }]: [{ where: object }]) => where,
+      ),
+    ).toEqual([{ id: operation.id, spaceId: SPACE, deletedAt: null }]);
+  });
+
+  it('buries the deposits of an objective together with it', async () => {
+    const id = randomUUID();
+    tx.objective.findFirst.mockResolvedValue(LIVE);
+    tx.objective.updateMany.mockResolvedValue(written);
+
+    await push([remove('objective.delete', id)]);
+
+    const tombstone = { deletedAt: expect.any(Date) as Date, changeSeq: 7 };
+    expect(tx.objectiveDeposit.updateMany.mock.calls).toEqual([
+      [
+        {
+          where: { objectiveId: id, spaceId: SPACE, deletedAt: null },
+          data: tombstone,
+        },
+      ],
+    ]);
+    expect(tx.objective.updateMany).toHaveBeenCalledWith({
+      where: { id, spaceId: SPACE, deletedAt: null },
+      data: tombstone,
+    });
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the deposits alone when the objective is not live', async () => {
+    await push([remove('objective.delete', randomUUID())]);
+    tx.objective.findFirst.mockResolvedValue(TOMBSTONE);
+    await push([remove('objective.delete', randomUUID())]);
+    expect(tx.objectiveDeposit.updateMany).not.toHaveBeenCalled();
+    expect(tx.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('refuses a deposit for an objective it cannot see', async () => {
+    const objectiveId = randomUUID();
+    const [result] = await push([putDeposit(randomUUID(), { objectiveId })]);
+    expect(result).toMatchObject({
+      status: 'rejected',
+      reason: OBJECTIVE_NOT_FOUND,
+    });
+    expect(tx.objective.findFirst).toHaveBeenCalledWith({
+      where: { id: objectiveId, spaceId: SPACE, deletedAt: null },
+      select: { id: true },
+    });
+    expect(tx.objectiveDeposit.createMany).not.toHaveBeenCalled();
+    expect(tx.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+      tx.objective.findFirst.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('keeps every deposit of a live objective of the space', async () => {
+    const objectiveId = randomUUID();
+    tx.objective.findFirst.mockResolvedValue({ id: objectiveId });
+    const operations = [
+      putDeposit(randomUUID(), { objectiveId }),
+      putDeposit(randomUUID(), { objectiveId }),
+    ];
+    const results = await push(operations);
+    expect(results.map((result) => result.status)).toEqual([
+      'applied',
+      'applied',
+    ]);
+    expect(tx.objectiveDeposit.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          id: operations[0].id,
+          spaceId: SPACE,
+          objectiveId,
+          month: DECEMBER,
+          amountCents: 30000,
+          changeSeq: 7,
+        },
+      ],
+      skipDuplicates: true,
+    });
+    expect(tx.objectiveDeposit.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('buries the previous opening balance with the sequence of the new one', async () => {
+    const operation = putOpening(randomUUID(), { amountCents: -5000 });
+    const [result] = await push([operation]);
+    expect(result.status).toBe('applied');
+    expect(tx.openingBalance.createMany).toHaveBeenCalledWith({
+      data: [
+        {
+          id: operation.id,
+          spaceId: SPACE,
+          month: DECEMBER,
+          amountCents: -5000,
+          changeSeq: 7,
+        },
+      ],
+      skipDuplicates: true,
+    });
+    expect(tx.openingBalance.updateMany.mock.calls).toEqual([
+      [
+        {
+          where: { spaceId: SPACE, id: { not: operation.id }, deletedAt: null },
+          data: { deletedAt: expect.any(Date) as Date, changeSeq: 7 },
+        },
+      ],
+    ]);
+    expect(tx.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('leaves the opening balance alone when the put is refused', async () => {
+    tx.openingBalance.createMany.mockResolvedValue(untouched);
+    const operation = putOpening(randomUUID());
+    const [result] = await push([operation]);
+    expect(result.reason).toBe(ID_TAKEN);
+    expect(
+      tx.openingBalance.updateMany.mock.calls.map(
+        ([{ where }]: [{ where: object }]) => where,
+      ),
+    ).toEqual([{ id: operation.id, spaceId: SPACE, deletedAt: null }]);
+  });
+
+  it.each([
+    ['deposit.delete', 'objectiveDeposit'],
+    ['opening.delete', 'openingBalance'],
+  ] as const)('%s leaves a tombstone on a live row', async (type, table) => {
+    const id = randomUUID();
+    tx[table].findFirst.mockResolvedValue(LIVE);
+    tx[table].updateMany.mockResolvedValue(written);
+    await push([remove(type, id)]);
+    expect(tx[table].updateMany.mock.calls).toEqual([
+      [
+        {
+          where: { id, spaceId: SPACE, deletedAt: null },
+          data: { deletedAt: expect.any(Date) as Date, changeSeq: 7 },
+        },
+      ],
+    ]);
+  });
+
   it('puts a new category after the last one', async () => {
     tx.category.findFirst.mockResolvedValue(null);
     const operation = putCategory(randomUUID());
@@ -562,6 +753,41 @@ describe('ChangesService', () => {
         changeSeq: 6,
       },
     ]);
+    const objectiveId = randomUUID();
+    const depositId = randomUUID();
+    const openingId = randomUUID();
+    tx.objective.findMany.mockResolvedValue([
+      {
+        id: objectiveId,
+        spaceId: SPACE,
+        name: 'Viagem',
+        targetCents: 800000,
+        featured: true,
+        deletedAt: null,
+        changeSeq: 5,
+      },
+    ]);
+    tx.objectiveDeposit.findMany.mockResolvedValue([
+      {
+        id: depositId,
+        spaceId: SPACE,
+        objectiveId,
+        month: DECEMBER,
+        amountCents: 30000,
+        deletedAt: TOMBSTONE.deletedAt,
+        changeSeq: 6,
+      },
+    ]);
+    tx.openingBalance.findMany.mockResolvedValue([
+      {
+        id: openingId,
+        spaceId: SPACE,
+        month: DECEMBER,
+        amountCents: -5000,
+        deletedAt: null,
+        changeSeq: 7,
+      },
+    ]);
     const feed = await service.pull(USER, SPACE, 3);
     expect(feed.cursor).toBe(7);
     expect(feed.categories).toMatchObject([{ archived: false, deleted: true }]);
@@ -586,9 +812,37 @@ describe('ChangesService', () => {
         deleted: true,
       },
     ]);
-    expect(tx.expense.findMany).toHaveBeenCalledWith({
-      where: { spaceId: SPACE, changeSeq: { gt: 3 } },
-      orderBy: { changeSeq: 'asc' },
-    });
+    expect(feed.objectives).toEqual([
+      {
+        id: objectiveId,
+        name: 'Viagem',
+        targetCents: 800000,
+        featured: true,
+        deleted: false,
+      },
+    ]);
+    expect(feed.deposits).toEqual([
+      {
+        id: depositId,
+        objectiveId,
+        month: '2026-12',
+        amountCents: 30000,
+        deleted: true,
+      },
+    ]);
+    expect(feed.openingBalances).toEqual([
+      { id: openingId, month: '2026-12', amountCents: -5000, deleted: false },
+    ]);
+    for (const table of [
+      tx.expense,
+      tx.objective,
+      tx.objectiveDeposit,
+      tx.openingBalance,
+    ]) {
+      expect(table.findMany).toHaveBeenCalledWith({
+        where: { spaceId: SPACE, changeSeq: { gt: 3 } },
+        orderBy: { changeSeq: 'asc' },
+      });
+    }
   });
 });

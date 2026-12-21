@@ -386,6 +386,42 @@ describe('year', () => {
   });
 });
 
+describe('opening balance', () => {
+  const expenses = [
+    expense({ kind: 'RECURRING', startMonth: '2025-11', totalCents: 100000 }),
+  ];
+  const incomes = [income({ id: 'a', month: '2025-11', amountCents: 300000 })];
+  const opening = { month: '2026-03', amountCents: 500000 };
+
+  it('restarts the accumulated balance in its month', () => {
+    const rows = yearRows(expenses, incomes, 2026, opening);
+    expect(rows.map((row) => row.accumulatedCents).slice(0, 4)).toEqual([
+      0, -100000, 400000, 300000,
+    ]);
+    expect(accumulatedUntil(expenses, incomes, '2026-02', opening)).toBe(
+      -100000,
+    );
+    expect(accumulatedUntil(expenses, incomes, '2026-03', opening)).toBe(
+      400000,
+    );
+  });
+
+  it('carries into the years after and can be a debt', () => {
+    const debt = { month: '2025-12', amountCents: -50000 };
+    expect(yearRows(expenses, incomes, 2026, debt)[0].accumulatedCents).toBe(
+      -250000,
+    );
+    expect(yearRows(expenses, incomes, 2027, opening)[0].accumulatedCents).toBe(
+      -600000,
+    );
+  });
+
+  it('counts with no entry at all', () => {
+    expect(accumulatedUntil([], [], '2026-05', opening)).toBe(500000);
+    expect(yearRows([], [], 2026, opening)[1].accumulatedCents).toBe(0);
+  });
+});
+
 describe('nextDue', () => {
   const rent = expense({
     name: 'Aluguel',

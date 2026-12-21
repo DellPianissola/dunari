@@ -3,14 +3,18 @@ import type {
   ChangeFeed,
   ChangeOperation,
   ContributionView,
+  DepositView,
   ExpenseFields,
   ExpenseView,
   GoalFields,
   GoalView,
   IncomeFields,
   IncomeView,
+  ObjectiveView,
+  OpeningBalanceView,
   OperationResult,
 } from '@dunari/contracts/ledger';
+import shared from '../../../../shared/objectives.json';
 import { ApiError } from '../api/client';
 import { LEDGER_LIMITS, OFFLINE_LIMITS } from '../lib/limits';
 import {
@@ -19,6 +23,7 @@ import {
   type SpacePersistence,
   SpaceStore,
   type SpaceTransport,
+  withPending,
 } from './spaceStore';
 
 const fields = (over: Partial<ExpenseFields> = {}): ExpenseFields => ({
@@ -62,6 +67,9 @@ class FakeServer implements SpaceTransport {
   categories = new Map<string, Sequenced<CategoryView>>();
   goals = new Map<string, Sequenced<GoalView>>();
   contributions = new Map<string, Sequenced<ContributionView>>();
+  objectives = new Map<string, Sequenced<ObjectiveView>>();
+  deposits = new Map<string, Sequenced<DepositView>>();
+  openings = new Map<string, Sequenced<OpeningBalanceView>>();
   applied = new Set<string>();
   seq = 0;
   down = false;
@@ -89,6 +97,9 @@ class FakeServer implements SpaceTransport {
       incomes: after(this.incomes),
       goals: after(this.goals),
       contributions: after(this.contributions),
+      objectives: after(this.objectives),
+      deposits: after(this.deposits),
+      openingBalances: after(this.openings),
     };
   }
 
@@ -146,6 +157,33 @@ class FakeServer implements SpaceTransport {
         break;
       case 'contribution.delete':
         this.bury(this.contributions, id);
+        break;
+      case 'objective.put':
+        if (operation.data.featured) {
+          this.objectives.forEach((row, key) =>
+            this.objectives.set(key, { ...row, featured: false, seq }),
+          );
+        }
+        this.objectives.set(id, { ...operation.data, id, deleted: false, seq });
+        break;
+      case 'objective.delete':
+        this.bury(this.objectives, id);
+        this.deposits.forEach((row, key) => {
+          if (row.objectiveId === id) this.bury(this.deposits, key);
+        });
+        break;
+      case 'deposit.put':
+        this.deposits.set(id, { ...operation.data, id, deleted: false, seq });
+        break;
+      case 'deposit.delete':
+        this.bury(this.deposits, id);
+        break;
+      case 'opening.put':
+        this.openings.forEach((_row, key) => this.bury(this.openings, key));
+        this.openings.set(id, { ...operation.data, id, deleted: false, seq });
+        break;
+      case 'opening.delete':
+        this.bury(this.openings, id);
         break;
     }
     return { opId, id, status: 'applied' };
@@ -474,6 +512,73 @@ describe('SpaceStore beyond expenses and incomes', () => {
     expect(store.getSnapshot()).toMatchObject({ goals: [], contributions: [] });
   });
 
+  const trip = { name: 'Viagem', targetCents: 1000000, featured: true };
+
+  it('keeps one objective featured, before and after the server answers', async () => {
+    server.down = true;
+    await store.apply([
+      { type: 'objective.put', id: 'trip', data: trip },
+      { type: 'objective.put', id: 'car', data: { ...trip, name: 'Carro' } },
+    ]);
+    const featured = () =>
+      store
+        .getSnapshot()
+        .objectives.filter((item) => item.featured)
+        .map((item) => item.id);
+    expect(featured()).toEqual(['car']);
+
+    server.down = false;
+    await store.sync();
+    expect(store.getSnapshot().objectives).toHaveLength(2);
+    expect(featured()).toEqual(['car']);
+  });
+
+  it('takes a deleted objective and its deposits out of the view', async () => {
+    const deposit = {
+      objectiveId: 'trip',
+      month: '2026-12',
+      amountCents: 5000,
+    };
+    server.down = true;
+    await store.apply([
+      { type: 'objective.put', id: 'trip', data: trip },
+      { type: 'deposit.put', id: 'd1', data: deposit },
+      { type: 'deposit.put', id: 'd2', data: deposit },
+      { type: 'deposit.delete', id: 'd2' },
+    ]);
+    expect(store.getSnapshot().deposits.map((item) => item.id)).toEqual(['d1']);
+
+    await store.apply([{ type: 'objective.delete', id: 'trip' }]);
+    expect(store.getSnapshot()).toMatchObject({ objectives: [], deposits: [] });
+
+    server.down = false;
+    await store.sync();
+    expect(store.getSnapshot()).toMatchObject({ objectives: [], deposits: [] });
+  });
+
+  it('has one opening balance: the last one written', async () => {
+    await store.apply([
+      {
+        type: 'opening.put',
+        id: 'o1',
+        data: { month: '2026-01', amountCents: 100 },
+      },
+    ]);
+    await store.apply([
+      {
+        type: 'opening.put',
+        id: 'o2',
+        data: { month: '2026-03', amountCents: -500 },
+      },
+    ]);
+    expect(store.getSnapshot().openingBalances).toEqual([
+      { id: 'o2', month: '2026-03', amountCents: -500, deleted: false },
+    ]);
+
+    await store.apply([{ type: 'opening.delete', id: 'o2' }]);
+    expect(store.getSnapshot().openingBalances).toEqual([]);
+  });
+
   it('puts a new category after the ones it has, keeping an edited one in place', async () => {
     server.setCategory(category());
     await store.sync();
@@ -596,6 +701,24 @@ describe('SpaceStore on a device', () => {
     expect(server.incomes.has('s')).toBe(true);
   });
 
+  it('reads a base saved before objectives existed', async () => {
+    const first = open();
+    await first.putExpense('a', fields());
+    const { objectives, deposits, openingBalances, ...old } = disk.base!.data;
+    disk.base = { ...disk.base!, data: old as SavedBase['data'] };
+
+    const second = open();
+    await second.restore();
+    await second.sync();
+    expect(second.getSnapshot()).toMatchObject({
+      status: 'idle',
+      expenses: [{ id: 'a' }],
+      objectives: [],
+      deposits: [],
+      openingBalances: [],
+    });
+  });
+
   it('asks the server only for what changed since the saved cursor', async () => {
     const first = open();
     await first.putExpense('a', fields());
@@ -699,5 +822,49 @@ describe('SpaceStore on a device', () => {
     disk.broken = true;
     await store.putExpense('d', fields());
     expect(saveFailures).toBe(2);
+  });
+});
+
+describe('one featured objective and one opening balance (shared/objectives.json)', () => {
+  const empty = withPending(
+    {
+      categories: [],
+      expenses: [],
+      incomes: [],
+      goals: [],
+      contributions: [],
+      objectives: [],
+      deposits: [],
+      openingBalances: [],
+    },
+    [],
+  );
+
+  it.each(shared.single.featured)('$puts leaves $featured', (item) => {
+    const view = withPending(
+      empty,
+      item.puts.map(({ key, featured }, index) => ({
+        opId: String(index),
+        type: 'objective.put',
+        id: key,
+        data: { name: key, targetCents: 100, featured },
+      })),
+    );
+    expect(
+      view.objectives.filter((row) => row.featured).map((row) => row.id),
+    ).toEqual(item.featured);
+  });
+
+  it.each(shared.single.opening)('$puts leaves $live', (item) => {
+    const view = withPending(
+      empty,
+      item.puts.map((id, index) => ({
+        opId: String(index),
+        type: 'opening.put',
+        id,
+        data: { month: '2026-12', amountCents: index },
+      })),
+    );
+    expect(view.openingBalances.map((row) => row.id)).toEqual(item.live);
   });
 });

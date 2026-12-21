@@ -64,6 +64,23 @@ export interface ContributionFields {
   amountCents: number;
 }
 
+export interface ObjectiveFields {
+  name: string;
+  targetCents: number;
+  featured: boolean;
+}
+
+export interface DepositFields {
+  objectiveId: string;
+  month: string;
+  amountCents: number;
+}
+
+export interface OpeningBalanceFields {
+  month: string;
+  amountCents: number;
+}
+
 export type ChangeOperation = { opId: string } & (
   | { type: 'expense.put'; id: string; data: ExpenseFields }
   | { type: 'expense.delete'; id: string }
@@ -74,6 +91,12 @@ export type ChangeOperation = { opId: string } & (
   | { type: 'goal.delete'; id: string }
   | { type: 'contribution.put'; id: string; data: ContributionFields }
   | { type: 'contribution.delete'; id: string }
+  | { type: 'objective.put'; id: string; data: ObjectiveFields }
+  | { type: 'objective.delete'; id: string }
+  | { type: 'deposit.put'; id: string; data: DepositFields }
+  | { type: 'deposit.delete'; id: string }
+  | { type: 'opening.put'; id: string; data: OpeningBalanceFields }
+  | { type: 'opening.delete'; id: string }
 );
 
 export type ParsedOperation =
@@ -219,6 +242,34 @@ export function contributionViolation(data: Raw): string | null {
   );
 }
 
+export function objectiveViolation(data: Raw): string | null {
+  return (
+    nameViolation(data.name) ??
+    centsViolation(data.targetCents) ??
+    (data.featured === undefined || typeof data.featured === 'boolean'
+      ? null
+      : 'Destaque inválido.')
+  );
+}
+
+export function depositViolation(data: Raw): string | null {
+  return (
+    (isUuid(data.objectiveId) ? null : 'Escolha um objetivo.') ??
+    (isYearMonth(data.month) ? null : 'Mês inválido.') ??
+    centsViolation(data.amountCents)
+  );
+}
+
+export function openingViolation(data: Raw): string | null {
+  const { maxCents } = LEDGER_LIMITS;
+  return (
+    (isYearMonth(data.month) ? null : 'Mês inválido.') ??
+    (intBetween(data.amountCents, -maxCents, maxCents)
+      ? null
+      : 'Valor inválido.')
+  );
+}
+
 function expenseFields(data: Raw): ExpenseFields {
   return {
     name: (data.name as string).trim(),
@@ -270,6 +321,29 @@ function contributionFields(data: Raw): ContributionFields {
   };
 }
 
+function objectiveFields(data: Raw): ObjectiveFields {
+  return {
+    name: (data.name as string).trim(),
+    targetCents: data.targetCents as number,
+    featured: data.featured === true,
+  };
+}
+
+function depositFields(data: Raw): DepositFields {
+  return {
+    objectiveId: data.objectiveId as string,
+    month: data.month as string,
+    amountCents: data.amountCents as number,
+  };
+}
+
+function openingFields(data: Raw): OpeningBalanceFields {
+  return {
+    month: data.month as string,
+    amountCents: data.amountCents as number,
+  };
+}
+
 export function goalCoversMonth(
   goal: Pick<GoalFields, 'startMonth' | 'endMonth'>,
   month: string,
@@ -316,6 +390,18 @@ const PUTS: { [T in PutType]: PutParser<T> } = {
       data: contributionFields(data),
     }),
   },
+  'objective.put': {
+    violation: objectiveViolation,
+    body: (data) => ({ type: 'objective.put', data: objectiveFields(data) }),
+  },
+  'deposit.put': {
+    violation: depositViolation,
+    body: (data) => ({ type: 'deposit.put', data: depositFields(data) }),
+  },
+  'opening.put': {
+    violation: openingViolation,
+    body: (data) => ({ type: 'opening.put', data: openingFields(data) }),
+  },
 };
 
 const isPutType = (type: unknown): type is PutType =>
@@ -337,6 +423,9 @@ export function parseOperation(raw: unknown): ParsedOperation {
     case 'income.delete':
     case 'goal.delete':
     case 'contribution.delete':
+    case 'objective.delete':
+    case 'deposit.delete':
+    case 'opening.delete':
       return { ok: true, operation: { opId, type, id } };
     default: {
       if (!isPutType(type)) {

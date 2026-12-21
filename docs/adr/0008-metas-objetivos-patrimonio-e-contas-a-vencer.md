@@ -1,7 +1,7 @@
 # ADR 0008 — Metas, objetivos, patrimônio e contas a vencer
 
 - **Status**: aceita (2026-12-19). Metas do mês revistas e implementadas em 2026-12-20, a
-  validar pelo dono; objetivos e saldo inicial a implementar
+  validar pelo dono; objetivos e saldo inicial implementados em 2026-12-21, a validar
 - **Relacionadas**: 0005 (sobra, recorrência e dia), 0006 (tudo calculado no cliente)
 
 ## Contexto
@@ -42,10 +42,15 @@ especificação.
 
 **Objetivo** (a "Meta compartilhada" das pranchas)
 
-- Nome e valor alvo. Um espaço pode ter vários; um é o destacado no painel.
-- **Aporte**: valor e mês. O progresso é a soma dos aportes sobre o alvo.
-- Ainda não implementado. As tabelas `goals` e `goal_contributions` ficaram com as metas do
-  mês; o objetivo terá as suas quando entrar.
+- Nome e valor alvo. Um espaço pode ter vários; **no máximo um** é o destacado na Visão
+  mensal. Destacar um tira o destaque do outro, no servidor e na base local; o formulário
+  do primeiro objetivo do espaço já vem com o destaque marcado. Sem destacado, o painel não aparece.
+- **Aporte**: valor (maior que zero) e mês. Um objetivo aceita vários aportes no mesmo mês; o
+  progresso é a soma de todos sobre o alvo. Aporte em objetivo apagado ou de outro espaço é
+  recusado.
+- Apagar o objetivo apaga os aportes dele.
+- Tabelas `objectives` e `objective_deposits`, sincronizadas como as demais (ADR 0006). As
+  telas ficam em Metas; o aporte é lançado no mês que está na tela.
 - Aporte não é gasto: não entra em "gastos do mês" nem muda a sobra.
 - O nome na tela é "Objetivo" (ou "Meta do espaço"), nunca "do casal".
 
@@ -53,7 +58,14 @@ especificação.
 
 - Saldo inicial do espaço (opcional, com o mês a partir do qual vale) mais a soma, mês a mês, de
   entradas menos gastos.
-- É um número derivado, sem tabela própria além do saldo inicial.
+- É um número derivado, sem tabela própria além do saldo inicial (`opening_balances`).
+- Há **um saldo inicial vivo por espaço**: o servidor enterra o anterior quando chega outro.
+  Pode ser negativo (dívida) ou zero.
+- O acumulado **recomeça** do saldo inicial no mês dele: o que foi lançado antes desse mês
+  deixa de contar dali em diante. Os meses anteriores seguem mostrando a soma simples.
+- Com filtro de lançamentos ligado, o saldo inicial não entra: ele não tem pessoa, categoria
+  nem forma de pagamento.
+- Trocar o valor mantém o mês; para mudar o mês, remover e definir de novo.
 
 **Contas a vencer** (o "Próximo pagamento")
 

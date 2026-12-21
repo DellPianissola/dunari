@@ -4,9 +4,11 @@ import { THIS_MONTH } from '../../testing/clock';
 import { renderScreen } from '../../testing/render';
 import {
   contributionView,
+  depositView,
   expenseView,
   goalView,
   incomeView,
+  objectiveView,
   spaceValue,
 } from '../../testing/space';
 import { GoalsScreen } from './GoalsScreen';
@@ -19,6 +21,9 @@ const goal = goalView();
 const onAddGoal = jest.fn();
 const onEditGoal = jest.fn();
 const onMonth = jest.fn();
+const onAddObjective = jest.fn();
+const onEditObjective = jest.fn();
+const onDeposit = jest.fn();
 const DONE = 'Quanto você já separou: Reserva';
 
 const show = async (patch: Parameters<typeof spaceValue>[0] = {}) => {
@@ -37,6 +42,9 @@ const show = async (patch: Parameters<typeof spaceValue>[0] = {}) => {
       onMonth={onMonth}
       onAddGoal={onAddGoal}
       onEditGoal={onEditGoal}
+      onAddObjective={onAddObjective}
+      onEditObjective={onEditObjective}
+      onDeposit={onDeposit}
     />,
   );
   return space;
@@ -168,5 +176,36 @@ describe('GoalsScreen', () => {
 
     await fireEvent.press(screen.getByLabelText('Mês seguinte'));
     expect(onMonth).toHaveBeenLastCalledWith('2027-01');
+  });
+
+  it('lists the objectives with what was saved over the target', async () => {
+    const trip = objectiveView();
+    await show({
+      objectives: [
+        objectiveView({ id: 'car', name: 'Carro', featured: false }),
+        trip,
+      ],
+      deposits: [depositView()],
+    });
+
+    expect(
+      screen.getByText('Em destaque · R$ 2.500,00 de R$ 10.000,00'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Falta R$ 7.500,00')).toBeOnTheScreen();
+    expect(screen.getByRole('progressbar', { name: 'Viagem' })).toHaveProp(
+      'accessibilityValue',
+      { min: 0, max: 100, now: 25 },
+    );
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Aportar: Viagem' }),
+    );
+    expect(onDeposit).toHaveBeenCalledWith(trip);
+    await fireEvent.press(screen.getByRole('button', { name: /^Viagem/ }));
+    expect(onEditObjective).toHaveBeenCalledWith(trip);
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Adicionar objetivo' }),
+    );
+    expect(onAddObjective).toHaveBeenCalledTimes(1);
   });
 });

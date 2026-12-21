@@ -1,4 +1,4 @@
-import { type CSSProperties, useState } from 'react';
+import { useState } from 'react';
 import { Button, TextInput, VisuallyHidden } from '@mantine/core';
 import {
   IconCheck,
@@ -31,6 +31,7 @@ import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { Cents } from '../../components/Cents';
 import { PairedBars } from '../../components/charts';
 import { GoalModal } from '../../components/GoalModal';
+import { Meter } from '../../components/Meter';
 import { StepNav } from '../../components/MonthNav';
 import { Card, PageHeader } from '../../components/PageHeader';
 import { StatCard } from '../../components/StatCard';
@@ -38,6 +39,7 @@ import { useEntryTarget } from '../../components/useEntryModal';
 import { useListMotion } from '../../motion/useListMotion';
 import { ICON_SIZE } from '../../theme';
 import type { PeriodProps } from './MonthHeader';
+import { ObjectivesCard } from './ObjectivesCard';
 
 function DoneField({ row, month }: { row: GoalRow; month: YearMonth }) {
   const { setGoalDone } = useSpace();
@@ -96,17 +98,7 @@ function GoalItem({
           <Cents value={row.targetCents} />
         </span>
       </button>
-      <div
-        className="dunari-meter"
-        role="progressbar"
-        aria-label={row.goal.name}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={row.percent}
-        style={{ '--fill': row.percent / 100 } as CSSProperties}
-      >
-        <span />
-      </div>
+      <Meter label={row.goal.name} percent={row.percent} />
       <div className="dunari-goal-foot">
         <DoneField key={`${month}:${row.doneCents}`} row={row} month={month} />
         {row.met ? (
@@ -259,6 +251,8 @@ export function GoalsPage({ month, onMonth }: PeriodProps) {
           </VisuallyHidden>
         </Card>
       </div>
+
+      <ObjectivesCard month={month} />
 
       <GoalModal
         opened={target.opened}

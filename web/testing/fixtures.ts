@@ -125,6 +125,9 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     incomes: [],
     goals: [],
     contributions: [],
+    objectives: [],
+    deposits: [],
+    openingBalances: [],
     loaded: true,
     status: 'idle',
     pending: 0,
@@ -137,6 +140,12 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     endGoal: vi.fn(),
     setGoalDone: vi.fn(),
     saveCategory: vi.fn(),
+    saveObjective: vi.fn(),
+    removeObjective: vi.fn(),
+    addDeposit: vi.fn(),
+    removeDeposit: vi.fn(),
+    saveOpening: vi.fn(),
+    removeOpening: vi.fn(),
     applyChanges: vi.fn(),
     sync: vi.fn(),
     ...patch,
@@ -150,6 +159,9 @@ export const FEED = {
   incomes: [],
   goals: [],
   contributions: [],
+  objectives: [],
+  deposits: [],
+  openingBalances: [],
 };
 export const REJECTED = { status: 401, body: { message: 'Sessão encerrada.' } };
 export const SIGNED_IN = {

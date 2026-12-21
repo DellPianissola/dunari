@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import limits from '../../shared/ledger.json';
+import objectiveCases from '../../shared/objectives.json';
 import {
   CATEGORY_LAST_ACTIVE,
   CATEGORY_NAME_TAKEN,
@@ -9,17 +10,22 @@ import {
   GOAL_NOT_FOUND,
   ID_TAKEN,
   NOT_APPLIED,
+  OBJECTIVE_NOT_FOUND,
 } from '../src/ledger/changes.service';
 import type { ChangeOperation } from '../src/ledger/domain/operations';
 import { bearer, registerUser, type TestUser } from './auth-helper';
 import { createTestApp, type TestContext } from './e2e-app';
 import {
   categoryFields,
+  objectiveFields,
   putCategory,
   putContribution,
+  putDeposit,
   putExpense,
   putGoal,
   putIncome,
+  putObjective,
+  putOpening,
   remove,
 } from './ledger-fixtures';
 import { firstCategoryId, pullChanges, pushChanges } from './ledger-helper';
@@ -400,6 +406,236 @@ describe('changes', () => {
     ]);
     expect(results).toMatchObject([{ status: 'rejected' }]);
     expect((await pull()).goals).toEqual([]);
+  });
+
+  it('keeps an objective with its deposits, and edits both', async () => {
+    const before = await pull();
+    const objectiveId = randomUUID();
+    const [first, second] = [randomUUID(), randomUUID()];
+    const results = await push([
+      putObjective(objectiveId),
+      putDeposit(first, { objectiveId }),
+      putDeposit(second, { objectiveId }),
+      putObjective(objectiveId, { name: ' Japão ', targetCents: 1200000 }),
+      putDeposit(first, { objectiveId, month: '2027-01', amountCents: 45000 }),
+    ]);
+    expect(results.map((result) => result.status)).toEqual(
+      Array(5).fill('applied'),
+    );
+
+    const feed = await pull(before.cursor);
+    expect(feed.cursor).toBeGreaterThan(before.cursor);
+    expect(feed.objectives).toEqual([
+      {
+        id: objectiveId,
+        name: 'Japão',
+        targetCents: 1200000,
+        featured: false,
+        deleted: false,
+      },
+    ]);
+    expect(feed.deposits).toEqual([
+      {
+        id: second,
+        objectiveId,
+        month: '2026-12',
+        amountCents: 30000,
+        deleted: false,
+      },
+      {
+        id: first,
+        objectiveId,
+        month: '2027-01',
+        amountCents: 45000,
+        deleted: false,
+      },
+    ]);
+    const idle = await pull(feed.cursor);
+    expect([idle.objectives, idle.deposits, idle.openingBalances]).toEqual([
+      [],
+      [],
+      [],
+    ]);
+  });
+
+  it('keeps one featured objective, the last one sent', async () => {
+    const [first, second, plain] = [randomUUID(), randomUUID(), randomUUID()];
+    await push([
+      putObjective(first, { featured: true }),
+      putObjective(plain, { name: 'Carro' }),
+    ]);
+    const { cursor } = await pull();
+
+    const results = await push([
+      putObjective(second, { name: 'Casa', featured: true }),
+    ]);
+    expect(results).toMatchObject([{ status: 'applied' }]);
+    const delivered = (await pull(cursor)).objectives;
+    expect(delivered).toHaveLength(2);
+    expect(delivered).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: first, featured: false, deleted: false }),
+        expect.objectContaining({ id: second, featured: true, deleted: false }),
+      ]),
+    );
+    const featured = (await pull()).objectives.filter((row) => row.featured);
+    expect(featured.map((row) => row.id)).toEqual([second]);
+  });
+
+  it('buries an objective together with its deposits', async () => {
+    const objectiveId = randomUUID();
+    const [first, second] = [randomUUID(), randomUUID()];
+    await push([
+      putObjective(objectiveId),
+      putDeposit(first, { objectiveId }),
+      putDeposit(second, { objectiveId }),
+    ]);
+    const { cursor } = await pull();
+
+    const results = await push([
+      remove('objective.delete', objectiveId),
+      putDeposit(randomUUID(), { objectiveId }),
+      putObjective(objectiveId, { featured: true }),
+    ]);
+    expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+      'applied',
+      OBJECTIVE_NOT_FOUND,
+      'applied',
+    ]);
+    const feed = await pull(cursor);
+    expect(feed.objectives).toMatchObject([
+      { id: objectiveId, featured: false, deleted: true },
+    ]);
+    expect(feed.deposits.map(({ id, deleted }) => ({ id, deleted }))).toEqual(
+      expect.arrayContaining([
+        { id: first, deleted: true },
+        { id: second, deleted: true },
+      ]),
+    );
+    expect(feed.deposits).toHaveLength(2);
+  });
+
+  it('deletes a deposit and leaves the objective', async () => {
+    const objectiveId = randomUUID();
+    const depositId = randomUUID();
+    await push([
+      putObjective(objectiveId),
+      putDeposit(depositId, { objectiveId }),
+    ]);
+    const { cursor } = await pull();
+
+    await push([remove('deposit.delete', depositId)]);
+    const feed = await pull(cursor);
+    expect(feed.objectives).toEqual([]);
+    expect(feed.deposits).toMatchObject([
+      { id: depositId, objectiveId, deleted: true },
+    ]);
+  });
+
+  it('refuses a deposit for an objective of another space', async () => {
+    const objectiveId = randomUUID();
+    await push([putObjective(objectiveId)]);
+    const other = await registerUser(context.app);
+    const results = await pushChanges(context.app, other, [
+      putDeposit(randomUUID(), { objectiveId }),
+      putDeposit(randomUUID()),
+    ]);
+    expect(results).toMatchObject([
+      { status: 'rejected', reason: OBJECTIVE_NOT_FOUND },
+      { status: 'rejected', reason: OBJECTIVE_NOT_FOUND },
+    ]);
+    expect((await pull()).deposits).toEqual([]);
+    expect((await pullChanges(context.app, other)).deposits).toEqual([]);
+  });
+
+  it('refuses an objective and a deposit out of the limits', async () => {
+    const objectiveId = randomUUID();
+    const results = await push([
+      putObjective(objectiveId),
+      putObjective(randomUUID(), { targetCents: 0 }),
+      putObjective(randomUUID(), { name: ' ' }),
+      {
+        ...putObjective(randomUUID()),
+        data: { ...objectiveFields(), featured: 'true' },
+      },
+      putDeposit(randomUUID(), { objectiveId, amountCents: 0 }),
+      putDeposit(randomUUID(), { objectiveId, month: '2026-13' }),
+      putOpening(randomUUID(), { amountCents: limits.maxCents + 1 }),
+    ]);
+    expect(results.map((result) => result.status)).toEqual([
+      'applied',
+      ...Array<string>(6).fill('rejected'),
+    ]);
+    expect(results[3].reason).toBe('Destaque inválido.');
+    const feed = await pull();
+    expect(feed.objectives.map((row) => row.id)).toEqual([objectiveId]);
+    expect([feed.deposits, feed.openingBalances]).toEqual([[], []]);
+  });
+
+  it.each(objectiveCases.single.featured)(
+    'featured: $puts leaves $featured',
+    async (item) => {
+      const ids: Record<string, string> = { a: randomUUID(), b: randomUUID() };
+      await push(
+        item.puts.map(({ key, featured }) =>
+          putObjective(ids[key], { featured }),
+        ),
+      );
+      const mine = Object.values(ids);
+      const featured = (await pull()).objectives
+        .filter((row) => mine.includes(row.id) && row.featured)
+        .map((row) => row.id);
+      expect(featured).toEqual(item.featured.map((key) => ids[key]));
+    },
+  );
+
+  it.each(objectiveCases.single.opening)(
+    'opening balance: $puts leaves $live',
+    async (item) => {
+      const ids: Record<string, string> = { a: randomUUID(), b: randomUUID() };
+      await push(item.puts.map((key) => putOpening(ids[key])));
+      const live = (await pull()).openingBalances
+        .filter((row) => !row.deleted)
+        .map((row) => row.id);
+      expect(live).toEqual(item.live.map((key) => ids[key]));
+    },
+  );
+
+  it('keeps one opening balance, the last one sent, negative or not', async () => {
+    const [first, second] = [randomUUID(), randomUUID()];
+    expect(await push([putOpening(first)])).toMatchObject([
+      { status: 'applied' },
+    ]);
+    const { cursor, openingBalances } = await pull();
+    expect(openingBalances).toEqual([
+      { id: first, month: '2026-12', amountCents: 150000, deleted: false },
+    ]);
+
+    await push([putOpening(second, { month: '2026-10', amountCents: -5000 })]);
+    const delivered = (await pull(cursor)).openingBalances;
+    expect(delivered).toHaveLength(2);
+    expect(delivered).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ id: first, deleted: true }),
+        { id: second, month: '2026-10', amountCents: -5000, deleted: false },
+      ]),
+    );
+
+    await push([putOpening(second, { month: '2026-10', amountCents: 0 })]);
+    const live = (await pull()).openingBalances.filter((row) => !row.deleted);
+    expect(live).toEqual([
+      { id: second, month: '2026-10', amountCents: 0, deleted: false },
+    ]);
+  });
+
+  it('deletes the opening balance', async () => {
+    const id = randomUUID();
+    await push([putOpening(id)]);
+    const { cursor } = await pull();
+    await push([remove('opening.delete', id)]);
+    expect((await pull(cursor)).openingBalances).toMatchObject([
+      { id, deleted: true },
+    ]);
   });
 
   it('creates a category after the defaults, usable by an expense in the same batch', async () => {

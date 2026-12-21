@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { IconArrowUp } from '@tabler/icons-react';
 import { yearRows, yearTotals } from '@dunari/core/lib/ledger';
+import { countedOpening } from '@dunari/core/lib/objectives';
 import { formatCents } from '@dunari/core/lib/money';
 import {
   monthName,
@@ -70,8 +71,9 @@ function SortHeader({
 }
 
 export function YearPage({ year, onYear, onOpenMonth }: Props) {
-  const { expenses, incomes } = useFilteredSpace();
-  const rows = yearRows(expenses, incomes, year);
+  const filtered = useFilteredSpace();
+  const { expenses, incomes } = filtered;
+  const rows = yearRows(expenses, incomes, year, countedOpening(filtered));
   const totals = yearTotals(rows);
   const [sort, setSort] = useState(YEAR_ORDER);
   const body = useListMotion<HTMLTableSectionElement>(TRAVELLING);

@@ -58,6 +58,29 @@ function show(patch: Parameters<typeof spaceValue>[0] = {}, month = '2026-12') {
   return { ...view, onMonth };
 }
 
+function OnlyMarket() {
+  const { setFilter } = useLedgerFilter();
+  return (
+    <button
+      type="button"
+      onClick={() => setFilter({ ...NO_FILTER, categoryIds: ['market'] })}
+    >
+      Só mercado
+    </button>
+  );
+}
+
+function showOnlyMarket() {
+  const view = renderUi(
+    <LedgerFilterProvider>
+      <OnlyMarket />
+      <MonthPage month="2026-12" onMonth={vi.fn()} />
+    </LedgerFilterProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Só mercado' }));
+  return view;
+}
+
 const stat = (label: string) =>
   screen.getByText(label).closest('section') as HTMLElement;
 
@@ -114,24 +137,7 @@ describe('MonthPage', () => {
       incomes: INCOMES,
       goals: [goal({ fixedCents: 20000 })],
     }) as never;
-    function OnlyMarket() {
-      const { setFilter } = useLedgerFilter();
-      return (
-        <button
-          type="button"
-          onClick={() => setFilter({ ...NO_FILTER, categoryIds: ['market'] })}
-        >
-          Só mercado
-        </button>
-      );
-    }
-    renderUi(
-      <LedgerFilterProvider>
-        <OnlyMarket />
-        <MonthPage month="2026-12" onMonth={vi.fn()} />
-      </LedgerFilterProvider>,
-    );
-    fireEvent.click(screen.getByRole('button', { name: 'Só mercado' }));
+    showOnlyMarket();
 
     expect(stat('Saldo do mês')).not.toHaveTextContent('R$ 850,00');
     expect(stat('Sobra depois das metas')).toHaveTextContent('R$ 650,00');
@@ -256,5 +262,74 @@ describe('MonthPage', () => {
 
     await screen.findByRole('dialog', { name: 'Editar gasto' });
     expect(screen.getByLabelText('Nome')).toHaveValue('Feira');
+  });
+
+  it('restarts the accumulated balance from the opening balance', () => {
+    const { container } = show({
+      openingBalances: [
+        { id: 'o1', month: '2026-12', amountCents: 1000000, deleted: false },
+      ],
+    });
+
+    expect(
+      container.querySelector('.dunari-hero .dunari-figure'),
+    ).toHaveTextContent('R$ 10.850,00');
+  });
+
+  it('leaves the opening balance out while the ledger is filtered', () => {
+    space.current = spaceValue({
+      expenses: EXPENSES,
+      incomes: INCOMES,
+      openingBalances: [
+        { id: 'o1', month: '2026-12', amountCents: 1000000, deleted: false },
+      ],
+    }) as never;
+    const { container } = showOnlyMarket();
+
+    expect(
+      container.querySelector('.dunari-hero .dunari-figure'),
+    ).toHaveTextContent('R$ 4.800,00');
+  });
+
+  it('opens the opening balance from the accumulated card', async () => {
+    show();
+    fireEvent.click(screen.getByRole('button', { name: 'Saldo inicial' }));
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Saldo inicial' }),
+    ).toBeVisible();
+  });
+
+  it('shows the featured objective, and no card without one', () => {
+    show();
+    expect(screen.queryByRole('heading', { name: 'Objetivo' })).toBeNull();
+
+    show({
+      objectives: [
+        {
+          id: 'trip',
+          name: 'Viagem',
+          targetCents: 1000000,
+          featured: true,
+          deleted: false,
+        },
+      ],
+      deposits: [
+        {
+          id: 'd1',
+          objectiveId: 'trip',
+          month: '2026-11',
+          amountCents: 250000,
+          deleted: false,
+        },
+      ],
+    });
+    const objective = within(card('Objetivo'));
+    expect(objective.getByText('Viagem')).toBeVisible();
+    expect(objective.getByText('R$ 2.500,00 de R$ 10.000,00')).toBeVisible();
+    expect(objective.getByRole('progressbar')).toHaveAttribute(
+      'aria-valuenow',
+      '25',
+    );
   });
 });

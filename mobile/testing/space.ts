@@ -1,4 +1,9 @@
-import type { ContributionView, GoalView } from '@dunari/contracts/ledger';
+import type {
+  ContributionView,
+  DepositView,
+  GoalView,
+  ObjectiveView,
+} from '@dunari/contracts/ledger';
 import type {
   CategoryView,
   ExpenseView,
@@ -100,6 +105,30 @@ export function contributionView(
   };
 }
 
+export function objectiveView(
+  patch: Partial<ObjectiveView> = {},
+): ObjectiveView {
+  return {
+    id: 'trip',
+    name: 'Viagem',
+    targetCents: 1000000,
+    featured: true,
+    deleted: false,
+    ...patch,
+  };
+}
+
+export function depositView(patch: Partial<DepositView> = {}): DepositView {
+  return {
+    id: 'deposit-1',
+    objectiveId: 'trip',
+    month: '2026-11',
+    amountCents: 250000,
+    deleted: false,
+    ...patch,
+  };
+}
+
 export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
   return {
     space: SPACE,
@@ -108,6 +137,9 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     incomes: [],
     goals: [],
     contributions: [],
+    objectives: [],
+    deposits: [],
+    openingBalances: [],
     loaded: true,
     status: 'idle',
     pending: 0,
@@ -120,6 +152,12 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     endGoal: jest.fn(),
     setGoalDone: jest.fn(),
     saveCategory: jest.fn(),
+    saveObjective: jest.fn(),
+    removeObjective: jest.fn(),
+    addDeposit: jest.fn(),
+    removeDeposit: jest.fn(),
+    saveOpening: jest.fn(),
+    removeOpening: jest.fn(),
     applyChanges: jest.fn(),
     sync: jest.fn(),
     ...patch,

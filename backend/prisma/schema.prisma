@@ -61,6 +61,9 @@ model Space {
   incomes       Income[]
   goals         Goal[]
   contributions GoalContribution[]
+  objectives    Objective[]
+  deposits      ObjectiveDeposit[]
+  openings      OpeningBalance[]
   appliedOps    AppliedOperation[]
 
   @@map("spaces")
@@ -175,6 +178,54 @@ model GoalContribution {
   @@index([spaceId, changeSeq])
   @@index([goalId])
   @@map("goal_contributions")
+}
+
+// The CHECK constraints on the three models below live only in the migrations.
+model Objective {
+  id          String    @id @db.Uuid
+  spaceId     String    @map("space_id") @db.Uuid
+  name        String
+  targetCents Int       @map("target_cents")
+  featured    Boolean   @default(false)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq   Int       @map("change_seq")
+
+  space    Space              @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  deposits ObjectiveDeposit[]
+
+  @@index([spaceId, changeSeq])
+  @@map("objectives")
+}
+
+model ObjectiveDeposit {
+  id          String    @id @db.Uuid
+  spaceId     String    @map("space_id") @db.Uuid
+  objectiveId String    @map("objective_id") @db.Uuid
+  month       DateTime  @db.Date
+  amountCents Int       @map("amount_cents")
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq   Int       @map("change_seq")
+
+  space     Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  objective Objective @relation(fields: [objectiveId], references: [id], onDelete: Cascade)
+
+  @@index([spaceId, changeSeq])
+  @@index([objectiveId])
+  @@map("objective_deposits")
+}
+
+model OpeningBalance {
+  id          String    @id @db.Uuid
+  spaceId     String    @map("space_id") @db.Uuid
+  month       DateTime  @db.Date
+  amountCents Int       @map("amount_cents")
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq   Int       @map("change_seq")
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@index([spaceId, changeSeq])
+  @@map("opening_balances")
 }
 
 model AppliedOperation {

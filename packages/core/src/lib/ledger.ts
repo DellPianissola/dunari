@@ -3,6 +3,7 @@ import type {
   CategoryView,
   ExpenseView,
   IncomeView,
+  OpeningBalanceFields,
 } from '@dunari/contracts/ledger';
 import type { SpaceMemberView, SpaceView } from '@dunari/contracts/spaces';
 import { type CategoryColor, categoryOf } from './categories';
@@ -294,17 +295,18 @@ export function yearRows(
   expenses: ExpenseView[],
   incomes: IncomeView[],
   year: number,
+  opening: OpeningBalanceFields | null = null,
 ): YearRow[] {
   const months = monthsOfYear(year);
-  const start = firstMonth(expenses, incomes);
-  let accumulatedCents = 0;
-  if (start !== null) {
-    for (let month = start; month < months[0]; month = addMonths(month, 1)) {
-      accumulatedCents += monthSummary(expenses, incomes, month).balanceCents;
-    }
-  }
+  let accumulatedCents = accumulatedUntil(
+    expenses,
+    incomes,
+    addMonths(months[0], -1),
+    opening,
+  );
   return months.map((month) => {
     const summary = monthSummary(expenses, incomes, month);
+    if (month === opening?.month) accumulatedCents = opening.amountCents;
     accumulatedCents += summary.balanceCents;
     return { month, ...summary, accumulatedCents };
   });
@@ -322,10 +324,12 @@ export function accumulatedUntil(
   expenses: ExpenseView[],
   incomes: IncomeView[],
   month: YearMonth,
+  opening: OpeningBalanceFields | null = null,
 ): number {
-  const start = firstMonth(expenses, incomes);
+  const counts = opening !== null && opening.month <= month;
+  const start = counts ? opening.month : firstMonth(expenses, incomes);
   if (start === null) return 0;
-  let total = 0;
+  let total = counts ? opening.amountCents : 0;
   for (let current = start; current <= month; current = addMonths(current, 1)) {
     total += monthSummary(expenses, incomes, current).balanceCents;
   }

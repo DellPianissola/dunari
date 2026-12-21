@@ -14,6 +14,8 @@ tempo de execução.
   clientes leem.
 - `categories.json`: as dez categorias padrão, as cores, os ícones, o tamanho do nome e quando
   uma categoria pode ser arquivada.
+- `objectives.json`: sequências de escrita e o que sobra destacado ou vivo, para "um objetivo
+  destacado" e "um saldo inicial" por espaço.
 - `goals.json`: o teto da parte das entradas de uma meta, em pontos-base.
 - `months.json`: o primeiro e o último ano que um mês pode ter.
 - `names.json`: pares de nomes que contam como o mesmo (sem acento, maiúscula nem espaço nas

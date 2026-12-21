@@ -1,4 +1,5 @@
 import { Fragment, type ReactNode, useState } from 'react';
+import type { KeyboardTypeOptions } from 'react-native';
 import {
   type Built,
   ENTRY_TEXTS,
@@ -55,12 +56,19 @@ export function useFormValues<V>(initial: () => V) {
   return { values, set };
 }
 
+const removeLabels = (
+  labels: Partial<RemoveLabels>,
+): RemoveLabels | undefined =>
+  labels.remove && labels.confirmRemove
+    ? { ...labels, remove: labels.remove, confirmRemove: labels.confirmRemove }
+    : undefined;
+
 interface FormProps<F> {
   built: Built<F>;
   onSave: (fields: F) => void;
   onRemove?: () => void;
   onClose: () => void;
-  labels?: RemoveLabels & { save: string };
+  labels?: { save: string } & Partial<RemoveLabels>;
   children: ReactNode;
 }
 
@@ -89,7 +97,7 @@ export function EntryForm<F>({
         />
         {onRemove ? (
           <RemoveButton
-            labels={labels}
+            labels={removeLabels(labels)}
             onRemove={() => {
               onRemove();
               onClose();
@@ -108,14 +116,15 @@ interface FieldProps {
 
 export function AmountField({
   label,
+  keyboardType = 'decimal-pad',
   ...input
-}: FieldProps & { label: string }) {
+}: FieldProps & { label: string; keyboardType?: KeyboardTypeOptions }) {
   return (
     <TextField
       label={label}
       prefix={ENTRY_TEXTS.currency}
       placeholder={ENTRY_TEXTS.amountPlaceholder}
-      keyboardType="decimal-pad"
+      keyboardType={keyboardType}
       {...input}
     />
   );

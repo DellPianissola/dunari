@@ -2,18 +2,27 @@ import type { ExpenseView, IncomeView } from '@dunari/core/api/spaces';
 import { GOAL_TEXTS, goalsOfMonth } from '@dunari/core/lib/goals';
 import { isShared, monthSummary } from '@dunari/core/lib/ledger';
 import type { YearMonth } from '@dunari/core/lib/month';
+import {
+  featuredObjective,
+  OBJECTIVE_TEXTS,
+  objectiveProgress,
+  objectiveRows,
+} from '@dunari/core/lib/objectives';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { AccumulatedCard } from '../components/AccumulatedCard';
 import { BiggestExpenses } from '../components/BiggestExpenses';
+import { Card, MutedLine } from '../components/Card';
 import { CategoryBreakdown } from '../components/CategoryBreakdown';
 import { IncomeList } from '../components/IncomeList';
+import { Meter } from '../components/Meter';
 import { MonthNavigator } from '../components/MonthNavigator';
 import { NextPaymentCard } from '../components/NextPaymentCard';
 import { ScreenScroll } from '../components/ScreenScroll';
 import { SpenderBreakdown } from '../components/SpenderBreakdown';
 import { SummaryTiles } from '../components/SummaryTiles';
+import { useTheme } from '../theme/theme';
 
 interface Props {
   title: string;
@@ -22,6 +31,7 @@ interface Props {
   onAddIncome: () => void;
   onEditIncome: (income: IncomeView) => void;
   onEditExpense: (expense: ExpenseView) => void;
+  onOpening: () => void;
 }
 
 export function MonthScreen({
@@ -31,21 +41,39 @@ export function MonthScreen({
   onAddIncome,
   onEditIncome,
   onEditExpense,
+  onOpening,
 }: Props) {
   const { space, expenses, incomes } = useFilteredSpace();
-  const { leftCents } = goalsOfMonth(useSpace(), month);
+  const { colors } = useTheme();
+  const ledger = useSpace();
+  const { leftCents } = goalsOfMonth(ledger, month);
+  const featured = featuredObjective(
+    objectiveRows(ledger.objectives, ledger.deposits),
+  );
 
   return (
     <ScreenScroll
       title={title}
       navigator={<MonthNavigator month={month} onChange={onMonth} />}
     >
-      <AccumulatedCard month={month} />
+      <AccumulatedCard month={month} onOpening={onOpening} />
       <SummaryTiles
         summary={monthSummary(expenses, incomes, month)}
         balanceLabel={SCREEN_TEXTS.balance}
         after={{ label: GOAL_TEXTS.afterGoals, cents: leftCents }}
       />
+      {featured ? (
+        <Card title={OBJECTIVE_TEXTS.panel} aside={`${featured.percent}%`}>
+          <MutedLine
+            text={`${featured.objective.name} · ${objectiveProgress(featured)}`}
+          />
+          <Meter
+            label={featured.objective.name}
+            percent={featured.percent}
+            color={featured.reached ? colors.positive : colors.accent}
+          />
+        </Card>
+      ) : null}
       <CategoryBreakdown month={month} />
       {isShared(space) ? (
         <SpenderBreakdown month={month} />

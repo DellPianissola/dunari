@@ -12,6 +12,9 @@ const BASE: SavedBase = {
     incomes: [],
     goals: [],
     contributions: [],
+    objectives: [],
+    deposits: [],
+    openingBalances: [],
   },
 };
 const QUEUE: QueuedOperation[] = [

@@ -3,9 +3,12 @@ import type {
   CategoryFields,
   ChangeOperation,
   ContributionFields,
+  DepositFields,
   ExpenseFields,
   GoalFields,
   IncomeFields,
+  ObjectiveFields,
+  OpeningBalanceFields,
 } from '../src/ledger/domain/operations';
 
 export function expenseFields(
@@ -58,6 +61,29 @@ export function contributionFields(
   };
 }
 
+export function objectiveFields(
+  over: Partial<ObjectiveFields> = {},
+): ObjectiveFields {
+  return { name: 'Viagem', targetCents: 800000, featured: false, ...over };
+}
+
+export function depositFields(
+  over: Partial<DepositFields> = {},
+): DepositFields {
+  return {
+    objectiveId: randomUUID(),
+    month: '2026-12',
+    amountCents: 30000,
+    ...over,
+  };
+}
+
+export function openingFields(
+  over: Partial<OpeningBalanceFields> = {},
+): OpeningBalanceFields {
+  return { month: '2026-12', amountCents: 150000, ...over };
+}
+
 export function categoryFields(
   over: Partial<CategoryFields> = {},
 ): CategoryFields {
@@ -82,6 +108,36 @@ export const putContribution = (
   type: 'contribution.put',
   id,
   data: contributionFields(over),
+});
+
+export const putObjective = (
+  id: string,
+  over: Partial<ObjectiveFields> = {},
+): ChangeOperation => ({
+  opId: randomUUID(),
+  type: 'objective.put',
+  id,
+  data: objectiveFields(over),
+});
+
+export const putDeposit = (
+  id: string,
+  over: Partial<DepositFields> = {},
+): ChangeOperation => ({
+  opId: randomUUID(),
+  type: 'deposit.put',
+  id,
+  data: depositFields(over),
+});
+
+export const putOpening = (
+  id: string,
+  over: Partial<OpeningBalanceFields> = {},
+): ChangeOperation => ({
+  opId: randomUUID(),
+  type: 'opening.put',
+  id,
+  data: openingFields(over),
 });
 
 export const putCategory = (
@@ -115,7 +171,6 @@ export const putIncome = (
 });
 
 export const remove = (
-  type:
-    'expense.delete' | 'income.delete' | 'goal.delete' | 'contribution.delete',
+  type: Exclude<ChangeOperation, { data: unknown }>['type'],
   id: string,
 ): ChangeOperation => ({ opId: randomUUID(), type, id });

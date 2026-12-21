@@ -5,7 +5,7 @@ export const CURRENCY = 'R$';
 const WITH_COMMA = /^\d{1,3}(\.?\d{3})*(,\d{1,2})?$/;
 const WITH_DOT = /^\d+(\.\d{1,2})?$/;
 
-export function parseCents(text: string): number | null {
+function readCents(text: string): number | null {
   const clean = text.replace(/R\$|\s/g, '');
   let normalized: string;
   if (clean.includes(',') || /^\d{1,3}(\.\d{3})+$/.test(clean)) {
@@ -18,11 +18,22 @@ export function parseCents(text: string): number | null {
   }
   const [whole, fraction = ''] = normalized.split('.');
   const cents = Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
-  return Number.isSafeInteger(cents) &&
-    cents > 0 &&
-    cents <= LEDGER_LIMITS.maxCents
+  return Number.isSafeInteger(cents) && cents <= LEDGER_LIMITS.maxCents
     ? cents
     : null;
+}
+
+export function parseCents(text: string): number | null {
+  const cents = readCents(text);
+  return cents !== null && cents > 0 ? cents : null;
+}
+
+export function parseSignedCents(text: string): number | null {
+  const clean = text.trim();
+  const negative = /^[-−]/.test(clean);
+  const cents = readCents(negative ? clean.slice(1) : clean);
+  if (cents === null) return null;
+  return negative && cents > 0 ? -cents : cents;
 }
 
 export function formatAmount(cents: number): string {

@@ -100,7 +100,7 @@ export function goalTargetCents(
   return goal.fixedCents + share;
 }
 
-const coverage = (doneCents: number, targetCents: number): number =>
+export const coverage = (doneCents: number, targetCents: number): number =>
   targetCents <= 0
     ? 0
     : Math.min(100, Math.floor((doneCents * 100) / targetCents));

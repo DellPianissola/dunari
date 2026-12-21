@@ -89,6 +89,46 @@ describe('ledger constraints in the database', () => {
     );
   };
 
+  const insertObjective = (targetCents: number) =>
+    withOwner((owner) =>
+      owner.objective.create({
+        data: {
+          id: randomUUID(),
+          spaceId: user.spaceId,
+          name: 'Viagem',
+          targetCents,
+          changeSeq: 1,
+        },
+      }),
+    );
+
+  const insertDeposit = (objectiveId: string, amountCents: number) =>
+    withOwner((owner) =>
+      owner.objectiveDeposit.create({
+        data: {
+          id: randomUUID(),
+          spaceId: user.spaceId,
+          objectiveId,
+          month: monthToDate('2026-12'),
+          amountCents,
+          changeSeq: 1,
+        },
+      }),
+    );
+
+  const insertOpening = (amountCents: number) =>
+    withOwner((owner) =>
+      owner.openingBalance.create({
+        data: {
+          id: randomUUID(),
+          spaceId: user.spaceId,
+          month: monthToDate('2026-12'),
+          amountCents,
+          changeSeq: 1,
+        },
+      }),
+    );
+
   beforeAll(async () => {
     context = await createTestApp();
     user = await registerUser(context.app);
@@ -172,6 +212,36 @@ describe('ledger constraints in the database', () => {
   it('refuses an amount put in a goal that does not exist', async () => {
     await expect(insertContribution(randomUUID(), 100)).rejects.toThrow();
   });
+
+  it('accepts the edges of an objective, a deposit and an opening balance', async () => {
+    await insertObjective(1);
+    const objective = await insertObjective(limits.maxCents);
+    await insertDeposit(objective.id, 1);
+    await insertDeposit(objective.id, limits.maxCents);
+    await insertOpening(-limits.maxCents);
+    await insertOpening(0);
+    await insertOpening(limits.maxCents);
+  });
+
+  it.each([0, limits.maxCents + 1])(
+    'refuses an objective of %p cents and a deposit of as much',
+    async (cents) => {
+      const objective = await insertObjective(1);
+      await expect(insertObjective(cents)).rejects.toThrow();
+      await expect(insertDeposit(objective.id, cents)).rejects.toThrow();
+    },
+  );
+
+  it('refuses a deposit for an objective that does not exist', async () => {
+    await expect(insertDeposit(randomUUID(), 100)).rejects.toThrow();
+  });
+
+  it.each([limits.maxCents + 1, -limits.maxCents - 1])(
+    'refuses an opening balance of %p cents',
+    async (amountCents) => {
+      await expect(insertOpening(amountCents)).rejects.toThrow();
+    },
+  );
 
   it.each<[string, IncomeOver]>([
     ['zero cents', { amountCents: 0 }],

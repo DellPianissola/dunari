@@ -115,7 +115,7 @@ const between = (
   max: number,
 ): value is number => value !== null && value >= min && value <= max;
 
-const nameMissing = (name: string): string | null => {
+export const nameMissing = (name: string): string | null => {
   if (!name) return 'Informe o nome';
   return name.length > NAME_MAX_LENGTH
     ? `Nome com até ${NAME_MAX_LENGTH} caracteres`

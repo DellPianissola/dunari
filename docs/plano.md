@@ -60,7 +60,8 @@ Adiantada em parte em 2026-12-20, a pedido do dono.
   importação foi conferida no navegador até a revisão, sem gravar.
 - Criar, editar e arquivar categorias (ADR 0007). Feito na web e no app em 2026-12-21, sem
   conferir no navegador nem num aparelho.
-- **Falta**: objetivos e aportes, saldo inicial (ADR 0008).
+- Objetivos com aportes e saldo inicial (ADR 0008). Feito na web e no app em 2026-12-21,
+  conferido pelo dono.
 
 ## Fase 5 — Abrir ao público
 

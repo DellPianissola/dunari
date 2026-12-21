@@ -3,12 +3,15 @@ import type {
   ChangeFeed,
   ChangeOperation,
   ContributionView,
+  DepositView,
   Draft,
   ExpenseFields,
   ExpenseView,
   GoalView,
   IncomeFields,
   IncomeView,
+  ObjectiveView,
+  OpeningBalanceView,
   OperationResult,
   PushChangesResult,
 } from '@dunari/contracts/ledger';
@@ -23,6 +26,9 @@ export interface SpaceData {
   incomes: IncomeView[];
   goals: GoalView[];
   contributions: ContributionView[];
+  objectives: ObjectiveView[];
+  deposits: DepositView[];
+  openingBalances: OpeningBalanceView[];
 }
 
 export type SyncStatus = 'idle' | 'syncing' | 'offline' | 'failed';
@@ -78,6 +84,9 @@ const EMPTY: SpaceData = {
   incomes: [],
   goals: [],
   contributions: [],
+  objectives: [],
+  deposits: [],
+  openingBalances: [],
 };
 
 function merged<T extends { id: string }>(
@@ -156,6 +165,42 @@ export function withPending(
           ...view,
           contributions: view.contributions.filter((c) => c.id !== id),
         };
+      case 'objective.put': {
+        const others = operation.data.featured
+          ? view.objectives.map((other) => ({ ...other, featured: false }))
+          : view.objectives;
+        return {
+          ...view,
+          objectives: put(others, { ...operation.data, id, deleted: false }),
+        };
+      }
+      case 'objective.delete':
+        return {
+          ...view,
+          objectives: view.objectives.filter((o) => o.id !== id),
+          deposits: view.deposits.filter((d) => d.objectiveId !== id),
+        };
+      case 'deposit.put':
+        return {
+          ...view,
+          deposits: put(view.deposits, {
+            ...operation.data,
+            id,
+            deleted: false,
+          }),
+        };
+      case 'deposit.delete':
+        return { ...view, deposits: view.deposits.filter((d) => d.id !== id) };
+      case 'opening.put':
+        return {
+          ...view,
+          openingBalances: [{ ...operation.data, id, deleted: false }],
+        };
+      case 'opening.delete':
+        return {
+          ...view,
+          openingBalances: view.openingBalances.filter((o) => o.id !== id),
+        };
     }
   }, data);
 }
@@ -219,7 +264,7 @@ export class SpaceStore {
     if (!saved) return;
     this.queue = saved.queue;
     if (saved.base) {
-      this.confirmed = saved.base.data;
+      this.confirmed = { ...EMPTY, ...saved.base.data };
       this.cursor = saved.base.cursor;
       this.loaded = true;
     }
@@ -328,6 +373,21 @@ export class SpaceStore {
           this.confirmed.contributions,
           feed.contributions,
           (c) => c.deleted,
+        ),
+        objectives: merged(
+          this.confirmed.objectives,
+          feed.objectives,
+          (o) => o.deleted,
+        ),
+        deposits: merged(
+          this.confirmed.deposits,
+          feed.deposits,
+          (d) => d.deleted,
+        ),
+        openingBalances: merged(
+          this.confirmed.openingBalances,
+          feed.openingBalances,
+          (o) => o.deleted,
         ),
       };
       const moved = feed.cursor !== this.cursor;

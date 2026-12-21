@@ -22,6 +22,14 @@ import { emptyText } from '@dunari/core/lib/filters';
 import { GOAL_TEXTS, goalsCaption, goalsOfMonth } from '@dunari/core/lib/goals';
 import { formatCents } from '@dunari/core/lib/money';
 import {
+  countedOpening,
+  featuredObjective,
+  OBJECTIVE_TEXTS,
+  objectiveProgress,
+  objectiveRows,
+  OPENING_TEXTS,
+} from '@dunari/core/lib/objectives';
+import {
   addMonths,
   monthNumber,
   shortMonth,
@@ -32,9 +40,11 @@ import { colorOf } from '../../components/CategoryIcon';
 import { Cents } from '../../components/Cents';
 import { AreaLine, Donut, StackedBar } from '../../components/charts';
 import { Legend } from '../../components/Legend';
+import { Meter } from '../../components/Meter';
+import { OpeningModal } from '../../components/OpeningModal';
 import { Card } from '../../components/PageHeader';
 import { StatCard } from '../../components/StatCard';
-import { useEntryModal } from '../../components/useEntryModal';
+import { useEntryModal, useEntryTarget } from '../../components/useEntryModal';
 import { useListMotion } from '../../motion/useListMotion';
 import { categoryColor } from '../../theme';
 import { IncomesCard } from './IncomesCard';
@@ -43,14 +53,25 @@ import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { MonthHeader, type PeriodProps } from './MonthHeader';
 
 export function MonthPage({ month, onMonth }: PeriodProps) {
+  const filtered = useFilteredSpace();
   const { space, categories, expenses, incomes, filtering, filteringIncomes } =
-    useFilteredSpace();
-  const goals = goalsOfMonth(useSpace(), month);
+    filtered;
+  const ledger = useSpace();
+  const goals = goalsOfMonth(ledger, month);
+  const featured = featuredObjective(
+    objectiveRows(ledger.objectives, ledger.deposits),
+  );
+  const opening = useEntryTarget<never>();
   const biggest = useListMotion<HTMLUListElement>();
   const { openExpense, openIncome, modal } = useEntryModal(month);
   const entries = monthEntries(expenses, month);
   const summary = monthSummary(expenses, incomes, month);
-  const rows = yearRows(expenses, incomes, yearOf(month));
+  const rows = yearRows(
+    expenses,
+    incomes,
+    yearOf(month),
+    countedOpening(filtered),
+  );
   const position = monthNumber(month) - 1;
   const accumulatedCents = rows[position].accumulatedCents;
   const due = nextDue(expenses, new Date());
@@ -82,7 +103,16 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
 
       <div className="dunari-grid" data-layout="hero">
         <Card className="dunari-hero">
-          <p className="dunari-eyebrow">{SCREEN_TEXTS.accumulated}</p>
+          <header className="dunari-hero-head">
+            <p className="dunari-eyebrow">{SCREEN_TEXTS.accumulated}</p>
+            <button
+              type="button"
+              className="dunari-link"
+              onClick={() => opening.open()}
+            >
+              {OPENING_TEXTS.open}
+            </button>
+          </header>
           <p
             className="dunari-figure"
             data-size="xl"
@@ -123,6 +153,16 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
               {entryCountIn(carried.length, addMonths(month, 1))}
             </p>
           </Card>
+          {featured && (
+            <Card title={OBJECTIVE_TEXTS.panel}>
+              <p className="dunari-objective-name">{featured.objective.name}</p>
+              <Meter
+                label={featured.objective.name}
+                percent={featured.percent}
+              />
+              <p className="dunari-caption">{objectiveProgress(featured)}</p>
+            </Card>
+          )}
         </div>
       </div>
 
@@ -227,6 +267,12 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
         />
       </div>
       {modal}
+      <OpeningModal
+        opened={opening.target.opened}
+        turn={opening.target.turn}
+        month={month}
+        onClose={opening.close}
+      />
     </>
   );
 }

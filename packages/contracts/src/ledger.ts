@@ -67,6 +67,38 @@ export interface ContributionView extends ContributionFields {
   deleted: boolean;
 }
 
+export interface ObjectiveFields {
+  name: string;
+  targetCents: number;
+  featured: boolean;
+}
+
+export interface ObjectiveView extends ObjectiveFields {
+  id: string;
+  deleted: boolean;
+}
+
+export interface DepositFields {
+  objectiveId: string;
+  month: string;
+  amountCents: number;
+}
+
+export interface DepositView extends DepositFields {
+  id: string;
+  deleted: boolean;
+}
+
+export interface OpeningBalanceFields {
+  month: string;
+  amountCents: number;
+}
+
+export interface OpeningBalanceView extends OpeningBalanceFields {
+  id: string;
+  deleted: boolean;
+}
+
 export type ChangeOperation = { opId: string } & (
   | { type: 'expense.put'; id: string; data: ExpenseFields }
   | { type: 'expense.delete'; id: string }
@@ -77,6 +109,12 @@ export type ChangeOperation = { opId: string } & (
   | { type: 'goal.delete'; id: string }
   | { type: 'contribution.put'; id: string; data: ContributionFields }
   | { type: 'contribution.delete'; id: string }
+  | { type: 'objective.put'; id: string; data: ObjectiveFields }
+  | { type: 'objective.delete'; id: string }
+  | { type: 'deposit.put'; id: string; data: DepositFields }
+  | { type: 'deposit.delete'; id: string }
+  | { type: 'opening.put'; id: string; data: OpeningBalanceFields }
+  | { type: 'opening.delete'; id: string }
 );
 
 export type Draft<T = ChangeOperation> = T extends unknown
@@ -105,4 +143,7 @@ export interface ChangeFeed {
   incomes: IncomeView[];
   goals: GoalView[];
   contributions: ContributionView[];
+  objectives: ObjectiveView[];
+  deposits: DepositView[];
+  openingBalances: OpeningBalanceView[];
 }

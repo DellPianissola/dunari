@@ -5,9 +5,11 @@ import { freezeToday, THIS_MONTH } from '../../testing/clock';
 import { renderScreen } from '../../testing/render';
 import {
   contributionView,
+  depositView,
   expenseView,
   goalView,
   incomeView,
+  objectiveView,
   SOLO_SPACE,
   spaceValue,
 } from '../../testing/space';
@@ -38,6 +40,7 @@ const power = expenseView({
   day: null,
 });
 const onEditExpense = jest.fn();
+const onOpening = jest.fn();
 
 const show = async (patch: Parameters<typeof spaceValue>[0]) => {
   jest.mocked(useSpace).mockReturnValue(
@@ -56,6 +59,7 @@ const show = async (patch: Parameters<typeof spaceValue>[0]) => {
         onAddIncome={jest.fn()}
         onEditIncome={jest.fn()}
         onEditExpense={onEditExpense}
+        onOpening={onOpening}
       />
     </LedgerFilterProvider>,
   );
@@ -144,5 +148,36 @@ describe('MonthScreen', () => {
     expect(
       screen.getByLabelText('Sobra depois das metas, R$ 2.680,00'),
     ).toBeOnTheScreen();
+  });
+
+  it('opens the opening balance and restarts the accumulated balance from it', async () => {
+    await show({
+      expenses: [],
+      incomes: [],
+      openingBalances: [
+        { id: 'o1', month: THIS_MONTH, amountCents: -150000, deleted: false },
+      ],
+    });
+
+    expect(screen.getByText('-R$ 1.500,00')).toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Saldo inicial' }),
+    );
+    expect(onOpening).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the featured objective, and no card without one', async () => {
+    await show({});
+    expect(headers()).not.toContain('Objetivo');
+
+    await show({ objectives: [objectiveView()], deposits: [depositView()] });
+    expect(headers()).toContain('Objetivo');
+    expect(
+      screen.getByText('Viagem · R$ 2.500,00 de R$ 10.000,00'),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('progressbar', { name: 'Viagem' })).toHaveProp(
+      'accessibilityValue',
+      { min: 0, max: 100, now: 25 },
+    );
   });
 });

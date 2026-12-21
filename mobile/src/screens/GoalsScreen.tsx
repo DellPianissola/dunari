@@ -1,12 +1,14 @@
-import type { GoalView } from '@dunari/contracts/ledger';
+import type { GoalView, ObjectiveView } from '@dunari/contracts/ledger';
 import { GOAL_TEXTS, goalsOfMonth, yearGoals } from '@dunari/core/lib/goals';
 import { monthLabel, type YearMonth, yearOf } from '@dunari/core/lib/month';
+import { OBJECTIVE_TEXTS, objectiveRows } from '@dunari/core/lib/objectives';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { Button } from '../components/Button';
 import { Card, MutedLine } from '../components/Card';
 import { MonthBars } from '../components/charts/MonthBars';
 import { GoalRow } from '../components/GoalRow';
 import { MonthNavigator } from '../components/MonthNavigator';
+import { ObjectiveRow } from '../components/ObjectiveRow';
 import { ScreenScroll } from '../components/ScreenScroll';
 import {
   balanceColor,
@@ -22,6 +24,9 @@ interface Props {
   onMonth: (month: YearMonth) => void;
   onAddGoal: () => void;
   onEditGoal: (goal: GoalView) => void;
+  onAddObjective: () => void;
+  onEditObjective: (objective: ObjectiveView) => void;
+  onDeposit: (objective: ObjectiveView) => void;
 }
 
 export function GoalsScreen({
@@ -30,10 +35,14 @@ export function GoalsScreen({
   onMonth,
   onAddGoal,
   onEditGoal,
+  onAddObjective,
+  onEditObjective,
+  onDeposit,
 }: Props) {
   const { colors } = useTheme();
   const ledger = useSpace();
   const { rows, totals, leftCents } = goalsOfMonth(ledger, month);
+  const objectives = objectiveRows(ledger.objectives, ledger.deposits);
 
   return (
     <ScreenScroll
@@ -103,6 +112,26 @@ export function GoalsScreen({
             month: row.month,
             cents: [row.plannedCents, row.doneCents],
           }))}
+        />
+      </Card>
+      <Card title={OBJECTIVE_TEXTS.section}>
+        <MutedLine text={OBJECTIVE_TEXTS.lead} />
+        {objectives.length === 0 ? (
+          <MutedLine text={OBJECTIVE_TEXTS.none} />
+        ) : null}
+        {objectives.map((row) => (
+          <ObjectiveRow
+            key={row.objective.id}
+            row={row}
+            onEdit={onEditObjective}
+            onDeposit={onDeposit}
+          />
+        ))}
+        <Button
+          label={OBJECTIVE_TEXTS.add}
+          onPress={onAddObjective}
+          variant="quiet"
+          icon="plus"
         />
       </Card>
     </ScreenScroll>
