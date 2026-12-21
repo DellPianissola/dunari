@@ -101,6 +101,22 @@ describe('WorkspaceScreen', () => {
     expect(screen.getByLabelText('Buscar por nome').props.value).toBe('nada');
   });
 
+  it('opens the goals without the ledger filter and a new goal from there', async () => {
+    await renderScreen(<WorkspaceScreen />);
+    await fireEvent.press(screen.getByLabelText('Mês seguinte'));
+    await fireEvent.press(tab('Metas'));
+
+    expect(tab('Metas')).toBeSelected();
+    expect(screen.getByText('Metas de Janeiro 2027')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Buscar por nome')).toBeNull();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Adicionar meta' }),
+    );
+    expect(screen.getByText('Nova meta')).toBeOnTheScreen();
+    expect(screen.getByText('Neste mês · Janeiro 2027')).toBeOnTheScreen();
+  });
+
   it('opens the expense of a row for editing', async () => {
     await renderScreen(<WorkspaceScreen />);
     await fireEvent.press(tab('Lançamentos'));

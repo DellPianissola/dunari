@@ -1,3 +1,4 @@
+import type { ContributionView, GoalView } from '@dunari/contracts/ledger';
 import type {
   CategoryView,
   ExpenseView,
@@ -68,6 +69,32 @@ export function incomeView(patch: Partial<IncomeView> = {}): IncomeView {
     month: '2026-12',
     amountCents: 650000,
     memberId: 'ana',
+    deleted: false,
+    ...patch,
+  };
+}
+
+export function goalView(patch: Partial<GoalView> = {}): GoalView {
+  return {
+    id: 'goal-1',
+    name: 'Reserva',
+    fixedCents: 50000,
+    percentBps: 1000,
+    startMonth: '2026-10',
+    endMonth: null,
+    deleted: false,
+    ...patch,
+  };
+}
+
+export function contributionView(
+  patch: Partial<ContributionView> = {},
+): ContributionView {
+  return {
+    id: 'contribution-1',
+    goalId: 'goal-1',
+    month: '2026-12',
+    amountCents: 30000,
     deleted: false,
     ...patch,
   };

@@ -14,9 +14,10 @@ export default defineConfig({
         rewrite: (path) => path.replace(/^\/api/, ''),
       },
     },
-    hmr: process.env.VITE_HMR_PORT
-      ? { clientPort: Number(process.env.VITE_HMR_PORT) }
+    port: process.env.VITE_DEV_PORT
+      ? Number(process.env.VITE_DEV_PORT)
       : undefined,
+    strictPort: Boolean(process.env.VITE_DEV_PORT),
     fs: {
       allow: [workspaceRoot],
     },

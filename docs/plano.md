@@ -51,10 +51,11 @@ Feita em parte em 2026-12-19.
 
 ## Fase 4 — Metas e horizonte
 
-Adiantada em parte em 2026-12-20, a pedido do dono, só na web.
+Adiantada em parte em 2026-12-20, a pedido do dono.
 
 - Metas do mês, com valor fixo e parte das entradas (ADR 0008).
-  Feito na web, conferido no navegador; falta o app.
+  Feito na web, conferido no navegador. No app, feito em 2026-12-21, sem conferir num
+  aparelho.
 - Lançar vários gastos de uma vez e importar a planilha `.xlsx` (ADR 0012). Feito na web; a
   importação foi conferida no navegador até a revisão, sem gravar.
 - **Falta**: objetivos e aportes, saldo inicial (ADR 0008); tela de criar, editar e arquivar

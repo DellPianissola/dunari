@@ -10,6 +10,7 @@ import { emptyText } from '@dunari/core/lib/filters';
 import { formatCents } from '@dunari/core/lib/money';
 import { entryCount, SCREEN_TEXTS, SCREENS } from '@dunari/core/lib/screens';
 import { CategoryBadge } from '../../components/CategoryIcon';
+import { Cents } from '../../components/Cents';
 import { Card } from '../../components/PageHeader';
 import { useEntryModal } from '../../components/useEntryModal';
 import { useListMotion } from '../../motion/useListMotion';
@@ -39,7 +40,8 @@ export function EntriesPage({ month, onMonth }: PeriodProps) {
           title={SCREEN_TEXTS.entriesOfMonth}
           action={
             <span className="dunari-caption">
-              {entryCount(entries.length)} · {formatCents(summary.expenseCents)}
+              {entryCount(entries.length)} ·{' '}
+              <Cents value={summary.expenseCents} />
             </span>
           }
         >

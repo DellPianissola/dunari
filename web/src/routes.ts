@@ -1,6 +1,5 @@
 import { type MouseEvent, useEffect, useSyncExternalStore } from 'react';
-import { GOAL_TEXTS } from '@dunari/core/lib/goals';
-import { type ScreenKey, SCREENS } from '@dunari/core/lib/screens';
+import type { ScreenKey } from '@dunari/core/lib/screens';
 
 export const PATHS = {
   month: '/',
@@ -11,14 +10,7 @@ export const PATHS = {
   signUp: '/cadastro',
 } as const;
 
-export type WebScreen = ScreenKey | 'goals';
-
-export const WEB_SCREENS: { key: WebScreen; label: string }[] = [
-  ...SCREENS,
-  { key: 'goals', label: GOAL_TEXTS.screen },
-];
-
-export const SCREEN_PATHS: Record<WebScreen, string> = {
+export const SCREEN_PATHS: Record<ScreenKey, string> = {
   month: PATHS.month,
   entries: PATHS.entries,
   year: PATHS.year,
@@ -49,8 +41,8 @@ function withoutTrailingSlash(path: string): string {
   return path.replace(/\/+$/, '') || PATHS.month;
 }
 
-export function screenAt(path: string): WebScreen | null {
-  const match = (Object.keys(SCREEN_PATHS) as WebScreen[]).find(
+export function screenAt(path: string): ScreenKey | null {
+  const match = (Object.keys(SCREEN_PATHS) as ScreenKey[]).find(
     (key) => SCREEN_PATHS[key] === path,
   );
   return match ?? null;

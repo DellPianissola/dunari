@@ -1,16 +1,10 @@
-import { useState } from 'react';
 import { formatCents } from '@dunari/core/lib/money';
+import { useCountUp } from '../motion/useCountUp';
 
 export function Cents({ value }: { value: number }) {
-  const [shown, setShown] = useState({ value, changed: false });
-  if (shown.value !== value) setShown({ value, changed: true });
-
+  const figure = useCountUp<HTMLSpanElement>(value, formatCents);
   return (
-    <span
-      key={value}
-      className="dunari-cents"
-      data-changed={shown.changed || undefined}
-    >
+    <span ref={figure} className="dunari-cents">
       {formatCents(value)}
     </span>
   );

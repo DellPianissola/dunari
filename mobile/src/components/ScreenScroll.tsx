@@ -15,10 +15,16 @@ export const SCREEN_SCROLL_ID = 'screen-scroll';
 interface Props {
   title: string;
   navigator: ReactNode;
+  filtered?: boolean;
   children: ReactNode;
 }
 
-export function ScreenScroll({ title, navigator, children }: Props) {
+export function ScreenScroll({
+  title,
+  navigator,
+  filtered = true,
+  children,
+}: Props) {
   const { colors } = useTheme();
   const { status, sync } = useSpace();
   const [pulled, setPulled] = useState(false);
@@ -49,7 +55,7 @@ export function ScreenScroll({ title, navigator, children }: Props) {
         {title}
       </Text>
       {navigator}
-      <FilterBar />
+      {filtered ? <FilterBar /> : null}
       {children}
     </ScrollView>
   );

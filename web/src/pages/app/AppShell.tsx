@@ -12,18 +12,15 @@ import {
   type YearMonth,
   yearOf,
 } from '@dunari/core/lib/month';
-import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
+import {
+  SCREEN_TEXTS,
+  type ScreenKey,
+  SCREENS,
+} from '@dunari/core/lib/screens';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { BrandLockup } from '../../components/brand/BrandMark';
 import { ImportModal } from '../../components/ImportModal';
-import {
-  isPlainClick,
-  navigate,
-  SCREEN_PATHS,
-  screenAt,
-  WEB_SCREENS,
-  type WebScreen,
-} from '../../routes';
+import { isPlainClick, navigate, SCREEN_PATHS, screenAt } from '../../routes';
 import { ICON_SIZE } from '../../theme';
 import { AccountMenu } from './AccountMenu';
 import { EntriesPage } from './EntriesPage';
@@ -36,7 +33,7 @@ import { YearPage } from './YearPage';
 import './app.css';
 import './tools.css';
 
-const ICONS: Record<WebScreen, Icon> = {
+const ICONS: Record<ScreenKey, Icon> = {
   month: IconCalendarMonth,
   entries: IconList,
   year: IconChartBar,
@@ -61,12 +58,12 @@ export function AppShell({ path }: { path: string }) {
           aria-label={SCREEN_TEXTS.mainNav}
           style={
             {
-              '--nav-index': WEB_SCREENS.findIndex(({ key }) => key === screen),
-              '--nav-count': WEB_SCREENS.length,
+              '--nav-index': SCREENS.findIndex(({ key }) => key === screen),
+              '--nav-count': SCREENS.length,
             } as CSSProperties
           }
         >
-          {WEB_SCREENS.map(({ key, label }) => {
+          {SCREENS.map(({ key, label }) => {
             const ScreenIcon = ICONS[key];
             return (
               <a

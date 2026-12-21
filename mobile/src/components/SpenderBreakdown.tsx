@@ -4,7 +4,7 @@ import type { YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { categoryHex, useTheme } from '../theme/theme';
-import { Card, EmptyLine } from './Card';
+import { Card, MutedLine } from './Card';
 import { StackedBar } from './charts/StackedBar';
 import { ShareRow } from './ShareRow';
 
@@ -18,7 +18,7 @@ export function SpenderBreakdown({ month }: { month: YearMonth }) {
   return (
     <Card title={SCREEN_TEXTS.byMember}>
       {shares.length === 0 ? (
-        <EmptyLine text={SCREEN_TEXTS.noExpenses} />
+        <MutedLine text={SCREEN_TEXTS.noExpenses} />
       ) : (
         <>
           <StackedBar

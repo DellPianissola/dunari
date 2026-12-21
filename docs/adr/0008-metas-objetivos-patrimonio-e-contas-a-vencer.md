@@ -74,7 +74,6 @@ especificação.
   "sobra depois das metas" ao lado. Trocar é mudar uma conta no cliente.
 - **Parte das entradas sobre quais entradas?** Hoje, a soma de todas as do mês. A versão
   anterior desta ADR previa escolher uma entrada como base.
-- **Metas no app**: a tela existe só na web; o app ainda não mostra nem edita metas.
 
 - **Rótulo na tela: "Patrimônio" ou "Saldo acumulado".** O número não conhece conta bancária,
   investimento nem dívida; chamar de patrimônio promete o que o app não mede. O código usa

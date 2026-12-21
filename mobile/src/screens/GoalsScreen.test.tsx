@@ -1,0 +1,172 @@
+import { fireEvent, screen } from '@testing-library/react-native';
+import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { THIS_MONTH } from '../../testing/clock';
+import { renderScreen } from '../../testing/render';
+import {
+  contributionView,
+  expenseView,
+  goalView,
+  incomeView,
+  spaceValue,
+} from '../../testing/space';
+import { GoalsScreen } from './GoalsScreen';
+
+jest.mock('@dunari/core/sync/SpaceContext', () => ({
+  useSpace: jest.fn(),
+}));
+
+const goal = goalView();
+const onAddGoal = jest.fn();
+const onEditGoal = jest.fn();
+const onMonth = jest.fn();
+const DONE = 'Quanto você já separou: Reserva';
+
+const show = async (patch: Parameters<typeof spaceValue>[0] = {}) => {
+  const space = spaceValue({
+    goals: [goal],
+    contributions: [contributionView()],
+    incomes: [incomeView()],
+    expenses: [expenseView({ kind: 'ONE_OFF', startMonth: THIS_MONTH })],
+    ...patch,
+  });
+  jest.mocked(useSpace).mockReturnValue(space);
+  await renderScreen(
+    <GoalsScreen
+      title="Metas"
+      month={THIS_MONTH}
+      onMonth={onMonth}
+      onAddGoal={onAddGoal}
+      onEditGoal={onEditGoal}
+    />,
+  );
+  return space;
+};
+
+beforeEach(() => jest.clearAllMocks());
+
+describe('GoalsScreen', () => {
+  it('shows what was planned, what was saved and what is left of the month', async () => {
+    await show();
+
+    expect(screen.getByLabelText('Planejado, R$ 1.150,00')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Guardado, R$ 300,00')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText('Sobra depois das metas, R$ 3.180,00'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Metas de Dezembro 2026')).toBeOnTheScreen();
+    expect(screen.getByText('26% do planejado')).toBeOnTheScreen();
+    expect(screen.getByText('Falta R$ 850,00')).toBeOnTheScreen();
+    expect(screen.getByRole('progressbar', { name: 'Reserva' })).toHaveProp(
+      'accessibilityValue',
+      { min: 0, max: 100, now: 26 },
+    );
+    expect(screen.getByLabelText(DONE).props.value).toBe('300,00');
+  });
+
+  it('leaves the ledger filter out', async () => {
+    await show();
+
+    expect(screen.queryByLabelText('Buscar por nome')).toBeNull();
+  });
+
+  it('saves what was typed as put aside', async () => {
+    const space = await show();
+
+    await fireEvent.changeText(screen.getByLabelText(DONE), '450');
+    await fireEvent(screen.getByLabelText(DONE), 'endEditing');
+
+    expect(space.setGoalDone).toHaveBeenCalledWith(goal.id, THIS_MONTH, 45000);
+  });
+
+  it('puts the saved amount back when what was typed is not an amount', async () => {
+    const space = await show();
+
+    await fireEvent.changeText(screen.getByLabelText(DONE), 'abc');
+    await fireEvent(screen.getByLabelText(DONE), 'endEditing');
+
+    expect(space.setGoalDone).not.toHaveBeenCalled();
+    expect(screen.getByLabelText(DONE).props.value).toBe('300,00');
+  });
+
+  it('saves what was typed when the screen goes away before the field is left', async () => {
+    const space = await show();
+
+    await fireEvent.changeText(screen.getByLabelText(DONE), '450');
+    await screen.unmount();
+
+    expect(space.setGoalDone).toHaveBeenCalledTimes(1);
+    expect(space.setGoalDone).toHaveBeenCalledWith(goal.id, THIS_MONTH, 45000);
+  });
+
+  it('saves once when the field was left before the screen goes away', async () => {
+    const space = await show();
+
+    await fireEvent.changeText(screen.getByLabelText(DONE), '450');
+    await fireEvent(screen.getByLabelText(DONE), 'endEditing');
+    await screen.unmount();
+
+    expect(space.setGoalDone).toHaveBeenCalledTimes(1);
+  });
+
+  it('marks the goal as met with the amount of the month', async () => {
+    const space = await show();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Marcar como cumprida: Reserva' }),
+    );
+
+    expect(space.setGoalDone).toHaveBeenCalledWith(goal.id, THIS_MONTH, 115000);
+  });
+
+  it('says the goal is met and offers nothing more to mark', async () => {
+    await show({ contributions: [contributionView({ amountCents: 115000 })] });
+
+    expect(screen.getByText('Meta cumprida')).toBeOnTheScreen();
+    expect(
+      screen.queryByRole('button', { name: 'Marcar como cumprida: Reserva' }),
+    ).toBeNull();
+  });
+
+  it('opens the goal of a row and a new one', async () => {
+    await show();
+
+    await fireEvent.press(
+      screen.getByLabelText(
+        'Reserva, R$ 500,00 + 10% das entradas, R$ 1.150,00',
+      ),
+    );
+    expect(onEditGoal).toHaveBeenCalledWith(goal);
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Adicionar meta' }),
+    );
+    expect(onAddGoal).toHaveBeenCalled();
+  });
+
+  it('explains goals when the month has none', async () => {
+    await show({ goals: [goalView({ endMonth: '2026-11' })] });
+
+    expect(
+      screen.getByText(/Diga quanto quer investir ou guardar por mês/),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/do planejado/)).toBeNull();
+  });
+
+  it('draws the year with what was planned and what was saved', async () => {
+    await show();
+
+    expect(
+      screen.getByLabelText('No ano, Planejado, Guardado'),
+    ).toBeOnTheScreen();
+    expect(screen.getByTestId('bar-2026-12-0')).toHaveStyle({ height: '100%' });
+    expect(screen.getByTestId('bar-2026-12-1')).toHaveStyle({ height: '26%' });
+    expect(screen.getByTestId('bar-2026-09-0')).toHaveStyle({ height: '0%' });
+  });
+
+  it('steps to the neighbour months', async () => {
+    await show();
+
+    await fireEvent.press(screen.getByLabelText('Mês seguinte'));
+    expect(onMonth).toHaveBeenLastCalledWith('2027-01');
+  });
+});

@@ -5,8 +5,9 @@ import type {
   GoalView,
   IncomeView,
 } from '@dunari/contracts/ledger';
+import type { SpaceData } from '../sync/spaceStore';
 import { type Built, fieldsOf } from './entryForms';
-import { monthIncomes } from './ledger';
+import { monthIncomes, monthSummary } from './ledger';
 import { GOAL_LIMITS, LEDGER_LIMITS } from './limits';
 import { formatAmount, formatCents, parseCents } from './money';
 import { addMonths, monthsOfYear, type YearMonth } from './month';
@@ -158,6 +159,36 @@ export function goalTotals(rows: GoalRow[]): GoalTotals {
 
 export function leftAfterGoals(balanceCents: number, rows: GoalRow[]): number {
   return balanceCents - goalTotals(rows).plannedCents;
+}
+
+export interface MonthGoals {
+  rows: GoalRow[];
+  totals: GoalTotals;
+  incomeCents: number;
+  leftCents: number;
+}
+
+export function goalsOfMonth(
+  ledger: Pick<SpaceData, 'goals' | 'contributions' | 'incomes' | 'expenses'>,
+  month: YearMonth,
+): MonthGoals {
+  const rows = monthGoals(
+    ledger.goals,
+    ledger.contributions,
+    ledger.incomes,
+    month,
+  );
+  const { incomeCents, balanceCents } = monthSummary(
+    ledger.expenses,
+    ledger.incomes,
+    month,
+  );
+  return {
+    rows,
+    totals: goalTotals(rows),
+    incomeCents,
+    leftCents: leftAfterGoals(balanceCents, rows),
+  };
 }
 
 export function goalsCaption(rows: GoalRow[]): string {
@@ -342,8 +373,16 @@ export function goalDoneDrafts(
   ];
 }
 
-export function parseDoneCents(text: string): number | null {
+function parseDoneCents(text: string): number | null {
   const clean = text.trim();
   if (clean === '' || /^0+([.,]0{1,2})?$/.test(clean)) return 0;
   return parseCents(clean);
+}
+
+export type DoneChange = { cents: number } | { invalid: true } | null;
+
+export function doneChange(text: string, doneCents: number): DoneChange {
+  const cents = parseDoneCents(text);
+  if (cents === null) return { invalid: true };
+  return cents === doneCents ? null : { cents };
 }

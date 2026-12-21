@@ -30,6 +30,7 @@ export const CATEGORY_TINT = tokens.opacity.categoryTint;
 
 export const MOTION = {
   easeOut: `cubic-bezier(${tokens.motion.easeOut.join(', ')})`,
+  easeOutPoints: tokens.motion.easeOut,
   easeInOut: `cubic-bezier(${tokens.motion.easeInOut.join(', ')})`,
   spring: `linear(${tokens.motion.spring.join(', ')})`,
   duration: tokens.motion.duration,

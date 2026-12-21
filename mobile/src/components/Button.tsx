@@ -16,6 +16,7 @@ type Variant = 'primary' | 'quiet' | 'danger';
 
 interface Props {
   label: string;
+  accessibilityLabel?: string;
   onPress: () => void;
   variant?: Variant;
   disabled?: boolean;
@@ -25,6 +26,7 @@ interface Props {
 
 export function Button({
   label,
+  accessibilityLabel = label,
   onPress,
   variant = 'primary',
   disabled = false,
@@ -44,7 +46,7 @@ export function Button({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       accessibilityState={{ disabled: blocked, busy }}
       disabled={blocked}
       onPress={onPress}

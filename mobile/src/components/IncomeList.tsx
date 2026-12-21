@@ -7,7 +7,7 @@ import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { useTheme } from '../theme/theme';
 import { Button } from './Button';
-import { Card, EmptyLine } from './Card';
+import { Card, MutedLine } from './Card';
 import { ListRow } from './ListRow';
 
 interface Props {
@@ -24,7 +24,7 @@ export function IncomeList({ month, onAdd, onEdit }: Props) {
   return (
     <Card title={SCREEN_TEXTS.monthIncomes}>
       {rows.length === 0 ? (
-        <EmptyLine text={emptyText('incomes', filteringIncomes)} />
+        <MutedLine text={emptyText('incomes', filteringIncomes)} />
       ) : (
         <View>
           {rows.map((income) => (

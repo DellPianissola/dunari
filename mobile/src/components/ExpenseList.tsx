@@ -10,7 +10,7 @@ import { formatCents } from '@dunari/core/lib/money';
 import { shortDate, type YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
-import { Card, EmptyLine } from './Card';
+import { Card, MutedLine } from './Card';
 import { ExpenseRow } from './ExpenseRow';
 
 interface Props {
@@ -26,7 +26,7 @@ export function ExpenseList({ month, onEdit }: Props) {
   return (
     <Card title={SCREEN_TEXTS.expenses} aside={formatCents(expenseCents)}>
       {entries.length === 0 ? (
-        <EmptyLine text={emptyText('expenses', filtering)} />
+        <MutedLine text={emptyText('expenses', filtering)} />
       ) : (
         <View>
           {entries.map((entry) => {

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
+import type { GoalView } from '@dunari/contracts/ledger';
 import type { ExpenseView, IncomeView } from '@dunari/core/api/spaces';
 import { addMonths, monthOf, yearOf } from '@dunari/core/lib/month';
 import { SCREENS, type ScreenKey } from '@dunari/core/lib/screens';
@@ -7,35 +8,29 @@ import { LedgerFilterProvider } from '@dunari/core/sync/ledgerFilter';
 import { AccountSheet } from '../components/AccountSheet';
 import { AppHeader } from '../components/AppHeader';
 import { ExpenseSheet } from '../components/ExpenseSheet';
+import { GoalSheet } from '../components/GoalSheet';
 import { IncomeSheet } from '../components/IncomeSheet';
 import { SyncNotice } from '../components/SyncNotice';
 import { TabBar } from '../components/TabBar';
 import { useTheme } from '../theme/theme';
+import { useEditing } from '../components/useEditing';
 import { EntriesScreen } from './EntriesScreen';
+import { GoalsScreen } from './GoalsScreen';
 import { MonthScreen } from './MonthScreen';
 import { YearScreen } from './YearScreen';
 
-interface Editing<T> {
-  open: boolean;
-  target: T | null;
-}
-
-const CLOSED = { open: false, target: null };
 const MONTHS_IN_YEAR = 12;
 
 export function WorkspaceScreen() {
   const { colors } = useTheme();
   const [screen, setScreen] = useState<ScreenKey>('month');
   const [month, setMonth] = useState(() => monthOf(new Date()));
-  const [expense, setExpense] = useState<Editing<ExpenseView>>(CLOSED);
-  const [income, setIncome] = useState<Editing<IncomeView>>(CLOSED);
+  const expense = useEditing<ExpenseView>();
+  const income = useEditing<IncomeView>();
+  const goal = useEditing<GoalView>();
   const [accountOpen, setAccountOpen] = useState(false);
 
   const title = SCREENS.find((item) => item.key === screen)?.label ?? '';
-  const editExpense = (target: ExpenseView | null) =>
-    setExpense({ open: true, target });
-  const editIncome = (target: IncomeView | null) =>
-    setIncome({ open: true, target });
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -48,9 +43,9 @@ export function WorkspaceScreen() {
               title={title}
               month={month}
               onMonth={setMonth}
-              onAddIncome={() => editIncome(null)}
-              onEditIncome={editIncome}
-              onEditExpense={editExpense}
+              onAddIncome={() => income.edit(null)}
+              onEditIncome={income.edit}
+              onEditExpense={expense.edit}
             />
           ) : null}
           {screen === 'entries' ? (
@@ -58,10 +53,10 @@ export function WorkspaceScreen() {
               title={title}
               month={month}
               onMonth={setMonth}
-              onAddExpense={() => editExpense(null)}
-              onEditExpense={editExpense}
-              onAddIncome={() => editIncome(null)}
-              onEditIncome={editIncome}
+              onAddExpense={() => expense.edit(null)}
+              onEditExpense={expense.edit}
+              onAddIncome={() => income.edit(null)}
+              onEditIncome={income.edit}
             />
           ) : null}
           {screen === 'year' ? (
@@ -75,6 +70,15 @@ export function WorkspaceScreen() {
               }
             />
           ) : null}
+          {screen === 'goals' ? (
+            <GoalsScreen
+              title={title}
+              month={month}
+              onMonth={setMonth}
+              onAddGoal={() => goal.edit(null)}
+              onEditGoal={goal.edit}
+            />
+          ) : null}
         </View>
       </LedgerFilterProvider>
       <TabBar active={screen} onSelect={setScreen} />
@@ -82,13 +86,19 @@ export function WorkspaceScreen() {
         visible={expense.open}
         expense={expense.target}
         month={month}
-        onClose={() => setExpense((current) => ({ ...current, open: false }))}
+        onClose={expense.close}
       />
       <IncomeSheet
         visible={income.open}
         income={income.target}
         month={month}
-        onClose={() => setIncome((current) => ({ ...current, open: false }))}
+        onClose={income.close}
+      />
+      <GoalSheet
+        visible={goal.open}
+        goal={goal.target}
+        month={month}
+        onClose={goal.close}
       />
       <AccountSheet
         visible={accountOpen}

@@ -1268,14 +1268,6 @@
   }
 }
 
-@keyframes dunari-figure-in {
-  from {
-    opacity: 0;
-    filter: blur(var(--dunari-size-figure-blur));
-    transform: translateY(0.12em);
-  }
-}
-
 @keyframes dunari-step-in {
   from {
     opacity: 0;
@@ -1402,11 +1394,6 @@
 
   .dunari-filter-count {
     animation: dunari-pop var(--dunari-duration-spring) var(--dunari-spring);
-  }
-
-  .dunari-cents[data-changed] {
-    animation: dunari-figure-in var(--dunari-duration-base)
-      var(--dunari-ease-out);
   }
 
   .dunari-sync,

@@ -16,6 +16,7 @@ const SCREEN_ICONS: Record<ScreenKey, IconName> = {
   month: 'calendar-month-outline',
   entries: 'format-list-bulleted',
   year: 'chart-bar',
+  goals: 'piggy-bank-outline',
 };
 
 interface Props {

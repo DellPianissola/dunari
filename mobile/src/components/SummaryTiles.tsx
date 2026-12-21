@@ -1,20 +1,20 @@
-import { StyleSheet, View } from 'react-native';
 import type { MonthSummary } from '@dunari/core/lib/ledger';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
-import { SPACING, useTheme } from '../theme/theme';
-import { balanceColor, StatTile } from './StatTile';
+import { useTheme } from '../theme/theme';
+import { balanceColor, StatTile, TileRow, TileStack } from './StatTile';
 
 interface Props {
   summary: MonthSummary;
   balanceLabel: string;
+  after?: { label: string; cents: number };
 }
 
-export function SummaryTiles({ summary, balanceLabel }: Props) {
+export function SummaryTiles({ summary, balanceLabel, after }: Props) {
   const { colors } = useTheme();
 
   return (
-    <View style={styles.tiles}>
-      <View style={styles.row}>
+    <TileStack>
+      <TileRow>
         <StatTile
           label={SCREEN_TEXTS.incomes}
           cents={summary.incomeCents}
@@ -27,25 +27,25 @@ export function SummaryTiles({ summary, balanceLabel }: Props) {
           color={colors.accent}
           icon="arrow-top-right"
         />
-      </View>
-      <View style={styles.row}>
+      </TileRow>
+      <TileRow>
         <StatTile
           label={balanceLabel}
           cents={summary.balanceCents}
           color={balanceColor(summary.balanceCents, colors)}
           icon="scale-balance"
         />
-      </View>
-    </View>
+      </TileRow>
+      {after ? (
+        <TileRow>
+          <StatTile
+            label={after.label}
+            cents={after.cents}
+            color={balanceColor(after.cents, colors)}
+            icon="target"
+          />
+        </TileRow>
+      ) : null}
+    </TileStack>
   );
 }
-
-const styles = StyleSheet.create({
-  tiles: {
-    gap: SPACING[4],
-  },
-  row: {
-    flexDirection: 'row',
-    gap: SPACING[4],
-  },
-});

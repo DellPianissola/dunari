@@ -26,11 +26,11 @@ import {
 import { categoryOf, offeredCategories } from '@dunari/core/lib/categories';
 import { ENTRY_TEXTS, KIND_OPTIONS } from '@dunari/core/lib/entryForms';
 import { isShared, spenderOptions } from '@dunari/core/lib/ledger';
-import { formatCents } from '@dunari/core/lib/money';
 import { monthLabel, type YearMonth } from '@dunari/core/lib/month';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { ICON_SIZE } from '../theme';
 import { CategoryIcon, colorOf } from './CategoryIcon';
+import { Cents } from './Cents';
 
 interface FormProps {
   month: YearMonth;
@@ -298,7 +298,9 @@ function BulkForm({ month, onClose }: FormProps) {
       <div className="dunari-modal-footer">
         <p className="dunari-bulk-total">
           {bulkSummary(build.filled)}
-          <strong>{formatCents(build.totalCents)}</strong>
+          <strong>
+            <Cents value={build.totalCents} />
+          </strong>
         </p>
         <Button variant="default" onClick={onClose}>
           {ACCOUNT_TEXTS.cancel}

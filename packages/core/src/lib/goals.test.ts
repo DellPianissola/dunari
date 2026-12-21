@@ -5,6 +5,7 @@ import type {
 } from '@dunari/contracts/ledger';
 import {
   buildGoal,
+  doneChange,
   emptyGoalForm,
   goalActiveIn,
   goalDoneDrafts,
@@ -13,11 +14,11 @@ import {
   goalRule,
   goalTargetCents,
   goalsCaption,
+  goalsOfMonth,
   goalTotals,
   leftAfterGoals,
   goalSaveDrafts,
   monthGoals,
-  parseDoneCents,
   percentLabel,
   yearGoals,
 } from './goals';
@@ -462,12 +463,54 @@ describe('goalDoneDrafts', () => {
   });
 });
 
-describe('parseDoneCents', () => {
-  it('reads an empty field and a zero as nothing', () => {
-    expect(parseDoneCents('')).toBe(0);
-    expect(parseDoneCents('0,00')).toBe(0);
-    expect(parseDoneCents('150,5')).toBe(15050);
-    expect(parseDoneCents('abc')).toBeNull();
-    expect(parseDoneCents('99.999.999,99')).toBeNull();
+describe('doneChange', () => {
+  it('reads an empty field and a zero as nothing put aside', () => {
+    expect(doneChange('', 30000)).toEqual({ cents: 0 });
+    expect(doneChange('0,00', 30000)).toEqual({ cents: 0 });
+    expect(doneChange('150,5', 30000)).toEqual({ cents: 15050 });
+  });
+
+  it('changes nothing when the amount is the one already saved', () => {
+    expect(doneChange('300,00', 30000)).toBeNull();
+    expect(doneChange('', 0)).toBeNull();
+  });
+
+  it('refuses what is not an amount', () => {
+    expect(doneChange('abc', 30000)).toEqual({ invalid: true });
+    expect(doneChange('99.999.999,99', 30000)).toEqual({ invalid: true });
+  });
+});
+
+describe('goalsOfMonth', () => {
+  const ledger = {
+    goals: [goal({ percentBps: 1000 })],
+    contributions: [contribution({ amountCents: 20000 })],
+    incomes: [
+      {
+        id: 'income',
+        name: 'Salário',
+        month: '2026-03',
+        amountCents: 400000,
+        memberId: null,
+        deleted: false,
+      },
+    ],
+    expenses: [],
+  };
+
+  it('puts the goals of the month beside what is left of the balance', () => {
+    const view = goalsOfMonth(ledger, '2026-03');
+
+    expect(view.rows.map((row) => row.targetCents)).toEqual([90000]);
+    expect(view.totals.doneCents).toBe(20000);
+    expect(view.incomeCents).toBe(400000);
+    expect(view.leftCents).toBe(310000);
+  });
+
+  it('leaves the whole balance in a month without goals', () => {
+    const view = goalsOfMonth(ledger, '2026-02');
+
+    expect(view.rows).toEqual([]);
+    expect(view.leftCents).toBe(0);
   });
 });

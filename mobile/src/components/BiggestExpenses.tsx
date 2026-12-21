@@ -8,7 +8,7 @@ import {
 import type { YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
-import { Card, EmptyLine } from './Card';
+import { Card, MutedLine } from './Card';
 import { ExpenseRow } from './ExpenseRow';
 
 interface Props {
@@ -23,7 +23,7 @@ export function BiggestExpenses({ month, onEdit }: Props) {
   return (
     <Card title={SCREEN_TEXTS.biggest}>
       {entries.length === 0 ? (
-        <EmptyLine text={SCREEN_TEXTS.noExpenses} />
+        <MutedLine text={SCREEN_TEXTS.noExpenses} />
       ) : (
         <View>
           {entries.map((entry) => (

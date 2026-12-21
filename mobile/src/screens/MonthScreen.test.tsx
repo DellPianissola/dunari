@@ -1,9 +1,12 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import { LedgerFilterProvider } from '@dunari/core/sync/ledgerFilter';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { freezeToday, THIS_MONTH } from '../../testing/clock';
 import { renderScreen } from '../../testing/render';
 import {
+  contributionView,
   expenseView,
+  goalView,
   incomeView,
   SOLO_SPACE,
   spaceValue,
@@ -45,14 +48,16 @@ const show = async (patch: Parameters<typeof spaceValue>[0]) => {
     }),
   );
   await renderScreen(
-    <MonthScreen
-      title="Visão mensal"
-      month={THIS_MONTH}
-      onMonth={jest.fn()}
-      onAddIncome={jest.fn()}
-      onEditIncome={jest.fn()}
-      onEditExpense={onEditExpense}
-    />,
+    <LedgerFilterProvider>
+      <MonthScreen
+        title="Visão mensal"
+        month={THIS_MONTH}
+        onMonth={jest.fn()}
+        onAddIncome={jest.fn()}
+        onEditIncome={jest.fn()}
+        onEditExpense={onEditExpense}
+      />
+    </LedgerFilterProvider>,
   );
 };
 
@@ -115,6 +120,29 @@ describe('MonthScreen', () => {
     expect(screen.getByLabelText('Gastos por categoria')).toBeOnTheScreen();
     expect(
       screen.getByLabelText('Saldo acumulado, Mês a mês'),
+    ).toBeOnTheScreen();
+  });
+
+  it('shows the whole balance as what is left in a month without goals', async () => {
+    await show({});
+    expect(
+      screen.getByLabelText('Sobra depois das metas, R$ 3.830,00'),
+    ).toBeOnTheScreen();
+  });
+
+  it('takes the goals out of the whole balance, whatever the filter', async () => {
+    await show({
+      goals: [goalView()],
+      contributions: [contributionView()],
+    });
+    await fireEvent.changeText(
+      screen.getByLabelText('Buscar por nome'),
+      'Feira',
+    );
+
+    expect(screen.getByLabelText('Gastos, R$ 300,00')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText('Sobra depois das metas, R$ 2.680,00'),
     ).toBeOnTheScreen();
   });
 });

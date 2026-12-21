@@ -19,12 +19,7 @@ import {
   yearRows,
 } from '@dunari/core/lib/ledger';
 import { emptyText } from '@dunari/core/lib/filters';
-import {
-  GOAL_TEXTS,
-  goalsCaption,
-  leftAfterGoals,
-  monthGoals,
-} from '@dunari/core/lib/goals';
+import { GOAL_TEXTS, goalsCaption, goalsOfMonth } from '@dunari/core/lib/goals';
 import { formatCents } from '@dunari/core/lib/money';
 import {
   addMonths,
@@ -50,18 +45,11 @@ import { MonthHeader, type PeriodProps } from './MonthHeader';
 export function MonthPage({ month, onMonth }: PeriodProps) {
   const { space, categories, expenses, incomes, filtering, filteringIncomes } =
     useFilteredSpace();
-  const whole = useSpace();
-  const goals = monthGoals(
-    whole.goals,
-    whole.contributions,
-    whole.incomes,
-    month,
-  );
+  const goals = goalsOfMonth(useSpace(), month);
   const biggest = useListMotion<HTMLUListElement>();
   const { openExpense, openIncome, modal } = useEntryModal(month);
   const entries = monthEntries(expenses, month);
   const summary = monthSummary(expenses, incomes, month);
-  const unfiltered = monthSummary(whole.expenses, whole.incomes, month);
   const rows = yearRows(expenses, incomes, yearOf(month));
   const position = monthNumber(month) - 1;
   const accumulatedCents = rows[position].accumulatedCents;
@@ -160,10 +148,10 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
         />
         <StatCard
           label={GOAL_TEXTS.afterGoals}
-          cents={leftAfterGoals(unfiltered.balanceCents, goals)}
+          cents={goals.leftCents}
           tone="balance"
           icon={IconTarget}
-          caption={goalsCaption(goals)}
+          caption={goalsCaption(goals.rows)}
         />
       </div>
 

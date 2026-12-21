@@ -44,7 +44,7 @@ export function Card({ title, aside, children }: Props) {
   );
 }
 
-export function EmptyLine({ text }: { text: string }) {
+export function MutedLine({ text }: { text: string }) {
   const { colors } = useTheme();
   return <Text style={[styles.empty, { color: colors.muted }]}>{text}</Text>;
 }

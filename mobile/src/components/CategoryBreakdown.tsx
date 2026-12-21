@@ -10,7 +10,7 @@ import type { YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { categoryHex, FONT_SIZE, FONTS, useTheme } from '../theme/theme';
-import { Card, EmptyLine } from './Card';
+import { Card, MutedLine } from './Card';
 import { Donut } from './charts/Donut';
 import { ShareRow } from './ShareRow';
 
@@ -28,7 +28,7 @@ export function CategoryBreakdown({ month }: { month: YearMonth }) {
   return (
     <Card title={SCREEN_TEXTS.byCategory}>
       {shares.length === 0 ? (
-        <EmptyLine text={SCREEN_TEXTS.noExpenses} />
+        <MutedLine text={SCREEN_TEXTS.noExpenses} />
       ) : (
         <>
           <Donut

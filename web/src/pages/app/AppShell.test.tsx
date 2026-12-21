@@ -7,7 +7,7 @@ import {
   PAUL,
   spaceValue,
 } from '../../../testing/fixtures';
-import { renderUi } from '../../../testing/render';
+import { renderUi, wholeText } from '../../../testing/render';
 import { useRoute } from '../../routes';
 import { AppShell } from './AppShell';
 
@@ -73,7 +73,9 @@ describe('AppShell', () => {
     });
     expect(screen.queryByText('Aluguel')).toBeNull();
     expect(screen.getByText('Feira')).toBeVisible();
-    expect(screen.getByText('1 lançamento · R$ 200,00')).toBeVisible();
+    expect(
+      screen.getByText(wholeText('1 lançamento · R$ 200,00')),
+    ).toBeVisible();
     expect(
       screen.getByText('Nenhuma entrada com estes filtros.'),
     ).toBeVisible();

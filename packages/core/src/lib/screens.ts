@@ -1,4 +1,5 @@
 import type { SyncStatus } from '../sync/spaceStore';
+import { GOAL_TEXTS } from './goals';
 import { monthLabel, type YearMonth } from './month';
 import { counted } from './text';
 
@@ -6,6 +7,7 @@ export const SCREENS = [
   { key: 'month', label: 'Visão mensal' },
   { key: 'entries', label: 'Lançamentos' },
   { key: 'year', label: 'Visão anual' },
+  { key: 'goals', label: GOAL_TEXTS.screen },
 ] as const;
 
 export type ScreenKey = (typeof SCREENS)[number]['key'];

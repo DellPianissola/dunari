@@ -1,8 +1,10 @@
 import type { ExpenseView, IncomeView } from '@dunari/core/api/spaces';
+import { GOAL_TEXTS, goalsOfMonth } from '@dunari/core/lib/goals';
 import { isShared, monthSummary } from '@dunari/core/lib/ledger';
 import type { YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
+import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { AccumulatedCard } from '../components/AccumulatedCard';
 import { BiggestExpenses } from '../components/BiggestExpenses';
 import { CategoryBreakdown } from '../components/CategoryBreakdown';
@@ -31,6 +33,7 @@ export function MonthScreen({
   onEditExpense,
 }: Props) {
   const { space, expenses, incomes } = useFilteredSpace();
+  const { leftCents } = goalsOfMonth(useSpace(), month);
 
   return (
     <ScreenScroll
@@ -41,6 +44,7 @@ export function MonthScreen({
       <SummaryTiles
         summary={monthSummary(expenses, incomes, month)}
         balanceLabel={SCREEN_TEXTS.balance}
+        after={{ label: GOAL_TEXTS.afterGoals, cents: leftCents }}
       />
       <CategoryBreakdown month={month} />
       {isShared(space) ? (

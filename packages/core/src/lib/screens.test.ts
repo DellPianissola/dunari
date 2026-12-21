@@ -8,11 +8,12 @@ import {
 } from './screens';
 
 describe('screens', () => {
-  it('list the three screens with unique keys', () => {
+  it('list the screens with unique keys', () => {
     expect(SCREENS.map((screen) => screen.key)).toEqual([
       'month',
       'entries',
       'year',
+      'goals',
     ]);
     expect(SCREENS.every((screen) => screen.label.length > 0)).toBe(true);
   });

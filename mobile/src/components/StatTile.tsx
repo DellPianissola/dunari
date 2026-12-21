@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatCents } from '@dunari/core/lib/money';
 import {
@@ -48,6 +49,14 @@ export function StatTile({ label, cents, color, icon }: Props) {
   );
 }
 
+export function TileStack({ children }: { children: ReactNode }) {
+  return <View style={styles.stack}>{children}</View>;
+}
+
+export function TileRow({ children }: { children: ReactNode }) {
+  return <View style={styles.row}>{children}</View>;
+}
+
 export function balanceColor(
   cents: number,
   colors: { positive: string; negative: string },
@@ -56,6 +65,13 @@ export function balanceColor(
 }
 
 const styles = StyleSheet.create({
+  stack: {
+    gap: SPACING[4],
+  },
+  row: {
+    flexDirection: 'row',
+    gap: SPACING[4],
+  },
   tile: {
     flex: 1,
     padding: SPACING[5],

@@ -3,7 +3,7 @@ import type { ExpenseView } from '@dunari/core/api/spaces';
 import { dueCaption, nextDue } from '@dunari/core/lib/ledger';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
-import { Card, EmptyLine } from './Card';
+import { Card, MutedLine } from './Card';
 import { ExpenseRow } from './ExpenseRow';
 
 export function NextPaymentCard({
@@ -17,7 +17,7 @@ export function NextPaymentCard({
   return (
     <Card title={SCREEN_TEXTS.nextPayment}>
       {due === null ? (
-        <EmptyLine text={SCREEN_TEXTS.noDue} />
+        <MutedLine text={SCREEN_TEXTS.noDue} />
       ) : (
         <View>
           <ExpenseRow entry={due} caption={dueCaption(due)} onEdit={onEdit} />

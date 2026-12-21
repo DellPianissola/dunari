@@ -19,9 +19,9 @@ services:
     environment:
       VITE_DEV_API: http://api:${API_PORT:-3100}
       VITE_DEV_POLL: '1'
-      VITE_HMR_PORT: ${WEB_PORT:-5273}
+      VITE_DEV_PORT: ${WEB_PORT:-5273}
     ports:
-      - '${WEB_PORT:-5273}:5173'
+      - '${WEB_PORT:-5273}:${WEB_PORT:-5273}'
     volumes:
       - .:/workspace
       - /workspace/node_modules

@@ -12,14 +12,11 @@ import { ENTRY_TEXTS } from '@dunari/core/lib/entryForms';
 import {
   GOAL_TEXTS,
   type GoalRow,
+  doneChange,
   goalRule,
-  goalTotals,
-  leftAfterGoals,
-  monthGoals,
-  parseDoneCents,
+  goalsOfMonth,
   yearGoals,
 } from '@dunari/core/lib/goals';
-import { monthSummary } from '@dunari/core/lib/ledger';
 import { formatAmount, formatCents } from '@dunari/core/lib/money';
 import {
   addMonths,
@@ -31,6 +28,7 @@ import {
 } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { Cents } from '../../components/Cents';
 import { PairedBars } from '../../components/charts';
 import { GoalModal } from '../../components/GoalModal';
 import { StepNav } from '../../components/MonthNav';
@@ -47,12 +45,10 @@ function DoneField({ row, month }: { row: GoalRow; month: YearMonth }) {
   const [text, setText] = useState(saved);
 
   function commit() {
-    const cents = parseDoneCents(text);
-    if (cents === null) {
-      setText(saved);
-    } else if (cents !== row.doneCents) {
-      setGoalDone(row.goal.id, month, cents);
-    }
+    const change = doneChange(text, row.doneCents);
+    if (!change) return;
+    if ('invalid' in change) setText(saved);
+    else setGoalDone(row.goal.id, month, change.cents);
   }
 
   return (
@@ -96,7 +92,9 @@ function GoalItem({
           <strong>{row.goal.name}</strong>
           <small>{goalRule(row.goal)}</small>
         </span>
-        <span className="dunari-figure">{formatCents(row.targetCents)}</span>
+        <span className="dunari-figure">
+          <Cents value={row.targetCents} />
+        </span>
       </button>
       <div
         className="dunari-meter"
@@ -138,13 +136,16 @@ function GoalItem({
 }
 
 export function GoalsPage({ month, onMonth }: PeriodProps) {
-  const { goals, contributions, incomes, expenses } = useSpace();
+  const ledger = useSpace();
   const { target, open, close } = useEntryTarget<GoalView>();
   const list = useListMotion<HTMLUListElement>();
-  const rows = monthGoals(goals, contributions, incomes, month);
-  const totals = goalTotals(rows);
-  const summary = monthSummary(expenses, incomes, month);
-  const year = yearGoals(goals, contributions, incomes, yearOf(month));
+  const { rows, totals, incomeCents, leftCents } = goalsOfMonth(ledger, month);
+  const year = yearGoals(
+    ledger.goals,
+    ledger.contributions,
+    ledger.incomes,
+    yearOf(month),
+  );
 
   return (
     <>
@@ -184,7 +185,7 @@ export function GoalsPage({ month, onMonth }: PeriodProps) {
         />
         <StatCard
           label={GOAL_TEXTS.afterGoals}
-          cents={leftAfterGoals(summary.balanceCents, rows)}
+          cents={leftCents}
           tone="balance"
           icon={IconScale}
         />
@@ -263,7 +264,7 @@ export function GoalsPage({ month, onMonth }: PeriodProps) {
         opened={target.opened}
         turn={target.turn}
         month={month}
-        incomeCents={summary.incomeCents}
+        incomeCents={incomeCents}
         goal={target.item}
         onClose={close}
       />

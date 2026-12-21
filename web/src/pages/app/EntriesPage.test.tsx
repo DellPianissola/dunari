@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { expense, income, SHARED, spaceValue } from '../../../testing/fixtures';
-import { renderUi } from '../../../testing/render';
+import { renderUi, wholeText } from '../../../testing/render';
 import { EntriesPage } from './EntriesPage';
 
 const space = vi.hoisted(() => ({ current: {} as never }));
@@ -51,7 +51,9 @@ describe('EntriesPage', () => {
       screen.getByRole('heading', { level: 1, name: 'Lançamentos' }),
     ).toBeVisible();
     expect(screen.getByText('Fevereiro 2026')).toBeVisible();
-    expect(screen.getByText('2 lançamentos · R$ 2.000,00')).toBeVisible();
+    expect(
+      screen.getByText(wholeText('2 lançamentos · R$ 2.000,00')),
+    ).toBeVisible();
     expect(screen.getByRole('button', { name: /Sofá/ })).toHaveTextContent(
       '28SofáMoradia · Parcela 2 de 3R$ 1.000,00',
     );
@@ -80,7 +82,9 @@ describe('EntriesPage', () => {
   it('says so when the month is empty', () => {
     show({ expenses: [], incomes: [] });
 
-    expect(screen.getByText('0 lançamentos · R$ 0,00')).toBeVisible();
+    expect(
+      screen.getByText(wholeText('0 lançamentos · R$ 0,00')),
+    ).toBeVisible();
     expect(screen.getByText('Nenhum gasto neste mês.')).toBeVisible();
     expect(screen.getByText('Nenhuma entrada neste mês.')).toBeVisible();
   });

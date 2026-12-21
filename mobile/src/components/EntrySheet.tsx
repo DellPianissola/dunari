@@ -5,7 +5,7 @@ import {
   NAME_MAX_LENGTH,
 } from '@dunari/core/lib/entryForms';
 import { Button } from './Button';
-import { RemoveButton } from './RemoveButton';
+import { RemoveButton, type RemoveLabels } from './RemoveButton';
 import { Sheet, SheetBody, SheetFooter } from './Sheet';
 import { TextField } from './TextField';
 
@@ -60,6 +60,7 @@ interface FormProps<F> {
   onSave: (fields: F) => void;
   onRemove?: () => void;
   onClose: () => void;
+  labels?: RemoveLabels & { save: string };
   children: ReactNode;
 }
 
@@ -68,6 +69,7 @@ export function EntryForm<F>({
   onSave,
   onRemove,
   onClose,
+  labels = ENTRY_TEXTS,
   children,
 }: FormProps<F>) {
   const ready = 'fields' in built;
@@ -77,7 +79,7 @@ export function EntryForm<F>({
       <SheetBody>{children}</SheetBody>
       <SheetFooter>
         <Button
-          label={ready ? ENTRY_TEXTS.save : built.missing}
+          label={ready ? labels.save : built.missing}
           onPress={() => {
             if (!('fields' in built)) return;
             onSave(built.fields);
@@ -87,6 +89,7 @@ export function EntryForm<F>({
         />
         {onRemove ? (
           <RemoveButton
+            labels={labels}
             onRemove={() => {
               onRemove();
               onClose();
