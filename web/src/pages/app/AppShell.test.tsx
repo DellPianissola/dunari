@@ -301,4 +301,18 @@ describe('AppShell', () => {
       await screen.findByRole('dialog', { name: 'Importar planilha' }),
     ).toBeVisible();
   });
+
+  it('offers the categories in the account menu', async () => {
+    show();
+    await openAccount();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Categorias' }));
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Categorias' }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Adicionar categoria' }),
+    ).toBeVisible();
+  });
 });

@@ -58,8 +58,9 @@ Adiantada em parte em 2026-12-20, a pedido do dono.
   aparelho.
 - Lançar vários gastos de uma vez e importar a planilha `.xlsx` (ADR 0012). Feito na web; a
   importação foi conferida no navegador até a revisão, sem gravar.
-- **Falta**: objetivos e aportes, saldo inicial (ADR 0008); tela de criar, editar e arquivar
-  categorias (a criação já existe na sincronização, ADR 0007).
+- Criar, editar e arquivar categorias (ADR 0007). Feito na web e no app em 2026-12-21, sem
+  conferir no navegador nem num aparelho.
+- **Falta**: objetivos e aportes, saldo inicial (ADR 0008).
 
 ## Fase 5 — Abrir ao público
 

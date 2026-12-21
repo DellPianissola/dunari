@@ -43,6 +43,30 @@ export function categoryIconKey(icon: string): CategoryIcon {
     : 'dots';
 }
 
+export function activeCategories(categories: CategoryView[]): CategoryView[] {
+  return listedCategories(categories).filter((category) => !category.archived);
+}
+
+export function archivedCategories(categories: CategoryView[]): CategoryView[] {
+  return listedCategories(categories).filter((category) => category.archived);
+}
+
+export function colorPicker(categories: CategoryView[]): () => CategoryColor {
+  const used = new Map<CategoryColor, number>(
+    CATEGORY_COLORS.map((color) => [color, 0]),
+  );
+  const take = (color: CategoryColor) =>
+    used.set(color, (used.get(color) ?? 0) + 1);
+  activeCategories(categories).forEach((category) =>
+    take(categoryColorKey(category.color)),
+  );
+  return () => {
+    const [color] = [...used].sort((a, b) => a[1] - b[1])[0];
+    take(color);
+    return color;
+  };
+}
+
 export function categoryOf(
   categories: CategoryView[],
   id: string,

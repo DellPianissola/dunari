@@ -75,5 +75,13 @@
       "color": "slate",
       "icon": "dots"
     }
-  ]
+  ],
+  "archiving": {
+    "lastActive": "O espaço precisa de ao menos uma categoria ativa.",
+    "cases": [
+      { "otherActive": 0, "allowed": false },
+      { "otherActive": 1, "allowed": true },
+      { "otherActive": 9, "allowed": true }
+    ]
+  }
 }

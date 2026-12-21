@@ -418,6 +418,27 @@ describe('SpaceProvider', () => {
     ]);
   });
 
+  it('creates a category with a new id and edits one under its own', async () => {
+    await ready();
+    const pet = { name: 'Pet', color: 'sage', icon: 'dots', archived: false };
+    const known = { ...pet, id: 'pet', position: 3, deleted: false };
+
+    act(() => {
+      seen.saveCategory(null, pet);
+      seen.saveCategory(known, { ...pet, archived: true });
+    });
+    await waitFor(() => expect(seen.pending).toBe(0));
+
+    const [created, archived] = pushed();
+    expect(created).toMatchObject({ type: 'category.put', data: pet });
+    expect(created.id).not.toBe('pet');
+    expect(archived).toMatchObject({
+      type: 'category.put',
+      id: 'pet',
+      data: { archived: true },
+    });
+  });
+
   it('writes incomes and removals through the queue', async () => {
     await ready();
     const salary = {

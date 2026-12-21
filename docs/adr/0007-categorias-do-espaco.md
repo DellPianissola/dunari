@@ -34,8 +34,20 @@ categoria dependem de cores que se distinguem.
   maiúsculas, acentos nem espaços nas pontas. A regra é a mesma nos clientes e os casos ficam
   em `shared/names.json`. A checagem roda com o espaço travado: dois aparelhos criando o mesmo
   nome ao mesmo tempo ficam com uma só.
-- Quem usa hoje é a importação de planilha (ADR 0012). Tela de criar, editar e arquivar
-  categorias continua por fazer.
+- Quem usa é a importação de planilha (ADR 0012) e a tela de categorias.
+
+## Tela de categorias e arquivamento (2026-12-21)
+
+- A tela abre pelo menu da conta, na web e no app: lista as ativas, cria, edita nome, cor e
+  ícone, arquiva e reativa.
+- `category.put` leva `archived`. Sem a chave vale como ativa; valor que não é booleano é
+  recusado.
+- **O espaço mantém ao menos uma categoria ativa**: arquivar a última é recusado, na tela e na
+  API, com o espaço travado. O texto e os casos ficam em `shared/categories.json`.
+- Arquivar de novo uma categoria já arquivada mantém a data do primeiro arquivamento.
+- Reativar confere o nome de novo: se uma ativa tomou o nome enquanto a outra estava
+  arquivada, a reativação é recusada até uma das duas ser renomeada.
+- Gasto em categoria arquivada continua valendo e pode ser editado sem trocar de categoria.
 
 ## Em aberto
 

@@ -119,6 +119,7 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     saveGoal: jest.fn(),
     endGoal: jest.fn(),
     setGoalDone: jest.fn(),
+    saveCategory: jest.fn(),
     applyChanges: jest.fn(),
     sync: jest.fn(),
     ...patch,

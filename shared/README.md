@@ -12,7 +12,8 @@ tempo de execução.
   lote de sincronização.
 - `offline.json`: por quantos dias uma operação espera na fila antes de ser descartada. Só os
   clientes leem.
-- `categories.json`: as dez categorias padrão, as cores, os ícones e o tamanho do nome.
+- `categories.json`: as dez categorias padrão, as cores, os ícones, o tamanho do nome e quando
+  uma categoria pode ser arquivada.
 - `goals.json`: o teto da parte das entradas de uma meta, em pontos-base.
 - `months.json`: o primeiro e o último ano que um mês pode ter.
 - `names.json`: pares de nomes que contam como o mesmo (sem acento, maiúscula nem espaço nas

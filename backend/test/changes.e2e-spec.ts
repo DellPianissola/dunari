@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import limits from '../../shared/ledger.json';
 import {
+  CATEGORY_LAST_ACTIVE,
   CATEGORY_NAME_TAKEN,
   CATEGORY_NOT_FOUND,
   CONTRIBUTION_OUTSIDE_GOAL,
@@ -13,6 +14,7 @@ import type { ChangeOperation } from '../src/ledger/domain/operations';
 import { bearer, registerUser, type TestUser } from './auth-helper';
 import { createTestApp, type TestContext } from './e2e-app';
 import {
+  categoryFields,
   putCategory,
   putContribution,
   putExpense,
@@ -489,6 +491,76 @@ describe('changes', () => {
       color: 'plum',
       icon: 'home',
     });
+  });
+
+  it('archives a category, keeps its expenses and frees its name', async () => {
+    const petId = randomUUID();
+    const [before, after] = [randomUUID(), randomUUID()];
+    await push([putCategory(petId), putExpense(before, { categoryId: petId })]);
+    const { cursor } = await pull();
+
+    const archive = putCategory(petId, { archived: true });
+    expect(await push([archive])).toEqual([
+      { opId: archive.opId, id: petId, status: 'applied' },
+    ]);
+    const archived = await pull(cursor);
+    expect(archived.cursor).toBeGreaterThan(cursor);
+    expect(archived.categories).toMatchObject([
+      { id: petId, archived: true, deleted: false },
+    ]);
+    expect(archived.expenses).toEqual([]);
+
+    const results = await push([
+      putExpense(after, { categoryId: petId }),
+      putCategory(randomUUID()),
+      putCategory(petId),
+      putCategory(petId, { name: 'Bicho' }),
+    ]);
+    expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+      'applied',
+      'applied',
+      CATEGORY_NAME_TAKEN,
+      'applied',
+    ]);
+    const feed = await pull();
+    expect(feed.categories.find(({ id }) => id === petId)).toMatchObject({
+      name: 'Bicho',
+      archived: false,
+    });
+    expect(feed.expenses.map(({ id }) => id).sort()).toEqual(
+      [before, after].sort(),
+    );
+    expect(feed.expenses.every((row) => !row.deleted)).toBe(true);
+  });
+
+  it('refuses to archive the last active category', async () => {
+    const { categories } = await pull();
+    const results = await push(
+      categories.map(({ id, name, color, icon }) =>
+        putCategory(id, { name, color, icon, archived: true }),
+      ),
+    );
+    expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+      ...Array<string>(categories.length - 1).fill('applied'),
+      CATEGORY_LAST_ACTIVE,
+    ]);
+    const active = (await pull()).categories.filter(
+      (category) => !category.archived,
+    );
+    expect(active.map(({ id }) => id)).toEqual([categories.at(-1)?.id]);
+  });
+
+  it('refuses a category whose archived is not a boolean', async () => {
+    const operation = putCategory(categoryId);
+    const results = await push([
+      { ...operation, data: { ...categoryFields(), archived: 'true' } },
+    ]);
+    expect(results).toMatchObject([
+      { status: 'rejected', reason: 'Arquivamento inválido.' },
+    ]);
+    expect(
+      (await pull()).categories.every((category) => !category.archived),
+    ).toBe(true);
   });
 
   it.each(['ontem', '-1', '1.5', '2147483648', '99999999999999999999'])(

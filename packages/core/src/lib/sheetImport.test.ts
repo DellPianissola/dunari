@@ -52,7 +52,12 @@ describe('importDrafts', () => {
     expect(choices['Uber/transporte']).toEqual({ use: 'transport' });
     expect(choices['Saúde']).toEqual({ use: 'health' });
     expect(choices['Eletrônicos']).toEqual({
-      create: { name: 'Eletrônicos', color: 'copper', icon: 'dots' },
+      create: {
+        name: 'Eletrônicos',
+        color: 'copper',
+        icon: 'dots',
+        archived: false,
+      },
     });
     expect(choices.Pet).toMatchObject({ create: { color: 'teal' } });
   });

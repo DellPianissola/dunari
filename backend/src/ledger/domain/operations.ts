@@ -47,6 +47,7 @@ export interface CategoryFields {
   name: string;
   color: string;
   icon: string;
+  archived: boolean;
 }
 
 export interface GoalFields {
@@ -182,7 +183,10 @@ export function categoryViolation(data: Raw): string | null {
   return (
     nameViolation(data.name, CATEGORY_NAME_MAX_LENGTH) ??
     (oneOf(CATEGORY_COLORS, data.color) ? null : 'Cor inválida.') ??
-    (oneOf(CATEGORY_ICONS, data.icon) ? null : 'Ícone inválido.')
+    (oneOf(CATEGORY_ICONS, data.icon) ? null : 'Ícone inválido.') ??
+    (data.archived === undefined || typeof data.archived === 'boolean'
+      ? null
+      : 'Arquivamento inválido.')
   );
 }
 
@@ -244,6 +248,7 @@ function categoryFields(data: Raw): CategoryFields {
     name: (data.name as string).trim(),
     color: data.color as string,
     icon: data.icon as string,
+    archived: data.archived === true,
   };
 }
 

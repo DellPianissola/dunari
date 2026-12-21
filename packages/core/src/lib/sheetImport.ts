@@ -10,9 +10,9 @@ import type {
   IncomeView,
 } from '@dunari/contracts/ledger';
 import {
-  CATEGORY_COLORS,
+  activeCategories,
   CATEGORY_NAME_MAX_LENGTH,
-  listedCategories,
+  colorPicker,
 } from './categories';
 import { addMonths, shortMonth, type YearMonth } from './month';
 import type { ImportPlan } from './sheetPlan';
@@ -97,18 +97,8 @@ export function suggestChoices(
   names: string[],
   categories: CategoryView[],
 ): Record<string, CategoryChoice> {
-  const listed = listedCategories(categories).filter((item) => !item.archived);
-  const used = new Map<string, number>(
-    CATEGORY_COLORS.map((color) => [color, 0]),
-  );
-  listed.forEach((item) =>
-    used.set(item.color, (used.get(item.color) ?? 0) + 1),
-  );
-  const nextColor = (): string => {
-    const [color] = [...used].sort((a, b) => a[1] - b[1])[0];
-    used.set(color, (used.get(color) ?? 0) + 1);
-    return color;
-  };
+  const listed = activeCategories(categories);
+  const nextColor = colorPicker(categories);
   return Object.fromEntries(
     names.map((name): [string, CategoryChoice] => {
       const key = plainText(name);
@@ -124,6 +114,7 @@ export function suggestChoices(
                 name: name.slice(0, CATEGORY_NAME_MAX_LENGTH),
                 color: nextColor(),
                 icon: 'dots',
+                archived: false,
               },
             },
       ];

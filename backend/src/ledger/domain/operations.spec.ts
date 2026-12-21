@@ -227,6 +227,9 @@ describe('categoryViolation', () => {
     { name: 'x'.repeat(categories.nameMaxLength + 1) },
     { color: '#ff0000' },
     { icon: 'rocket' },
+    { archived: 'true' },
+    { archived: 1 },
+    { archived: null },
   ])('refuses %p', (over) => {
     expect(categoryViolation({ ...categoryFields(), ...over })).not.toBeNull();
   });
@@ -251,13 +254,31 @@ describe('parseOperation beyond expenses and incomes', () => {
     });
   });
 
-  it('drops what a category put carries beyond name, color and icon', () => {
+  it('keeps archived and drops what else a category put carries', () => {
+    const operation = putCategory(ID, { archived: true });
+    const parsed = parseOperation({
+      ...operation,
+      data: { ...categoryFields({ archived: true }), position: 3, spaceId: ID },
+    });
+    expect(parsed).toEqual({ ok: true, operation });
+  });
+
+  it('takes a category put without archived as active', () => {
     const operation = putCategory(ID);
     const parsed = parseOperation({
       ...operation,
-      data: { ...categoryFields(), position: 3, archived: true },
+      data: { name: 'Pet', color: 'sage', icon: 'dots' },
     });
     expect(parsed).toEqual({ ok: true, operation });
+  });
+
+  it('refuses a category put whose archived is not a boolean', () => {
+    expect(
+      parseOperation({
+        ...putCategory(ID),
+        data: { ...categoryFields(), archived: 'sim' },
+      }),
+    ).toMatchObject({ ok: false, reason: 'Arquivamento inválido.' });
   });
 
   it('refuses a type that is only a property of every object', () => {

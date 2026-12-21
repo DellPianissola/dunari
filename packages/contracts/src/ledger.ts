@@ -4,12 +4,12 @@ export interface CategoryFields {
   name: string;
   color: string;
   icon: string;
+  archived: boolean;
 }
 
 export interface CategoryView extends CategoryFields {
   id: string;
   position: number;
-  archived: boolean;
   deleted: boolean;
 }
 

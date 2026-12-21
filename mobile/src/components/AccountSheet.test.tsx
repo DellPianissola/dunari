@@ -39,6 +39,14 @@ describe('AccountSheet', () => {
     expect(signOut).toHaveBeenCalledTimes(1);
   });
 
+  it('leads to the categories', async () => {
+    await open(0);
+
+    await fireEvent.press(button('Categorias'));
+    expect(screen.getByText('Categorias')).toBeOnTheScreen();
+    expect(button('Adicionar categoria')).toBeOnTheScreen();
+  });
+
   it('stays busy and ignores more taps while signing out', async () => {
     signOut.mockReturnValue(new Promise(() => undefined));
     await open(0);

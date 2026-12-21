@@ -136,6 +136,7 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     saveGoal: vi.fn(),
     endGoal: vi.fn(),
     setGoalDone: vi.fn(),
+    saveCategory: vi.fn(),
     applyChanges: vi.fn(),
     sync: vi.fn(),
     ...patch,

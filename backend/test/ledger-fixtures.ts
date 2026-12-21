@@ -61,7 +61,7 @@ export function contributionFields(
 export function categoryFields(
   over: Partial<CategoryFields> = {},
 ): CategoryFields {
-  return { name: 'Pet', color: 'sage', icon: 'dots', ...over };
+  return { name: 'Pet', color: 'sage', icon: 'dots', archived: false, ...over };
 }
 
 export const putGoal = (

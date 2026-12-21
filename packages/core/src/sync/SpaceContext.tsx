@@ -9,6 +9,8 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type {
+  CategoryFields,
+  CategoryView,
   Draft,
   ExpenseFields,
   ExpenseView,
@@ -45,6 +47,7 @@ export interface SpaceActions {
   ): void;
   endGoal(goal: GoalView, month: YearMonth): void;
   setGoalDone(goalId: string, month: YearMonth, amountCents: number): void;
+  saveCategory(original: CategoryView | null, fields: CategoryFields): void;
   applyChanges(drafts: Draft[]): void;
   sync(): void;
 }
@@ -110,6 +113,10 @@ function actionsOf(store: SpaceStore): SpaceActions {
       void store.apply(
         goalDoneDrafts(goalId, saved(), month, amountCents, newId),
       ),
+    saveCategory: (original, data) =>
+      void store.apply([
+        { type: 'category.put', id: original?.id ?? newId(), data },
+      ]),
     applyChanges: (drafts) => void store.apply(drafts),
     sync: () => void store.sync(),
   };

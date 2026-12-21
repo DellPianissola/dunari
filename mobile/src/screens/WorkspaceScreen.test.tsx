@@ -139,6 +139,17 @@ describe('WorkspaceScreen', () => {
     ).toBeOnTheScreen();
   });
 
+  it('opens the categories from the account sheet', async () => {
+    await renderScreen(<WorkspaceScreen />);
+    await fireEvent.press(screen.getByLabelText('Conta'));
+    await fireEvent.press(screen.getByRole('button', { name: 'Categorias' }));
+
+    expect(
+      screen.getByRole('button', { name: 'Adicionar categoria' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Moradia' })).toBeOnTheScreen();
+  });
+
   it('signs out from the account sheet', async () => {
     await renderScreen(<WorkspaceScreen />);
     await fireEvent.press(screen.getByLabelText('Conta'));

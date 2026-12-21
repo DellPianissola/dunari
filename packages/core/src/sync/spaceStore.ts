@@ -128,7 +128,6 @@ export function withPending(
           ...view,
           categories: put(view.categories, {
             position: last + 1,
-            archived: false,
             ...known,
             ...operation.data,
             id,

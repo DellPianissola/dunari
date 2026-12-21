@@ -16,6 +16,7 @@ export interface ChoiceOption<T extends string> {
   value: T;
   label: string;
   icon?: IconName;
+  tone?: string;
 }
 
 type Layout = 'chips' | 'segments';
@@ -50,7 +51,8 @@ function Chips<T extends string>({
       >
         {options.map((option) => {
           const checked = isChecked(option.value);
-          const color = checked ? colors.onAccent : colors.text;
+          const filled = checked && !option.tone;
+          const color = filled ? colors.onAccent : colors.text;
           return (
             <Pressable
               key={option.value}
@@ -62,13 +64,17 @@ function Chips<T extends string>({
                 styles.option,
                 segments && styles.segment,
                 {
-                  backgroundColor: checked ? colors.accent : colors.surface,
+                  backgroundColor: filled ? colors.accent : colors.surface,
                   borderColor: checked ? colors.accent : colors.border,
                 },
               ]}
             >
               {option.icon ? (
-                <Icon name={option.icon} size={ICON_SIZE.md} color={color} />
+                <Icon
+                  name={option.icon}
+                  size={ICON_SIZE.md}
+                  color={option.tone ?? color}
+                />
               ) : null}
               <Text numberOfLines={1} style={[styles.text, { color }]}>
                 {option.label}

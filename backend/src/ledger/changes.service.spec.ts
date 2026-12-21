@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Logger } from '@nestjs/common';
+import shared from '../../../shared/categories.json';
 import {
   putCategory,
   putContribution,
@@ -10,6 +11,7 @@ import {
 } from '../../test/ledger-fixtures';
 import type { Db, Tx } from '../prisma/db';
 import {
+  CATEGORY_LAST_ACTIVE,
   CATEGORY_NAME_TAKEN,
   CATEGORY_NOT_FOUND,
   ChangesService,
@@ -360,12 +362,16 @@ describe('ChangesService', () => {
     expect(result.status).toBe('applied');
     expect(tx.category.createMany).toHaveBeenCalledWith({
       data: [
-        expect.objectContaining({
+        {
           id: operation.id,
           spaceId: SPACE,
           name: 'Pet',
+          color: 'sage',
+          icon: 'dots',
+          archivedAt: null,
           position: 10,
-        }),
+          changeSeq: 7,
+        },
       ],
       skipDuplicates: true,
     });
@@ -382,9 +388,82 @@ describe('ChangesService', () => {
       name: 'Pet',
       color: 'sage',
       icon: 'dots',
+      archivedAt: null,
       changeSeq: 7,
     });
     expect(tx.category.aggregate).not.toHaveBeenCalled();
+  });
+
+  it('archives a category with a date, whatever the names of the others', async () => {
+    tx.category.findFirst.mockResolvedValue(LIVE);
+    tx.category.updateMany.mockResolvedValue(written);
+    tx.category.findMany.mockResolvedValue([{ name: 'Pet' }]);
+    const [result] = await push([
+      putCategory(randomUUID(), { archived: true }),
+    ]);
+    expect(result.status).toBe('applied');
+    const [{ data }] = tx.category.updateMany.mock.calls[0] as [
+      { data: Record<string, unknown> },
+    ];
+    expect(data).toEqual({
+      name: 'Pet',
+      color: 'sage',
+      icon: 'dots',
+      archivedAt: expect.any(Date) as Date,
+      changeSeq: 7,
+    });
+  });
+
+  it('refuses to archive the last active category of the space', async () => {
+    tx.category.findFirst.mockResolvedValue(LIVE);
+    const operation = putCategory(randomUUID(), { archived: true });
+    const [result] = await push([operation]);
+    expect(result).toMatchObject({
+      status: 'rejected',
+      reason: CATEGORY_LAST_ACTIVE,
+    });
+    expect(tx.category.findMany).toHaveBeenCalledWith({
+      where: {
+        spaceId: SPACE,
+        id: { not: operation.id },
+        deletedAt: null,
+        archivedAt: null,
+      },
+      select: { name: true },
+    });
+    expect(tx.category.updateMany).not.toHaveBeenCalled();
+    expect(tx.category.createMany).not.toHaveBeenCalled();
+  });
+
+  it.each(shared.archiving.cases)(
+    'with $otherActive other active categories, archiving allowed is $allowed',
+    async ({ otherActive, allowed }) => {
+      tx.category.findFirst.mockResolvedValue(LIVE);
+      tx.category.updateMany.mockResolvedValue(written);
+      tx.category.findMany.mockResolvedValue(
+        Array.from({ length: otherActive }, () => ({ name: 'Outra' })),
+      );
+      const [result] = await push([
+        putCategory(randomUUID(), { archived: true }),
+      ]);
+      expect(result).toMatchObject(
+        allowed
+          ? { status: 'applied' }
+          : { status: 'rejected', reason: shared.archiving.lastActive },
+      );
+    },
+  );
+
+  it('keeps the date of a category that was already archived', async () => {
+    const archivedAt = new Date('2026-11-02T10:00:00Z');
+    tx.category.findFirst.mockResolvedValue({ ...LIVE, archivedAt });
+    tx.category.updateMany.mockResolvedValue(written);
+    tx.category.findMany.mockResolvedValue([{ name: 'Outra' }]);
+    await push([putCategory(randomUUID(), { archived: true })]);
+    const [{ data }] = tx.category.updateMany.mock.calls[0] as [
+      { data: Record<string, unknown> },
+    ];
+    expect(data.archivedAt).toBe(archivedAt);
   });
 
   it.each(['Pet', 'PÉT ', 'pet'])(

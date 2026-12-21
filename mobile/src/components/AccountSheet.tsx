@@ -2,10 +2,16 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { ACCOUNT_TEXTS, signOutWarning } from '@dunari/core/lib/account';
+import { CATEGORY_TEXTS } from '@dunari/core/lib/categoryForms';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { APP_TEXTS } from '../texts';
 import { FONT_SIZE, FONTS, SPACING, useTheme } from '../theme/theme';
 import { Button } from './Button';
+import {
+  Categories,
+  type CategoriesView,
+  categoriesTitle,
+} from './CategoriesPanel';
 import { Notice } from './Notice';
 import { Sheet, SheetFooter } from './Sheet';
 
@@ -20,17 +26,31 @@ export function AccountSheet({ visible, onClose }: Props) {
   const { pending } = useSpace();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [categories, setCategories] = useState<CategoriesView | null>(null);
   const warning = signOutWarning(pending);
   const asking = confirming && warning !== null;
 
   const close = () => {
     setConfirming(false);
+    setCategories(null);
     onClose();
   };
   const leave = () => {
     setBusy(true);
     void signOut().finally(() => setBusy(false));
   };
+
+  if (categories) {
+    return (
+      <Sheet
+        visible={visible}
+        title={categoriesTitle(categories)}
+        onClose={close}
+      >
+        <Categories view={categories} onView={setCategories} />
+      </Sheet>
+    );
+  }
 
   return (
     <Sheet
@@ -71,13 +91,22 @@ export function AccountSheet({ visible, onClose }: Props) {
             />
           </>
         ) : (
-          <Button
-            label={ACCOUNT_TEXTS.signOut}
-            onPress={warning === null ? leave : () => setConfirming(true)}
-            variant="quiet"
-            icon="logout"
-            busy={busy}
-          />
+          <>
+            <Button
+              label={CATEGORY_TEXTS.open}
+              onPress={() => setCategories('list')}
+              variant="quiet"
+              icon="tag-multiple-outline"
+              disabled={busy}
+            />
+            <Button
+              label={ACCOUNT_TEXTS.signOut}
+              onPress={warning === null ? leave : () => setConfirming(true)}
+              variant="quiet"
+              icon="logout"
+              busy={busy}
+            />
+          </>
         )}
       </SheetFooter>
     </Sheet>

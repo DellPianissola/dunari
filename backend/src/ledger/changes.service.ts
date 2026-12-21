@@ -72,6 +72,8 @@ export const CATEGORY_NOT_FOUND = 'Categoria não encontrada.';
 export const NOT_A_MEMBER = 'Essa pessoa não participa deste espaço.';
 export const GOAL_NOT_FOUND = 'Meta não encontrada.';
 export const CATEGORY_NAME_TAKEN = 'Já existe uma categoria com esse nome.';
+export const CATEGORY_LAST_ACTIVE =
+  'O espaço precisa de ao menos uma categoria ativa.';
 export const CONTRIBUTION_OUTSIDE_GOAL = 'A meta não vale neste mês.';
 
 interface RowKey {
@@ -115,6 +117,10 @@ type GoalRow = Omit<GoalFields, 'startMonth' | 'endMonth'> & {
 
 type ContributionRow = Omit<ContributionFields, 'month'> & { month: Date };
 
+type CategoryRow = Omit<CategoryFields, 'archived'> & {
+  archivedAt: Date | null;
+};
+
 const live = (key: RowKey) => ({ ...key, deletedAt: null });
 
 const goals = (tx: Tx): SyncedTable<GoalRow> => ({
@@ -132,7 +138,7 @@ const contributions = (tx: Tx): SyncedTable<ContributionRow> => ({
     tx.goalContribution.createMany({ data: [row], skipDuplicates: true }),
 });
 
-const categories = (tx: Tx): SyncedTable<CategoryFields> => ({
+const categories = (tx: Tx): SyncedTable<CategoryRow> => ({
   find: (where) =>
     tx.category.findFirst({ where, select: { deletedAt: true } }),
   update: (key, data) => tx.category.updateMany({ where: live(key), data }),
@@ -330,12 +336,22 @@ export class ChangesService {
     }
   }
 
-  private putCategory(
+  private async putCategory(
     tx: Tx,
     key: RowKey,
-    fields: CategoryFields,
+    { archived, ...fields }: CategoryFields,
   ): Promise<string | null> {
-    return this.put(tx, categories(tx), key, fields, {
+    const current = archived
+      ? await tx.category.findFirst({
+          where: key,
+          select: { archivedAt: true },
+        })
+      : null;
+    const row = {
+      ...fields,
+      archivedAt: archived ? (current?.archivedAt ?? new Date()) : null,
+    };
+    return this.put(tx, categories(tx), key, row, {
       refusal: async () => {
         const others = await tx.category.findMany({
           where: {
@@ -346,6 +362,7 @@ export class ChangesService {
           },
           select: { name: true },
         });
+        if (archived) return others.length > 0 ? null : CATEGORY_LAST_ACTIVE;
         return others.some((other) => sameName(other.name, fields.name))
           ? CATEGORY_NAME_TAKEN
           : null;

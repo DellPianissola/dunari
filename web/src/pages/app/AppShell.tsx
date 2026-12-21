@@ -19,6 +19,7 @@ import {
 } from '@dunari/core/lib/screens';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { BrandLockup } from '../../components/brand/BrandMark';
+import { CategoriesModal } from '../../components/CategoriesModal';
 import { ImportModal } from '../../components/ImportModal';
 import { isPlainClick, navigate, SCREEN_PATHS, screenAt } from '../../routes';
 import { ICON_SIZE } from '../../theme';
@@ -48,6 +49,7 @@ export function AppShell({ path }: { path: string }) {
   const [month, setMonth] = useState<YearMonth>(() => monthOf(new Date()));
   const year = yearOf(month);
   const [importing, setImporting] = useState(false);
+  const [categoriesOpen, setCategoriesOpen] = useState(false);
   useLeaveGuard(pending > 0);
 
   return (
@@ -92,6 +94,7 @@ export function AppShell({ path }: { path: string }) {
             spaceName={space.name}
             pending={pending}
             onImport={() => setImporting(true)}
+            onCategories={() => setCategoriesOpen(true)}
           />
         </div>
       </aside>
@@ -117,6 +120,10 @@ export function AppShell({ path }: { path: string }) {
         </LedgerFilterProvider>
       </main>
       <ImportModal opened={importing} onClose={() => setImporting(false)} />
+      <CategoriesModal
+        opened={categoriesOpen}
+        onClose={() => setCategoriesOpen(false)}
+      />
     </div>
   );
 }

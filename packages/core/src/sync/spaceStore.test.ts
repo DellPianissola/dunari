@@ -124,7 +124,6 @@ class FakeServer implements SpaceTransport {
       case 'category.put':
         this.categories.set(id, {
           position: this.categories.size,
-          archived: false,
           ...operation.data,
           id,
           deleted: false,
@@ -483,23 +482,28 @@ describe('SpaceStore beyond expenses and incomes', () => {
       {
         type: 'category.put',
         id: 'pet',
-        data: { name: 'Pet', color: 'sage', icon: 'dots' },
+        data: { name: 'Pet', color: 'sage', icon: 'dots', archived: false },
       },
       {
         type: 'category.put',
         id: 'home',
-        data: { name: 'Casa', color: 'rust', icon: 'home' },
+        data: { name: 'Casa', color: 'rust', icon: 'home', archived: true },
       },
     ]);
 
     expect(
       store
         .getSnapshot()
-        .categories.map(({ id, name, position }) => ({ id, name, position }))
+        .categories.map(({ id, name, position, archived }) => ({
+          id,
+          name,
+          position,
+          archived,
+        }))
         .sort((a, b) => a.position - b.position),
     ).toEqual([
-      { id: 'home', name: 'Casa', position: 0 },
-      { id: 'pet', name: 'Pet', position: 1 },
+      { id: 'home', name: 'Casa', position: 0, archived: true },
+      { id: 'pet', name: 'Pet', position: 1, archived: false },
     ]);
   });
 
