@@ -32,6 +32,7 @@ interface AuthValue {
   signIn(email: string, password: string): Promise<void>;
   signUp(input: SignUpInput): Promise<void>;
   signOut(): Promise<void>;
+  refreshUser(): Promise<void>;
   retry(): void;
 }
 
@@ -114,14 +115,20 @@ export function AuthProvider({ children, onSessionEnd }: Props) {
     close();
   }, [close]);
 
+  const refreshUser = useCallback(async () => {
+    const fresh = await authApi.me();
+    await keepUser(fresh);
+    setUser(fresh);
+  }, []);
+
   const retry = useCallback(() => {
     setStatus('loading');
     setAttempt((count) => count + 1);
   }, []);
 
   const value = useMemo(
-    () => ({ status, user, signIn, signUp, signOut, retry }),
-    [status, user, signIn, signUp, signOut, retry],
+    () => ({ status, user, signIn, signUp, signOut, refreshUser, retry }),
+    [status, user, signIn, signUp, signOut, refreshUser, retry],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -11,7 +11,7 @@ import type { AuthedRequest } from '../auth/current-user';
 import { isUuid } from '../common/uuid';
 import { SpacesService } from './spaces.service';
 
-const NOT_FOUND = 'Espaço não encontrado.';
+export const SPACE_NOT_FOUND = 'Espaço não encontrado.';
 
 function spaceIdOf(request: AuthedRequest): string {
   const { spaceId } = request.params;
@@ -29,7 +29,7 @@ export class SpaceMemberGuard implements CanActivate {
       request.user !== undefined &&
       isUuid(spaceId) &&
       (await this.spaces.isMember(request.user.id, spaceId));
-    if (!isMember) throw new NotFoundException(NOT_FOUND);
+    if (!isMember) throw new NotFoundException(SPACE_NOT_FOUND);
     return true;
   }
 }

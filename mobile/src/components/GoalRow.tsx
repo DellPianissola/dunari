@@ -27,9 +27,18 @@ function DoneField({ row, month }: Omit<Props, 'onEdit'>) {
   const { setGoalDone } = useSpace();
   const saved = row.doneCents > 0 ? formatAmount(row.doneCents) : '';
   const [text, setText] = useState(saved);
+  const [shown, setShown] = useState(saved);
+  const [typing, setTyping] = useState(false);
+  if (saved !== shown && !typing) {
+    setShown(saved);
+    setText(saved);
+  }
   const sent = useRef(row.doneCents);
   const commit = useRef(() => {});
 
+  useEffect(() => {
+    sent.current = row.doneCents;
+  }, [row.doneCents]);
   useEffect(() => {
     commit.current = () => {
       const change = doneChange(text, sent.current);
@@ -52,8 +61,14 @@ function DoneField({ row, month }: Omit<Props, 'onEdit'>) {
       placeholder={ENTRY_TEXTS.amountPlaceholder}
       keyboardType="decimal-pad"
       value={text}
-      onChangeText={setText}
-      onEndEditing={() => commit.current()}
+      onChangeText={(next) => {
+        setTyping(true);
+        setText(next);
+      }}
+      onEndEditing={() => {
+        setTyping(false);
+        commit.current();
+      }}
     />
   );
 }
@@ -76,7 +91,7 @@ export function GoalRow({ row, month, onEdit }: Props) {
         percent={row.percent}
         color={row.met ? colors.positive : colors.accent}
       />
-      <DoneField key={`${month}:${row.doneCents}`} row={row} month={month} />
+      <DoneField key={month} row={row} month={month} />
       <Text
         style={[
           styles.state,

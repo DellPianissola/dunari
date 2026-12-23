@@ -1,6 +1,7 @@
 import type {
   CategoryFields,
   CategoryView,
+  ContributionView,
   Draft,
   ExpenseFields,
   ExpenseView,
@@ -14,6 +15,7 @@ import {
   CATEGORY_NAME_MAX_LENGTH,
   colorPicker,
 } from './categories';
+import { type ImportedGoal, importedGoalDrafts } from './goalImport';
 import { addMonths, shortMonth, type YearMonth } from './month';
 import type { ImportPlan } from './sheetPlan';
 import { counted, plainText } from './text';
@@ -76,6 +78,7 @@ export interface ExistingEntries {
   expenses: ExpenseView[];
   incomes: IncomeView[];
   goals: GoalView[];
+  contributions: ContributionView[];
 }
 
 const ALIASES: Record<string, string> = {
@@ -235,22 +238,23 @@ export function importDrafts(
     drafts.push({ type: 'income.put', id: newId(), data: income });
     counts.incomes += 1;
   }
+  const imported: ImportedGoal[] = [];
   for (const goal of options.withGoals ? plan.goals : []) {
     if (seenGoals.take(goalKey(goal.fields))) {
       counts.duplicates += 1;
       continue;
     }
-    const goalId = newId();
-    drafts.push({ type: 'goal.put', id: goalId, data: goal.fields });
-    goal.done.forEach((done) =>
-      drafts.push({
-        type: 'contribution.put',
-        id: newId(),
-        data: { goalId, ...done },
-      }),
-    );
+    imported.push({ ...goal, id: newId() });
     counts.goals += 1;
   }
+  drafts.push(
+    ...importedGoalDrafts(
+      imported,
+      alive(existing.goals),
+      alive(existing.contributions),
+      newId,
+    ),
+  );
   return { drafts: [...categoryDrafts, ...drafts], counts };
 }
 

@@ -7,20 +7,16 @@ import {
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { hash, verify } from '@node-rs/argon2';
+import { hashSecret, newSecret, secretMatches } from '../common/secret';
 import { hasControlCharacter } from '../common/text';
 import { Prisma } from '../generated/prisma/client';
 import { actAs } from '../prisma/db';
 import { PrismaService } from '../prisma/prisma.service';
 import { SpacesService } from '../spaces/spaces.service';
+import { AccountEmailService } from './account-email.service';
 import { normalizeEmail } from './domain/email';
 import { passwordViolation } from './domain/password-policy';
-import {
-  formatRefreshToken,
-  hashSecret,
-  newSecret,
-  parseRefreshToken,
-  secretMatches,
-} from './domain/refresh-token';
+import { formatRefreshToken, parseRefreshToken } from './domain/refresh-token';
 import { sessionExpiry } from './domain/session-lifetime';
 import type { LoginDto, RegisterDto } from './dto';
 import {
@@ -36,6 +32,25 @@ export interface PublicUser {
   id: string;
   name: string;
   email: string;
+  emailVerified: boolean;
+}
+
+interface UserRow {
+  id: string;
+  name: string;
+  email: string;
+  emailVerifiedAt: Date | null;
+}
+
+const PUBLIC_FIELDS = {
+  id: true,
+  name: true,
+  email: true,
+  emailVerifiedAt: true,
+} as const;
+
+function publicUser({ id, name, email, emailVerifiedAt }: UserRow): PublicUser {
+  return { id, name, email, emailVerified: emailVerifiedAt !== null };
 }
 
 export interface RefreshedTokens {
@@ -64,6 +79,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly spaces: SpacesService,
+    private readonly accountEmail: AccountEmailService,
   ) {}
 
   async register(dto: RegisterDto): Promise<PublicUser> {
@@ -80,11 +96,11 @@ export class AuthService {
     }
 
     const passwordHash = await hash(dto.password);
-    return this.prisma
+    const user = await this.prisma
       .$transaction(async (tx) => {
         const user = await tx.user.create({
           data: { name, email, passwordHash },
-          select: { id: true, name: true, email: true },
+          select: PUBLIC_FIELDS,
         });
         await actAs(tx, user.id);
         await this.spaces.create(tx, PERSONAL_SPACE);
@@ -95,6 +111,8 @@ export class AuthService {
           ? new ConflictException(EMAIL_TAKEN)
           : error;
       });
+    await this.accountEmail.sendConfirmation(user);
+    return publicUser(user);
   }
 
   async login(dto: LoginDto): Promise<SessionTokens> {
@@ -126,7 +144,7 @@ export class AuthService {
     });
     return {
       ...(await this.tokens(user.id, session.id, secret)),
-      user: { id: user.id, name: user.name, email: user.email },
+      user: publicUser(user),
     };
   }
 
@@ -179,10 +197,12 @@ export class AuthService {
   }
 
   async me(userId: string): Promise<PublicUser> {
-    return this.prisma.user.findUniqueOrThrow({
-      where: { id: userId },
-      select: { id: true, name: true, email: true },
-    });
+    return publicUser(
+      await this.prisma.user.findUniqueOrThrow({
+        where: { id: userId },
+        select: PUBLIC_FIELDS,
+      }),
+    );
   }
 
   private async revoke(sessionId: string): Promise<void> {

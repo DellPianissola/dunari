@@ -33,6 +33,7 @@ import {
 } from './ledger-fixtures';
 import { firstCategoryId, pullChanges, pushChanges } from './ledger-helper';
 import { withOwner } from './owner-db';
+import { createInvite, joinSpace, spacesOf } from './space-helper';
 
 type Access = 'public' | 'user' | 'space';
 
@@ -42,11 +43,23 @@ const ROUTES: Record<string, Access> = {
   'POST /auth/login': 'public',
   'POST /auth/refresh': 'public',
   'POST /auth/logout': 'public',
+  'POST /auth/email/confirm': 'public',
+  'POST /auth/email/resend': 'public',
+  'POST /auth/password/forgot': 'public',
+  'POST /auth/password/reset': 'public',
   'GET /auth/me': 'user',
   'GET /spaces': 'user',
   'GET /spaces/:spaceId/changes': 'space',
   'POST /spaces/:spaceId/changes': 'space',
+  'POST /spaces/:spaceId/invites': 'space',
+  'GET /spaces/:spaceId/invites': 'space',
+  'DELETE /spaces/:spaceId/invites/:inviteId': 'space',
+  'POST /invites/redeem': 'user',
+  'DELETE /spaces/:spaceId/members/:userId': 'space',
+  'PUT /spaces/:spaceId/owner': 'space',
 };
+
+type Verb = 'get' | 'post' | 'put' | 'delete';
 
 const SPACE_TABLES = [
   'categories',
@@ -58,6 +71,7 @@ const SPACE_TABLES = [
   'objective_deposits',
   'opening_balances',
   'applied_operations',
+  'space_invites',
 ];
 
 function declaredRoutes(context: TestContext): Map<string, Access> {
@@ -132,9 +146,7 @@ describe('isolation between spaces', () => {
       const [method, path] = route.split(' ');
       const send = (spaceId: string) =>
         request(server())
-          [method.toLowerCase() as 'get' | 'post'](
-            path.replace(':spaceId', spaceId),
-          )
+          [method.toLowerCase() as Verb](path.replace(':spaceId', spaceId))
           .set('Authorization', bearer(stranger))
           .send({ operations: [] });
       await send(owner.spaceId).expect(404);
@@ -148,9 +160,7 @@ describe('isolation between spaces', () => {
     async (route) => {
       const [method, path] = route.split(' ');
       await request(server())
-        [method.toLowerCase() as 'get' | 'post'](
-          path.replace(':spaceId', owner.spaceId),
-        )
+        [method.toLowerCase() as Verb](path.replace(':spaceId', owner.spaceId))
         .expect(401);
     },
   );
@@ -204,6 +214,7 @@ describe('isolation between spaces', () => {
       ownerObjective = randomUUID();
       ownerDeposit = randomUUID();
       ownerOpening = randomUUID();
+      await createInvite(context.app, owner);
       await pushChanges(context.app, owner, [
         putExpense(ownerExpense, { categoryId: ownerCategory }),
         putIncome(ownerIncome),
@@ -389,6 +400,9 @@ describe('isolation between spaces', () => {
         operations: await tx.appliedOperation.count({
           where: { spaceId: owner.spaceId },
         }),
+        invites: await tx.spaceInvite.count({
+          where: { spaceId: owner.spaceId },
+        }),
         deleted: (await tx.expense.deleteMany({ where: { id: ownerExpense } }))
           .count,
         renamed: (
@@ -410,6 +424,7 @@ describe('isolation between spaces', () => {
         deposits: 0,
         openings: 0,
         operations: 0,
+        invites: 0,
         deleted: 0,
         renamed: 0,
       });
@@ -427,6 +442,91 @@ describe('isolation between spaces', () => {
           }),
         ),
       ).rejects.toThrow();
+    });
+
+    it('hides the invites from a member who is not the owner, and refuses one written directly', async () => {
+      const member = await registerUser(context.app, 'Chani');
+      await joinSpace(context.app, owner, member);
+      const db = context.app.get(Db);
+      const seen = await db.asUser(member.id, (tx) =>
+        tx.spaceInvite.count({ where: { spaceId: owner.spaceId } }),
+      );
+      expect(seen).toBe(0);
+      for (const user of [member, stranger]) {
+        await expect(
+          db.asUser(user.id, (tx) =>
+            tx.spaceInvite.create({
+              data: {
+                id: randomUUID(),
+                spaceId: owner.spaceId,
+                codeHash: randomUUID(),
+                expiresAt: new Date(Date.now() + 60_000),
+              },
+            }),
+          ),
+        ).rejects.toThrow();
+      }
+    });
+
+    it('refuses a membership changed around the service', async () => {
+      const member = await registerUser(context.app, 'Chani');
+      await joinSpace(context.app, owner, member);
+      const db = context.app.get(Db);
+      const membership = { spaceId: owner.spaceId, userId: member.id };
+
+      const promoted = await db.asUser(member.id, (tx) =>
+        tx.spaceMember.updateMany({
+          where: membership,
+          data: { role: 'OWNER' },
+        }),
+      );
+      expect(promoted.count).toBe(0);
+      await expect(
+        db.asUser(stranger.id, (tx) =>
+          tx.spaceMember.create({
+            data: { ...membership, userId: stranger.id, role: 'MEMBER' },
+          }),
+        ),
+      ).rejects.toThrow();
+      await expect(
+        db.asUser(
+          member.id,
+          (tx) =>
+            tx.$executeRaw`SELECT app_end_membership(${owner.spaceId}::uuid, ${owner.id}::uuid)`,
+        ),
+      ).rejects.toThrow();
+      await expect(
+        db.asUser(
+          member.id,
+          (tx) =>
+            tx.$executeRaw`SELECT app_transfer_ownership(${owner.spaceId}::uuid, ${member.id}::uuid)`,
+        ),
+      ).rejects.toThrow();
+      await expect(
+        db.asUser(
+          stranger.id,
+          (tx) =>
+            tx.$executeRaw`SELECT app_transfer_ownership(${owner.spaceId}::uuid, ${stranger.id}::uuid)`,
+        ),
+      ).rejects.toThrow();
+      await expect(
+        context.prisma
+          .$executeRaw`SELECT app_end_membership(${owner.spaceId}::uuid, ${member.id}::uuid)`,
+      ).rejects.toThrow();
+      await expect(
+        context.prisma.$queryRaw`SELECT * FROM app_redeem_invite('x', 10)`,
+      ).rejects.toThrow();
+
+      const members = (await spacesOf(context.app, owner))[0].members;
+      expect(
+        members
+          .filter(({ userId }) => [owner.id, member.id].includes(userId))
+          .map(({ role, active }) => [role, active]),
+      ).toEqual([
+        ['OWNER', true],
+        ['MEMBER', true],
+      ]);
+      expect(members.map(({ userId }) => userId)).not.toContain(stranger.id);
     });
 
     it('shuts out a member from the moment they leave', async () => {

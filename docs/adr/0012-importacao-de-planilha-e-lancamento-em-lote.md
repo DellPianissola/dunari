@@ -47,6 +47,10 @@ por gasto.
 - **Importar duas vezes não duplica**: o que já existe com o mesmo nome, mês, valor, tipo e dia
   fica de fora, e a tela diz quantos ficaram. Parcelado compara pelo mês da primeira parcela,
   para a planilha do ano seguinte não trazer de novo a compra que continua.
+- **Meta que mudou de valor**: a meta de mesmo nome que ainda vale no mês em que a importada
+  começa dá lugar à nova só nos meses que a nova cobre: segue valendo antes e, se a importada
+  já terminou, volta a valer depois. O que foi guardado não se perde: passa para a meta que
+  vale naquele mês, e só dá lugar ao guardado da planilha no mês que ela também traz.
 - Linha com nome e sem valor legível fica de fora e é contada na tela.
 - O valor da célula vira centavos uma única vez, na leitura (ADR 0005).
 
@@ -61,6 +65,9 @@ por gasto.
   nome e o dia são reconhecidos em qualquer ordem de coluna. O único número da linha é o
   valor, mesmo parecendo dia; data (`15/03/2026`) vira o dia; `3/10` vira parcelado.
 - A grade leva até 200 linhas por vez, o teto de um lote de sincronização.
+- No app, "Lançar vários" em Lançamentos abre a mesma regra em outro desenho: um gasto aberto
+  por vez, os demais recolhidos numa linha com nome e valor. Não há colar da planilha nem a
+  escrita `3/10`: a parcela inicial tem campo próprio. "Novo gasto" segue abrindo um gasto só.
 
 ## Em aberto
 
@@ -69,7 +76,7 @@ por gasto.
 - **Investimento que também está nos fixos** contaria duas vezes na planilha; aqui a meta não
   mexe no saldo, mas o gasto fixo continua valendo. O dono confere depois de importar.
 - **Outros formatos de planilha** não são reconhecidos: o leitor conhece os cabeçalhos desta.
-- **App**: importação e lote existem só na web.
+- **App**: a importação existe só na web, por decisão do dono (2026-12-21).
 - **Categoria criada em dois aparelhos**: o segundo `category.put` de mesmo nome é recusado
   (ADR 0007) e os gastos do lote que apontavam para ele caem junto. Importar depois de
   sincronizar evita; remapear para a categoria que já existe fica por fazer.

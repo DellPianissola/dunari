@@ -7,14 +7,12 @@ import {
 import type { JwtService } from '@nestjs/jwt';
 import { hash } from '@node-rs/argon2';
 import { Prisma } from '../generated/prisma/client';
+import { hashSecret, newSecret } from '../common/secret';
 import type { PrismaService } from '../prisma/prisma.service';
 import type { SpacesService } from '../spaces/spaces.service';
+import type { AccountEmailService } from './account-email.service';
 import { AuthService } from './auth.service';
-import {
-  formatRefreshToken,
-  hashSecret,
-  newSecret,
-} from './domain/refresh-token';
+import { formatRefreshToken } from './domain/refresh-token';
 import { EMAIL_TAKEN, SESSION_ENDED, WRONG_CREDENTIALS } from './messages';
 import { sessionLifetime } from './session-cookie';
 
@@ -22,7 +20,18 @@ jest.mock('@nestjs/jwt', () => ({ JwtService: class {} }));
 
 const PASSWORD = 'dunas2026';
 const ACCOUNT = { name: 'Paul', email: 'paul@dunari.test', password: PASSWORD };
-const USER = { id: randomUUID(), name: 'Paul', email: ACCOUNT.email };
+const USER = {
+  id: randomUUID(),
+  name: 'Paul',
+  email: ACCOUNT.email,
+  emailVerifiedAt: null,
+};
+const PUBLIC_USER = {
+  id: USER.id,
+  name: USER.name,
+  email: USER.email,
+  emailVerified: false,
+};
 const MINUTE = 60_000;
 
 const caught = (error: unknown) => error;
@@ -58,6 +67,7 @@ function fakePrisma() {
 describe('AuthService', () => {
   let prisma: ReturnType<typeof fakePrisma>;
   let spaces: { create: jest.Mock };
+  let accountEmail: { sendConfirmation: jest.Mock };
   let service: AuthService;
 
   const liveSession = (ageMs = MINUTE) => {
@@ -80,12 +90,14 @@ describe('AuthService', () => {
   beforeEach(() => {
     prisma = fakePrisma();
     spaces = { create: jest.fn().mockResolvedValue(randomUUID()) };
+    accountEmail = { sendConfirmation: jest.fn().mockResolvedValue(undefined) };
     service = new AuthService(
       prisma as unknown as PrismaService,
       {
         signAsync: jest.fn().mockResolvedValue('access'),
       } as unknown as JwtService,
       spaces as unknown as SpacesService,
+      accountEmail as unknown as AccountEmailService,
     );
   });
 
@@ -96,13 +108,23 @@ describe('AuthService', () => {
         name: '  Paul ',
         email: ' Paul@Dunari.test ',
       });
-      expect(created).toEqual(USER);
+      expect(created).toEqual(PUBLIC_USER);
       const [{ data }] = prisma.tx.user.create.mock.calls[0] as [
         { data: { name: string; email: string; passwordHash: string } },
       ];
       expect(data).toMatchObject({ name: 'Paul', email: ACCOUNT.email });
       expect(data.passwordHash).toMatch(/^\$argon2id\$/);
       expect(spaces.create).toHaveBeenCalledWith(prisma.tx, expect.any(String));
+    });
+
+    it('sends the confirmation link once the account exists', async () => {
+      await service.register(ACCOUNT);
+      expect(accountEmail.sendConfirmation).toHaveBeenCalledWith(USER);
+
+      accountEmail.sendConfirmation.mockClear();
+      prisma.tx.user.create.mockRejectedValue(uniqueViolation());
+      await service.register(ACCOUNT).catch(caught);
+      expect(accountEmail.sendConfirmation).not.toHaveBeenCalled();
     });
 
     it.each([
@@ -162,7 +184,7 @@ describe('AuthService', () => {
         { data: { id: string; createdAt: Date; expiresAt: Date } },
       ];
 
-      expect(tokens.user).toEqual(USER);
+      expect(tokens.user).toEqual(PUBLIC_USER);
       expect(tokens.refreshToken.startsWith(`${data.id}.`)).toBe(true);
       expect(data.expiresAt.getTime() - data.createdAt.getTime()).toBe(
         sessionLifetime().refreshTtlMs,

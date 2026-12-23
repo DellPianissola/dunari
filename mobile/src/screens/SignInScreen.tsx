@@ -12,9 +12,10 @@ import type { TextFieldRef } from '../components/TextField';
 interface Props {
   notice: string | null;
   onSignUp: () => void;
+  onForgot: () => void;
 }
 
-export function SignInScreen({ notice, onSignUp }: Props) {
+export function SignInScreen({ notice, onSignUp, onForgot }: Props) {
   const { signIn } = useAuth();
   const passwordInput = useRef<TextFieldRef>(null);
   const [email, setEmail] = useState('');
@@ -64,6 +65,11 @@ export function SignInScreen({ notice, onSignUp }: Props) {
       <Button
         label={ACCOUNT_TEXTS.toSignUp}
         onPress={onSignUp}
+        variant="quiet"
+      />
+      <Button
+        label={ACCOUNT_TEXTS.toForgot}
+        onPress={onForgot}
         variant="quiet"
       />
     </AuthFrame>

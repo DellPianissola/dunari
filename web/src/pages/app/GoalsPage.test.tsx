@@ -1,4 +1,5 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { useState } from 'react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   contribution,
@@ -75,6 +76,34 @@ describe('GoalsPage', () => {
     fireEvent.blur(field);
 
     expect(setGoalDone).toHaveBeenCalledWith(RESERVE.id, '2026-12', 35000);
+  });
+
+  it('takes a value that arrives while the field has the focus, without saving over it', () => {
+    let refresh = () => {};
+    function Host() {
+      const [, setCount] = useState(0);
+      refresh = () => setCount((count) => count + 1);
+      return <GoalsPage month="2026-12" onMonth={() => {}} />;
+    }
+    const setGoalDone = vi.fn();
+    const arrive = (amountCents: number) => {
+      space.current = spaceValue({
+        goals: [RESERVE],
+        contributions: [contribution({ amountCents })],
+        setGoalDone,
+      }) as never;
+    };
+    arrive(20000);
+    renderUi(<Host />);
+    const field = screen.getByLabelText('Quanto você já separou: Reserva');
+
+    fireEvent.focus(field);
+    arrive(40000);
+    act(() => refresh());
+    fireEvent.blur(field);
+
+    expect(field).toHaveValue('400,00');
+    expect(setGoalDone).not.toHaveBeenCalled();
   });
 
   it('puts back what it had when the amount cannot be read', () => {

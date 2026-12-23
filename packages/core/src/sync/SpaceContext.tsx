@@ -24,12 +24,16 @@ import type {
 import type { SpaceView } from '@dunari/contracts/spaces';
 import { isOffline } from '../api/client';
 import { listSpaces, pullChanges, pushChanges } from '../api/spaces';
-import { expenseWrites } from '../lib/entryForms';
+import { type ExpenseWrite, expenseWrites } from '../lib/entryForms';
 import { goalDoneDrafts, goalEndDrafts, goalSaveDrafts } from '../lib/goals';
 import type { YearMonth } from '../lib/month';
 import { openingOf } from '../lib/objectives';
 import { accountStore } from '../auth/localAccount';
-import { discardedNotice, SYNC_NOTICES } from '../lib/syncNotices';
+import {
+  discardedNotice,
+  rejectedNotice,
+  SYNC_NOTICES,
+} from '../lib/syncNotices';
 import { coreConfig, type LocalStore } from '../runtime';
 import { rememberSpaces, savedSpaces, spacePersistence } from './localSpace';
 import { type SpaceSnapshot, SpaceStore } from './spaceStore';
@@ -71,13 +75,21 @@ export type LoadFailure = 'offline' | 'failed';
 interface Opened {
   state: 'ready';
   space: SpaceView;
+  spaces: SpaceView[];
   store: SpaceStore;
 }
 
 type Load =
   { state: 'loading' } | { state: 'failed'; reason: LoadFailure } | Opened;
 
-interface Workspace {
+export interface SpacesValue {
+  spaces: SpaceView[];
+  current: SpaceView;
+  switchSpace(spaceId: string): void;
+  refreshSpaces(): Promise<void>;
+}
+
+interface Workspace extends SpacesValue {
   space: SpaceView;
   store: SpaceStore;
   actions: SpaceActions;
@@ -85,7 +97,49 @@ interface Workspace {
 
 const WorkspaceContext = createContext<Workspace | null>(null);
 
-function storeFor(spaceId: string, local?: LocalStore): SpaceStore {
+const CHOSEN_KEY = 'chosenSpace';
+let chosenId: string | null = null;
+
+const includes = (spaces: SpaceView[], spaceId: string): boolean =>
+  spaces.some(({ id }) => id === spaceId);
+
+async function chosenAmong(
+  spaces: SpaceView[],
+  local?: LocalStore,
+): Promise<SpaceView | undefined> {
+  chosenId ??= (await local?.read(CHOSEN_KEY).catch(() => null)) ?? null;
+  return spaces.find((space) => space.id === chosenId) ?? spaces[0];
+}
+
+function choose(spaceId: string, local?: LocalStore): void {
+  chosenId = spaceId;
+  void local?.write(CHOSEN_KEY, spaceId).catch(() => undefined);
+}
+
+function unchoose(local?: LocalStore): void {
+  chosenId = null;
+  void local?.remove(CHOSEN_KEY).catch(() => undefined);
+}
+
+type OnGone = (spaceId: string) => void;
+
+async function freshSpaces(
+  local: LocalStore | undefined,
+): Promise<SpaceView[] | null> {
+  try {
+    const spaces = await listSpaces();
+    await rememberSpaces(local, spaces);
+    return spaces;
+  } catch {
+    return null;
+  }
+}
+
+function storeFor(
+  spaceId: string,
+  local: LocalStore | undefined,
+  onGone: OnGone,
+): SpaceStore {
   const { notify } = coreConfig();
   return new SpaceStore({
     transport: {
@@ -93,7 +147,9 @@ function storeFor(spaceId: string, local?: LocalStore): SpaceStore {
       push: (operations) => pushChanges(spaceId, operations),
     },
     newId: () => coreConfig().randomUuid(),
-    onRejected: (reason) => notify(SYNC_NOTICES.rejected, reason),
+    onGone: () => onGone(spaceId),
+    onRejected: (reason, count) =>
+      notify(SYNC_NOTICES.rejected, rejectedNotice(reason, count)),
     persistence: local && spacePersistence(local, spaceId),
     onDiscarded: (count) =>
       notify(SYNC_NOTICES.discarded, discardedNotice(count)),
@@ -102,18 +158,27 @@ function storeFor(spaceId: string, local?: LocalStore): SpaceStore {
   });
 }
 
+const putExpense = ({ id, fields }: ExpenseWrite): Draft => ({
+  type: 'expense.put',
+  id,
+  data: fields,
+});
+
 function actionsOf(store: SpaceStore): SpaceActions {
   const newId = () => coreConfig().randomUuid();
   const saved = () => store.getSnapshot().contributions;
   return {
     saveExpense: (original, fields, month) =>
-      void store.putExpenses(expenseWrites(original, fields, month, newId)),
-    removeExpense: (id) => void store.removeExpense(id),
-    saveIncome: (id, fields) => void store.putIncome(id ?? newId(), fields),
-    removeIncome: (id) => void store.removeIncome(id),
+      void store.apply(
+        expenseWrites(original, fields, month, newId).map(putExpense),
+      ),
+    removeExpense: (id) => void store.apply([{ type: 'expense.delete', id }]),
+    saveIncome: (id, data) =>
+      void store.apply([{ type: 'income.put', id: id ?? newId(), data }]),
+    removeIncome: (id) => void store.apply([{ type: 'income.delete', id }]),
     addExpenses: (entries) =>
-      void store.putExpenses(
-        entries.map((fields) => ({ id: newId(), fields })),
+      void store.apply(
+        entries.map((fields) => putExpense({ id: newId(), fields })),
       ),
     saveGoal: (original, fields, month) =>
       void store.apply(goalSaveDrafts(original, fields, month, saved(), newId)),
@@ -153,17 +218,24 @@ function actionsOf(store: SpaceStore): SpaceActions {
   };
 }
 
-async function fromDevice(local?: LocalStore): Promise<Opened | null> {
-  const [space] = (await savedSpaces(local)) ?? [];
+async function fromDevice(
+  local: LocalStore | undefined,
+  onGone: OnGone,
+): Promise<Opened | null> {
+  const spaces = (await savedSpaces(local)) ?? [];
+  const space = await chosenAmong(spaces, local);
   if (!space) return null;
-  const store = storeFor(space.id, local);
+  const store = storeFor(space.id, local, onGone);
   await store.restore();
-  return store.getSnapshot().loaded ? { state: 'ready', space, store } : null;
+  return store.getSnapshot().loaded
+    ? { state: 'ready', space, spaces, store }
+    : null;
 }
 
 async function fromServer(
   known: Opened | null,
-  local?: LocalStore,
+  local: LocalStore | undefined,
+  onGone: OnGone,
 ): Promise<Load> {
   let spaces: SpaceView[];
   try {
@@ -174,17 +246,17 @@ async function fromServer(
     return known;
   }
   await rememberSpaces(local, spaces);
-  const [space] = spaces;
+  const space = await chosenAmong(spaces, local);
   if (!space) return { state: 'failed', reason: 'failed' };
   if (known?.space.id === space.id) {
     void known.store.sync();
-    return { ...known, space };
+    return { ...known, space, spaces };
   }
-  const store = storeFor(space.id, local);
+  const store = storeFor(space.id, local, onGone);
   await store.restore();
   await store.sync();
   const { loaded, status } = store.getSnapshot();
-  if (loaded) return { state: 'ready', space, store };
+  if (loaded) return { state: 'ready', space, spaces, store };
   return {
     state: 'failed',
     reason: status === 'offline' ? 'offline' : 'failed',
@@ -207,11 +279,18 @@ export function SpaceProvider({ children, loading, failed }: Props) {
       if (alive) setLoad(next);
     };
     const local = accountStore();
+    const onGone = async (spaceId: string) => {
+      const spaces = await freshSpaces(local);
+      if (!alive || !spaces || includes(spaces, spaceId)) return;
+      unchoose(local);
+      setAttempt((count) => count + 1);
+    };
+    const gone: OnGone = (spaceId) => void onGone(spaceId);
     const open = async () => {
-      const known = await fromDevice(local);
+      const known = await fromDevice(local, gone);
       if (known) show(known);
       show(
-        await fromServer(known, local).catch((error: unknown): Load => ({
+        await fromServer(known, local, gone).catch((error: unknown): Load => ({
           state: 'failed',
           reason: isOffline(error) ? 'offline' : 'failed',
         })),
@@ -228,10 +307,42 @@ export function SpaceProvider({ children, loading, failed }: Props) {
     setAttempt((count) => count + 1);
   }, []);
 
+  const opened = load.state === 'ready' ? load : null;
+  const refreshSpaces = useCallback(async () => {
+    if (!opened) return;
+    const spaces = await freshSpaces(accountStore());
+    if (!spaces) {
+      void opened.store.sync();
+      return;
+    }
+    if (!includes(spaces, opened.space.id)) {
+      setAttempt((count) => count + 1);
+      return;
+    }
+    setLoad((current) => {
+      if (current.state !== 'ready') return current;
+      const space = spaces.find(({ id }) => id === current.space.id);
+      return space ? { ...current, space, spaces } : current;
+    });
+  }, [opened]);
+  const switchSpace = useCallback(
+    (spaceId: string) => {
+      choose(spaceId, accountStore());
+      retry();
+    },
+    [retry],
+  );
+
   if (load.state === 'loading') return <>{loading}</>;
   if (load.state === 'failed') return <>{failed(retry, load.reason)}</>;
   return (
-    <Ready space={load.space} store={load.store}>
+    <Ready
+      space={load.space}
+      spaces={load.spaces}
+      store={load.store}
+      switchSpace={switchSpace}
+      refreshSpaces={refreshSpaces}
+    >
       {children}
     </Ready>
   );
@@ -239,9 +350,12 @@ export function SpaceProvider({ children, loading, failed }: Props) {
 
 function Ready({
   space,
+  spaces,
   store,
+  switchSpace,
+  refreshSpaces,
   children,
-}: {
+}: Omit<SpacesValue, 'current'> & {
   space: SpaceView;
   store: SpaceStore;
   children: ReactNode;
@@ -254,8 +368,16 @@ function Ready({
   }, [store]);
 
   const workspace = useMemo(
-    () => ({ space, store, actions: actionsOf(store) }),
-    [space, store],
+    () => ({
+      space,
+      current: space,
+      spaces,
+      store,
+      actions: actionsOf(store),
+      switchSpace,
+      refreshSpaces,
+    }),
+    [space, spaces, store, switchSpace, refreshSpaces],
   );
 
   return (
@@ -273,6 +395,15 @@ function useWorkspace(hook: string): Workspace {
 
 export function useSpaceActions(): SpaceActions {
   return useWorkspace('useSpaceActions').actions;
+}
+
+export function useSpaces(): SpacesValue {
+  const { spaces, current, switchSpace, refreshSpaces } =
+    useWorkspace('useSpaces');
+  return useMemo(
+    () => ({ spaces, current, switchSpace, refreshSpaces }),
+    [spaces, current, switchSpace, refreshSpaces],
+  );
 }
 
 export function useSpace(): SpaceValue {

@@ -1,9 +1,14 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { useAuth } from '@dunari/core/auth/AuthContext';
-import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { authValue, USER } from '../../testing/auth';
 import { renderScreen } from '../../testing/render';
-import { spaceValue } from '../../testing/space';
+import {
+  SOLO_SPACE,
+  SPACE,
+  spacesValue,
+  spaceValue,
+} from '../../testing/space';
 import { AccountSheet } from './AccountSheet';
 
 jest.mock('@dunari/core/auth/AuthContext', () => ({
@@ -11,6 +16,7 @@ jest.mock('@dunari/core/auth/AuthContext', () => ({
 }));
 jest.mock('@dunari/core/sync/SpaceContext', () => ({
   useSpace: jest.fn(),
+  useSpaces: jest.fn(),
 }));
 
 const signOut = jest.fn();
@@ -24,6 +30,7 @@ const open = async (pending: number) => {
 beforeEach(() => {
   jest.clearAllMocks();
   signOut.mockResolvedValue(undefined);
+  jest.mocked(useSpaces).mockReturnValue(spacesValue());
   jest
     .mocked(useAuth)
     .mockReturnValue(authValue({ status: 'signedIn', user: USER, signOut }));
@@ -45,6 +52,33 @@ describe('AccountSheet', () => {
     await fireEvent.press(button('Categorias'));
     expect(screen.getByText('Categorias')).toBeOnTheScreen();
     expect(button('Adicionar categoria')).toBeOnTheScreen();
+  });
+
+  it('leads to the people of the space', async () => {
+    await open(0);
+    expect(screen.queryByRole('button', { name: 'Espaços' })).toBeNull();
+
+    await fireEvent.press(button('Pessoas'));
+    expect(button('Convidar alguém')).toBeOnTheScreen();
+  });
+
+  it('leads to the spaces when there is more than one', async () => {
+    jest
+      .mocked(useSpaces)
+      .mockReturnValue(
+        spacesValue({ spaces: [SPACE, { ...SOLO_SPACE, id: 'space-2' }] }),
+      );
+    await open(0);
+
+    await fireEvent.press(button('Espaços'));
+    expect(button('Abrir: Minhas Finanças')).toBeOnTheScreen();
+  });
+
+  it('opens the form to join with an invite', async () => {
+    await open(0);
+
+    await fireEvent.press(button('Entrar com um convite'));
+    expect(screen.getByLabelText('Código')).toBeOnTheScreen();
   });
 
   it('stays busy and ignores more taps while signing out', async () => {

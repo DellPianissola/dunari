@@ -13,13 +13,16 @@ export const PAUL = {
   id: 'paul',
   name: 'Paul Atreides',
   email: 'paul@dunari.test',
+  emailVerified: true,
 };
 
 export const SOLO: SpaceView = {
   id: 's1',
   name: 'Minhas finanças',
   role: 'OWNER',
-  members: [{ userId: 'paul', name: 'Paul Atreides', role: 'OWNER' }],
+  members: [
+    { userId: 'paul', name: 'Paul Atreides', role: 'OWNER', active: true },
+  ],
 };
 
 export const SHARED: SpaceView = {
@@ -27,7 +30,7 @@ export const SHARED: SpaceView = {
   name: 'Nossas finanças',
   members: [
     ...SOLO.members,
-    { userId: 'chani', name: 'Chani', role: 'MEMBER' },
+    { userId: 'chani', name: 'Chani', role: 'MEMBER', active: true },
   ],
 };
 

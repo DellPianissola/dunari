@@ -4,6 +4,7 @@ export interface PublicUser {
   id: string;
   name: string;
   email: string;
+  emailVerified: boolean;
 }
 
 export interface RegisterPayload {
@@ -20,6 +21,18 @@ export interface LoginPayload {
 
 export interface RefreshPayload {
   refreshToken?: string;
+}
+
+export interface EmailPayload {
+  email: string;
+}
+
+export interface AccountTokenPayload {
+  token: string;
+}
+
+export interface ResetPasswordPayload extends AccountTokenPayload {
+  password: string;
 }
 
 export interface RefreshedTokens {

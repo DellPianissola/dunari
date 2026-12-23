@@ -5,19 +5,16 @@ import type {
   ContributionView,
   DepositView,
   Draft,
-  ExpenseFields,
   ExpenseView,
   GoalView,
-  IncomeFields,
   IncomeView,
   ObjectiveView,
   OpeningBalanceView,
   OperationResult,
   PushChangesResult,
 } from '@dunari/contracts/ledger';
-import { isOffline } from '../api/client';
+import { isGone, isOffline } from '../api/client';
 import { DAY_MS } from '../constants';
-import type { ExpenseWrite } from '../lib/entryForms';
 import { LEDGER_LIMITS, OFFLINE_LIMITS } from '../lib/limits';
 
 export interface SpaceData {
@@ -68,7 +65,8 @@ export interface SpacePersistence {
 export interface SpaceStoreOptions {
   transport: SpaceTransport;
   newId: () => string;
-  onRejected?: (reason: string) => void;
+  onRejected?: (reason: string, count: number) => void;
+  onGone?: () => void;
   persistence?: SpacePersistence;
   now?: () => number;
   onDiscarded?: (count: number) => void;
@@ -229,32 +227,6 @@ export class SpaceStore {
 
   getSnapshot = (): SpaceSnapshot => this.snapshot;
 
-  putExpense(id: string, data: ExpenseFields): Promise<void> {
-    return this.write({ type: 'expense.put', id, data });
-  }
-
-  putExpenses(writes: ExpenseWrite[]): Promise<void> {
-    return this.write(
-      ...writes.map(({ id, fields }): Draft => ({
-        type: 'expense.put',
-        id,
-        data: fields,
-      })),
-    );
-  }
-
-  removeExpense(id: string): Promise<void> {
-    return this.write({ type: 'expense.delete', id });
-  }
-
-  putIncome(id: string, data: IncomeFields): Promise<void> {
-    return this.write({ type: 'income.put', id, data });
-  }
-
-  removeIncome(id: string): Promise<void> {
-    return this.write({ type: 'income.delete', id });
-  }
-
   apply(drafts: Draft[]): Promise<void> {
     return drafts.length > 0 ? this.write(...drafts) : Promise.resolve();
   }
@@ -403,14 +375,19 @@ export class SpaceStore {
         ...(settled.size > 0 ? (['queue'] as const) : []),
       );
       this.emit();
+      const refused = new Map<string, number>();
       for (const result of results) {
-        if (result.status === 'rejected') {
-          this.options.onRejected?.(result.reason ?? REJECTED);
-        }
+        if (result.status !== 'rejected') continue;
+        const reason = result.reason ?? REJECTED;
+        refused.set(reason, (refused.get(reason) ?? 0) + 1);
       }
+      refused.forEach((count, reason) =>
+        this.options.onRejected?.(reason, count),
+      );
     } catch (error) {
       this.status = isOffline(error) ? 'offline' : 'failed';
       this.emit();
+      if (isGone(error)) this.options.onGone?.();
     }
   }
 

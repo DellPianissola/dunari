@@ -21,9 +21,11 @@ import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { BrandLockup } from '../../components/brand/BrandMark';
 import { CategoriesModal } from '../../components/CategoriesModal';
 import { ImportModal } from '../../components/ImportModal';
+import { MembersModal } from '../../components/MembersModal';
 import { isPlainClick, navigate, SCREEN_PATHS, screenAt } from '../../routes';
 import { ICON_SIZE } from '../../theme';
 import { AccountMenu } from './AccountMenu';
+import { EmailNag } from './EmailNag';
 import { EntriesPage } from './EntriesPage';
 import { GoalsPage } from './GoalsPage';
 import { LedgerFilterProvider } from '@dunari/core/sync/ledgerFilter';
@@ -50,6 +52,7 @@ export function AppShell({ path }: { path: string }) {
   const year = yearOf(month);
   const [importing, setImporting] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
+  const [membersOpen, setMembersOpen] = useState(false);
   useLeaveGuard(pending > 0);
 
   return (
@@ -95,10 +98,12 @@ export function AppShell({ path }: { path: string }) {
             pending={pending}
             onImport={() => setImporting(true)}
             onCategories={() => setCategoriesOpen(true)}
+            onMembers={() => setMembersOpen(true)}
           />
         </div>
       </aside>
       <main className="dunari-main">
+        <EmailNag />
         <LedgerFilterProvider>
           {screen === 'month' && <MonthPage month={month} onMonth={setMonth} />}
           {screen === 'entries' && (
@@ -123,6 +128,10 @@ export function AppShell({ path }: { path: string }) {
       <CategoriesModal
         opened={categoriesOpen}
         onClose={() => setCategoriesOpen(false)}
+      />
+      <MembersModal
+        opened={membersOpen}
+        onClose={() => setMembersOpen(false)}
       />
     </div>
   );

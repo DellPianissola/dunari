@@ -44,7 +44,8 @@ function Review({
   onBack(): void;
   onDone(summary: string): void;
 }) {
-  const { categories, expenses, incomes, goals, applyChanges } = useSpace();
+  const { categories, expenses, incomes, goals, contributions, applyChanges } =
+    useSpace();
   const [suggestedYear] = useState(() =>
     sheetYear(sheets, new Date().getFullYear()),
   );
@@ -66,8 +67,8 @@ function Review({
     [plan, categories, picked],
   );
   const existing = useMemo(
-    () => ({ expenses, incomes, goals }),
-    [expenses, incomes, goals],
+    () => ({ expenses, incomes, goals, contributions }),
+    [expenses, incomes, goals, contributions],
   );
   const counts = useMemo(
     () => importCounts(plan, choices, existing, { withGoals }),

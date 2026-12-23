@@ -13,11 +13,13 @@ export class ApiError extends Error {
 
 export const isOffline = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 0;
+export const isGone = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === 404;
 export const isSessionRejected = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 401;
 
 interface RequestOptions {
-  method?: 'GET' | 'POST';
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
   auth?: boolean;
 }

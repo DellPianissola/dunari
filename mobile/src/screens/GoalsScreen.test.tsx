@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { THIS_MONTH } from '../../testing/clock';
-import { renderScreen } from '../../testing/render';
+import { inScreen, renderScreen } from '../../testing/render';
 import {
   contributionView,
   depositView,
@@ -26,6 +26,19 @@ const onEditObjective = jest.fn();
 const onDeposit = jest.fn();
 const DONE = 'Quanto você já separou: Reserva';
 
+const goalsScreen = () => (
+  <GoalsScreen
+    title="Metas"
+    month={THIS_MONTH}
+    onMonth={onMonth}
+    onAddGoal={onAddGoal}
+    onEditGoal={onEditGoal}
+    onAddObjective={onAddObjective}
+    onEditObjective={onEditObjective}
+    onDeposit={onDeposit}
+  />
+);
+
 const show = async (patch: Parameters<typeof spaceValue>[0] = {}) => {
   const space = spaceValue({
     goals: [goal],
@@ -35,18 +48,7 @@ const show = async (patch: Parameters<typeof spaceValue>[0] = {}) => {
     ...patch,
   });
   jest.mocked(useSpace).mockReturnValue(space);
-  await renderScreen(
-    <GoalsScreen
-      title="Metas"
-      month={THIS_MONTH}
-      onMonth={onMonth}
-      onAddGoal={onAddGoal}
-      onEditGoal={onEditGoal}
-      onAddObjective={onAddObjective}
-      onEditObjective={onEditObjective}
-      onDeposit={onDeposit}
-    />,
-  );
+  await renderScreen(goalsScreen());
   return space;
 };
 
@@ -104,6 +106,21 @@ describe('GoalsScreen', () => {
 
     expect(space.setGoalDone).toHaveBeenCalledTimes(1);
     expect(space.setGoalDone).toHaveBeenCalledWith(goal.id, THIS_MONTH, 45000);
+  });
+
+  it('takes a value that arrives while the field has the focus, without saving over it', async () => {
+    const space = await show();
+    await fireEvent(screen.getByLabelText(DONE), 'focus');
+    jest.mocked(useSpace).mockReturnValue({
+      ...space,
+      contributions: [contributionView({ amountCents: 40000 })],
+    });
+    await screen.rerender(inScreen(goalsScreen()));
+
+    expect(screen.getByLabelText(DONE).props.value).toBe('400,00');
+    await fireEvent(screen.getByLabelText(DONE), 'endEditing');
+    await screen.unmount();
+    expect(space.setGoalDone).not.toHaveBeenCalled();
   });
 
   it('saves once when the field was left before the screen goes away', async () => {

@@ -20,13 +20,16 @@ endereço público da API, que o app exige no build.
 
 ## Fase 1 — Conta e espaço
 
-Feita em 2026-12-19, menos o e-mail. Falta conferir o app num aparelho.
+Feita em 2026-12-19; o e-mail entrou em 2026-12-21. Falta conferir o app num aparelho.
 
 - Cadastro, login, refresh com rotação e reuso que encerra a sessão, cookie `httpOnly` na web,
   limite de tentativas (ADR 0003).
 - Espaço pessoal criado no cadastro, RLS nas tabelas de espaço e teste de matriz (ADR 0002).
 - Casca da web e do app: tema claro e escuro, navegação, login e cadastro.
-- **Falta**: confirmação de e-mail e recuperação de senha (porta `MailSender`).
+- Confirmação de e-mail e recuperação de senha pela porta `MailSender` (ADR 0003). Feito em
+  2026-12-21, sem conferir no navegador nem num aparelho.
+- **Falta**: o remetente de produção. Só existe o de memória, e a API não sobe em produção
+  com ele.
 
 ## Fase 2 — Núcleo financeiro, já offline
 
@@ -45,9 +48,11 @@ Feita em parte em 2026-12-19.
 
 ## Fase 3 — Mais de uma pessoa
 
-- Convite, resgate, troca de espaço, saída e remoção de membro (ADR 0004).
-- "Quem gastou" por membro e filtro por pessoa.
-- Canal SSE por espaço (ADR 0006).
+Feita em parte em 2026-12-21, sem conferir no navegador nem num aparelho.
+
+- Convite, resgate, troca de espaço, saída, remoção de membro e troca de dono (ADR 0004).
+- "Quem gastou" por membro e filtro por pessoa; quem saiu vira "Ex-membro".
+- **Falta**: canal SSE por espaço (ADR 0006) e o link do convite para a web.
 
 ## Fase 4 — Metas e horizonte
 
@@ -57,7 +62,8 @@ Adiantada em parte em 2026-12-20, a pedido do dono.
   Feito na web, conferido no navegador. No app, feito em 2026-12-21, sem conferir num
   aparelho.
 - Lançar vários gastos de uma vez e importar a planilha `.xlsx` (ADR 0012). Feito na web; a
-  importação foi conferida no navegador até a revisão, sem gravar.
+  importação foi conferida no navegador até a revisão, sem gravar. O lote no app foi feito em
+  2026-12-21, sem conferir num aparelho; a importação fica só na web.
 - Criar, editar e arquivar categorias (ADR 0007). Feito na web e no app em 2026-12-21, sem
   conferir no navegador nem num aparelho.
 - Objetivos com aportes e saldo inicial (ADR 0008). Feito na web e no app em 2026-12-21,

@@ -1,0 +1,16 @@
+{
+  "length": 8,
+  "alphabet": "23456789ABCDEFGHJKLMNPQRSTUVWXYZ",
+  "validDays": 7,
+  "cases": [
+    { "input": "K7MQ2XHB", "code": "K7MQ2XHB" },
+    { "input": " k7mq-2xhb ", "code": "K7MQ2XHB" },
+    { "input": "K7MQ 2XHB", "code": "K7MQ2XHB" },
+    { "input": "K7MQ2XH", "code": null },
+    { "input": "K7MQ2XHBB", "code": null },
+    { "input": "K7MQ2XH0", "code": null },
+    { "input": "K7MQ2XHI", "code": null },
+    { "input": "K7MQ2XH_", "code": null },
+    { "input": "", "code": null }
+  ]
+}

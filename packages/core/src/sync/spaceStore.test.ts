@@ -200,7 +200,7 @@ class FakeServer implements SpaceTransport {
 
 describe('SpaceStore', () => {
   let server: FakeServer;
-  let rejected: string[];
+  let rejected: [string, number][];
   let store: SpaceStore;
   let ids: number;
   const newId = () => `op-${(ids += 1)}`;
@@ -212,12 +212,14 @@ describe('SpaceStore', () => {
     store = new SpaceStore({
       transport: server,
       newId,
-      onRejected: (reason) => rejected.push(reason),
+      onRejected: (reason, count) => rejected.push([reason, count]),
     });
   });
 
   it('shows a write at once and keeps it after the server confirms', async () => {
-    const writing = store.putExpense('a', fields());
+    const writing = store.apply([
+      { type: 'expense.put', id: 'a', data: fields() },
+    ]);
     expect(store.getSnapshot().expenses.map((e) => e.id)).toEqual(['a']);
     expect(store.getSnapshot().pending).toBe(1);
 
@@ -232,7 +234,7 @@ describe('SpaceStore', () => {
 
   it('keeps the write and retries it after the connection returns', async () => {
     server.down = true;
-    await store.putExpense('a', fields());
+    await store.apply([{ type: 'expense.put', id: 'a', data: fields() }]);
     expect(store.getSnapshot()).toMatchObject({
       loaded: false,
       status: 'offline',
@@ -249,9 +251,13 @@ describe('SpaceStore', () => {
 
   it('sends queued writes in the order they were made', async () => {
     server.down = true;
-    await store.putExpense('a', fields({ totalCents: 1 }));
-    await store.putExpense('a', fields({ totalCents: 2 }));
-    await store.removeExpense('b');
+    await store.apply([
+      { type: 'expense.put', id: 'a', data: fields({ totalCents: 1 }) },
+    ]);
+    await store.apply([
+      { type: 'expense.put', id: 'a', data: fields({ totalCents: 2 }) },
+    ]);
+    await store.apply([{ type: 'expense.delete', id: 'b' }]);
     server.down = false;
     await store.sync();
     expect(server.pushes[0].map((op) => op.type)).toEqual([
@@ -266,11 +272,11 @@ describe('SpaceStore', () => {
 
   it('gives every queued operation an id of its own', async () => {
     server.down = true;
-    await store.putExpense('a', fields());
-    await store.putExpense('a', fields());
-    await store.putExpenses([
-      { id: 'b', fields: fields() },
-      { id: 'c', fields: fields() },
+    await store.apply([{ type: 'expense.put', id: 'a', data: fields() }]);
+    await store.apply([{ type: 'expense.put', id: 'a', data: fields() }]);
+    await store.apply([
+      { type: 'expense.put', id: 'b', data: fields() },
+      { type: 'expense.put', id: 'c', data: fields() },
     ]);
     server.down = false;
     await store.sync();
@@ -282,7 +288,13 @@ describe('SpaceStore', () => {
     const total = LEDGER_LIMITS.maxOperations + 1;
     server.down = true;
     for (let index = 0; index < total; index += 1) {
-      await store.putExpense(`e${index}`, fields({ totalCents: index + 1 }));
+      await store.apply([
+        {
+          type: 'expense.put',
+          id: `e${index}`,
+          data: fields({ totalCents: index + 1 }),
+        },
+      ]);
     }
     server.down = false;
     await store.sync();
@@ -300,7 +312,7 @@ describe('SpaceStore', () => {
 
   it('re-sends under the same operation id when the pull fails after the push', async () => {
     server.pullFailure = new ApiError(0, 'offline');
-    await store.putExpense('a', fields());
+    await store.apply([{ type: 'expense.put', id: 'a', data: fields() }]);
     expect(store.getSnapshot()).toMatchObject({
       status: 'offline',
       pending: 1,
@@ -328,8 +340,8 @@ describe('SpaceStore', () => {
     };
     const partial = new SpaceStore({ transport, newId });
     server.down = true;
-    await partial.putExpense('a', fields());
-    await partial.putExpense('b', fields());
+    await partial.apply([{ type: 'expense.put', id: 'a', data: fields() }]);
+    await partial.apply([{ type: 'expense.put', id: 'b', data: fields() }]);
     server.down = false;
     await partial.sync();
     expect(partial.getSnapshot().pending).toBe(1);
@@ -337,7 +349,7 @@ describe('SpaceStore', () => {
 
   it('says the sync failed when the server answers with an error', async () => {
     server.pushFailure = new ApiError(500, 'Algo deu errado.');
-    await store.putExpense('a', fields());
+    await store.apply([{ type: 'expense.put', id: 'a', data: fields() }]);
     expect(store.getSnapshot()).toMatchObject({
       loaded: false,
       status: 'failed',
@@ -359,28 +371,44 @@ describe('SpaceStore', () => {
   });
 
   it('undoes a refused write and says why', async () => {
-    await store.putExpense('a', fields());
+    await store.apply([{ type: 'expense.put', id: 'a', data: fields() }]);
     server.refuse = 'Categoria não encontrada.';
-    await store.putExpense('a', fields({ totalCents: 5 }));
+    await store.apply([
+      { type: 'expense.put', id: 'a', data: fields({ totalCents: 5 }) },
+    ]);
     expect(store.getSnapshot().expenses).toMatchObject([
       { id: 'a', totalCents: 217000 },
     ]);
     expect(store.getSnapshot().pending).toBe(0);
-    expect(rejected).toEqual(['Categoria não encontrada.']);
+    expect(rejected).toEqual([['Categoria não encontrada.', 1]]);
+  });
+
+  it('says once why a batch of writes was refused', async () => {
+    server.refuse = 'Categoria não encontrada.';
+    await store.apply([
+      { type: 'expense.put', id: 'a', data: fields() },
+      { type: 'expense.put', id: 'b', data: fields() },
+      { type: 'expense.put', id: 'c', data: fields() },
+    ]);
+    expect(rejected).toEqual([['Categoria não encontrada.', 3]]);
   });
 
   it('drops a row the feed marks as deleted', async () => {
-    await store.putExpense('a', fields());
-    await store.removeExpense('a');
+    await store.apply([{ type: 'expense.put', id: 'a', data: fields() }]);
+    await store.apply([{ type: 'expense.delete', id: 'a' }]);
     expect(store.getSnapshot().expenses).toEqual([]);
     expect(server.expenses.get('a')?.deleted).toBe(true);
   });
 
   it('writes, edits and removes an income', async () => {
-    const writing = store.putIncome('i', salary());
+    const writing = store.apply([
+      { type: 'income.put', id: 'i', data: salary() },
+    ]);
     expect(store.getSnapshot().incomes).toMatchObject([{ id: 'i' }]);
     await writing;
-    await store.putIncome('i', salary({ amountCents: 700000 }));
+    await store.apply([
+      { type: 'income.put', id: 'i', data: salary({ amountCents: 700000 }) },
+    ]);
     expect(store.getSnapshot().incomes).toMatchObject([
       { id: 'i', amountCents: 700000, deleted: false },
     ]);
@@ -389,7 +417,7 @@ describe('SpaceStore', () => {
       'income.put',
     ]);
 
-    const removing = store.removeIncome('i');
+    const removing = store.apply([{ type: 'income.delete', id: 'i' }]);
     expect(store.getSnapshot().incomes).toEqual([]);
     await removing;
     expect(store.getSnapshot().incomes).toEqual([]);
@@ -416,7 +444,9 @@ describe('SpaceStore', () => {
   it('picks up what another device wrote', async () => {
     await store.sync();
     const other = new SpaceStore({ transport: server, newId });
-    await other.putExpense('b', fields({ name: 'Mercado' }));
+    await other.apply([
+      { type: 'expense.put', id: 'b', data: fields({ name: 'Mercado' }) },
+    ]);
     await store.sync();
     expect(store.getSnapshot().expenses.map((e) => e.name)).toEqual([
       'Mercado',
@@ -424,8 +454,12 @@ describe('SpaceStore', () => {
   });
 
   it('does not lose a write made while a sync is running', async () => {
-    const first = store.putExpense('a', fields());
-    const second = store.putExpense('b', fields());
+    const first = store.apply([
+      { type: 'expense.put', id: 'a', data: fields() },
+    ]);
+    const second = store.apply([
+      { type: 'expense.put', id: 'b', data: fields() },
+    ]);
     await Promise.all([first, second]);
     await store.sync();
     expect(store.getSnapshot().pending).toBe(0);
@@ -437,13 +471,13 @@ describe('SpaceStore', () => {
     const stop = store.subscribe(listener);
     const before = store.getSnapshot();
     expect(store.getSnapshot()).toBe(before);
-    await store.putExpense('a', fields());
+    await store.apply([{ type: 'expense.put', id: 'a', data: fields() }]);
     expect(listener).toHaveBeenCalled();
     expect(store.getSnapshot()).not.toBe(before);
 
     stop();
     listener.mockClear();
-    await store.putExpense('b', fields());
+    await store.apply([{ type: 'expense.put', id: 'b', data: fields() }]);
     expect(listener).not.toHaveBeenCalled();
   });
 });
@@ -682,9 +716,9 @@ describe('SpaceStore on a device', () => {
 
   it('brings the data and the queue back after the app closes offline', async () => {
     const first = open();
-    await first.putExpense('a', fields());
+    await first.apply([{ type: 'expense.put', id: 'a', data: fields() }]);
     server.down = true;
-    await first.putIncome('s', salary());
+    await first.apply([{ type: 'income.put', id: 's', data: salary() }]);
 
     const second = open();
     await second.restore();
@@ -703,7 +737,7 @@ describe('SpaceStore on a device', () => {
 
   it('reads a base saved before objectives existed', async () => {
     const first = open();
-    await first.putExpense('a', fields());
+    await first.apply([{ type: 'expense.put', id: 'a', data: fields() }]);
     const { objectives, deposits, openingBalances, ...old } = disk.base!.data;
     disk.base = { ...disk.base!, data: old as SavedBase['data'] };
 
@@ -721,7 +755,7 @@ describe('SpaceStore on a device', () => {
 
   it('asks the server only for what changed since the saved cursor', async () => {
     const first = open();
-    await first.putExpense('a', fields());
+    await first.apply([{ type: 'expense.put', id: 'a', data: fields() }]);
     const pull = jest.spyOn(server, 'pull');
 
     const second = open();
@@ -736,7 +770,7 @@ describe('SpaceStore on a device', () => {
   it('resends a saved operation under the same id, so it lands once', async () => {
     const first = open();
     server.down = true;
-    await first.putExpense('a', fields());
+    await first.apply([{ type: 'expense.put', id: 'a', data: fields() }]);
     const [queued] = disk.queue;
 
     server.down = false;
@@ -751,7 +785,7 @@ describe('SpaceStore on a device', () => {
   it('saves the queue before the network answers', async () => {
     server.down = true;
     const store = open();
-    await store.putExpense('a', fields());
+    await store.apply([{ type: 'expense.put', id: 'a', data: fields() }]);
 
     expect(disk.queue).toHaveLength(1);
     expect(disk.queue[0].queuedAt).toBe(clock);
@@ -760,7 +794,7 @@ describe('SpaceStore on a device', () => {
 
   it('leaves the base alone when a sync brings nothing new', async () => {
     const store = open();
-    await store.putExpense('a', fields());
+    await store.apply([{ type: 'expense.put', id: 'a', data: fields() }]);
     const saves = disk.baseSaves;
     await store.sync();
 
@@ -769,7 +803,7 @@ describe('SpaceStore on a device', () => {
 
   it('keeps a queue made before the space was ever loaded', async () => {
     server.down = true;
-    await open().putExpense('a', fields());
+    await open().apply([{ type: 'expense.put', id: 'a', data: fields() }]);
 
     const second = open();
     await second.restore();
@@ -779,9 +813,9 @@ describe('SpaceStore on a device', () => {
   it('discards an operation that waited past the limit and says how many', async () => {
     server.down = true;
     const store = open();
-    await store.putExpense('old', fields());
+    await store.apply([{ type: 'expense.put', id: 'old', data: fields() }]);
     clock += OFFLINE_LIMITS.queueMaxAgeDays * DAY - 1;
-    await store.putExpense('new', fields());
+    await store.apply([{ type: 'expense.put', id: 'new', data: fields() }]);
     expect(discarded).toEqual([]);
 
     clock += 2;
@@ -798,7 +832,7 @@ describe('SpaceStore on a device', () => {
   it('drops the expired operation even while still offline', async () => {
     server.down = true;
     const store = open();
-    await store.putExpense('old', fields());
+    await store.apply([{ type: 'expense.put', id: 'old', data: fields() }]);
     clock += OFFLINE_LIMITS.queueMaxAgeDays * DAY + 1;
     await store.sync();
 
@@ -810,17 +844,17 @@ describe('SpaceStore on a device', () => {
     disk.broken = true;
     const store = open();
     await store.restore();
-    await store.putExpense('a', fields());
-    await store.putExpense('b', fields());
+    await store.apply([{ type: 'expense.put', id: 'a', data: fields() }]);
+    await store.apply([{ type: 'expense.put', id: 'b', data: fields() }]);
 
     expect(store.getSnapshot()).toMatchObject({ status: 'idle', pending: 0 });
     expect(store.getSnapshot().expenses).toHaveLength(2);
     expect(saveFailures).toBe(1);
 
     disk.broken = false;
-    await store.putExpense('c', fields());
+    await store.apply([{ type: 'expense.put', id: 'c', data: fields() }]);
     disk.broken = true;
-    await store.putExpense('d', fields());
+    await store.apply([{ type: 'expense.put', id: 'd', data: fields() }]);
     expect(saveFailures).toBe(2);
   });
 });

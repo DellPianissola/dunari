@@ -13,6 +13,9 @@ import { counted, plainText } from './text';
 export const BULK_TEXTS = {
   title: 'Novos gastos',
   lead: 'Uma linha por gasto. Enter abre a próxima; colar da planilha preenche várias.',
+  leadTouch:
+    'Um gasto por vez. O novo herda a categoria e quem gastou do anterior.',
+  open: 'Lançar vários',
   name: 'Nome',
   amount: 'Valor',
   category: 'Categoria',

@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import type { Db, Tx } from '../prisma/db';
 import { DEFAULT_CATEGORIES } from './domain/default-categories';
-import { SpacesService } from './spaces.service';
+import { membersOf, SpacesService } from './spaces.service';
 
 const USER = randomUUID();
 const SPACE = randomUUID();
+const OTHER = randomUUID();
 
 function fakeTx() {
   return {
@@ -61,14 +62,27 @@ describe('SpacesService', () => {
     expect(await service.isMember(USER, SPACE)).toBe(true);
   });
 
-  it('lists the spaces of the user with their active members', async () => {
+  it('lists the spaces of the user, flagging who left', async () => {
     tx.spaceMember.findMany.mockResolvedValue([
       {
         role: 'OWNER',
         space: {
           id: SPACE,
           name: 'Casa',
-          members: [{ userId: USER, role: 'OWNER', user: { name: 'Paul' } }],
+          members: [
+            {
+              userId: USER,
+              role: 'OWNER',
+              leftAt: null,
+              user: { name: 'Paul' },
+            },
+            {
+              userId: OTHER,
+              role: 'MEMBER',
+              leftAt: new Date(),
+              user: { name: 'Duncan' },
+            },
+          ],
         },
       },
     ]);
@@ -77,16 +91,45 @@ describe('SpacesService', () => {
         id: SPACE,
         name: 'Casa',
         role: 'OWNER',
-        members: [{ userId: USER, name: 'Paul', role: 'OWNER' }],
+        members: [
+          { userId: USER, name: 'Paul', role: 'OWNER', active: true },
+          { userId: OTHER, name: 'Duncan', role: 'MEMBER', active: false },
+        ],
       },
     ]);
     const [query] = tx.spaceMember.findMany.mock.calls[0] as [
-      {
-        where: object;
-        include: { space: { include: { members: { where: object } } } };
-      },
+      { where: object; include: { space: { include: { members: object } } } },
     ];
     expect(query.where).toEqual({ userId: USER, leftAt: null });
-    expect(query.include.space.include.members.where).toEqual({ leftAt: null });
+    expect(query.include.space.include.members).not.toHaveProperty('where');
+  });
+
+  it('reads one space of the user inside a running transaction', async () => {
+    tx.spaceMember.findMany.mockResolvedValue([
+      { role: 'MEMBER', space: { id: SPACE, name: 'Casa', members: [] } },
+    ]);
+    expect(await service.view(tx as unknown as Tx, USER, SPACE)).toEqual({
+      id: SPACE,
+      name: 'Casa',
+      role: 'MEMBER',
+      members: [],
+    });
+    expect(asUser).not.toHaveBeenCalled();
+    expect(tx.spaceMember.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: USER, leftAt: null, spaceId: SPACE },
+      }),
+    );
+  });
+
+  it('reads who is and who was in a space', async () => {
+    tx.spaceMember.findMany.mockResolvedValue([
+      { userId: USER, role: 'OWNER', leftAt: null },
+      { userId: OTHER, role: 'MEMBER', leftAt: new Date() },
+    ]);
+    expect(await membersOf(tx as unknown as Tx, SPACE)).toEqual([
+      { userId: USER, role: 'OWNER', active: true },
+      { userId: OTHER, role: 'MEMBER', active: false },
+    ]);
   });
 });

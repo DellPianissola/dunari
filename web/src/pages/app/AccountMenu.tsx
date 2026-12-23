@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { Button, Menu, Modal } from '@mantine/core';
-import { IconFileImport, IconLogout, IconTags } from '@tabler/icons-react';
+import {
+  IconFileImport,
+  IconLogout,
+  IconTags,
+  IconUsers,
+} from '@tabler/icons-react';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import {
   ACCOUNT_TEXTS,
@@ -8,6 +13,7 @@ import {
   signOutWarning,
 } from '@dunari/core/lib/account';
 import { CATEGORY_TEXTS } from '@dunari/core/lib/categoryForms';
+import { MEMBER_TEXTS } from '@dunari/core/lib/members';
 import { IMPORT_TEXTS } from '@dunari/core/lib/sheetImport';
 import { ThemeSwitch } from '../../components/ThemeSwitch';
 import { ICON_SIZE } from '../../theme';
@@ -19,11 +25,13 @@ export function AccountMenu({
   pending,
   onImport,
   onCategories,
+  onMembers,
 }: {
   spaceName: string;
   pending: number;
   onImport(): void;
   onCategories(): void;
+  onMembers(): void;
 }) {
   const { user, signOut } = useAuth();
   const [confirming, setConfirming] = useState(false);
@@ -54,6 +62,12 @@ export function AccountMenu({
             <ThemeSwitch />
           </div>
           <Menu.Divider />
+          <Menu.Item
+            leftSection={<IconUsers aria-hidden size={ICON_SIZE.sm} />}
+            onClick={onMembers}
+          >
+            {MEMBER_TEXTS.open}
+          </Menu.Item>
           <Menu.Item
             leftSection={<IconTags aria-hidden size={ICON_SIZE.sm} />}
             onClick={onCategories}

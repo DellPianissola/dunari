@@ -22,7 +22,12 @@ describe('auth', () => {
       .get('/auth/me')
       .set('Authorization', bearer(user))
       .expect(200);
-    expect(me.body).toEqual({ id: user.id, name: 'Chani', email: user.email });
+    expect(me.body).toEqual({
+      id: user.id,
+      name: 'Chani',
+      email: user.email,
+      emailVerified: false,
+    });
   });
 
   it('never stores or returns the password', async () => {

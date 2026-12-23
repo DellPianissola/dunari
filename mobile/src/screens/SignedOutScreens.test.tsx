@@ -52,6 +52,28 @@ describe('SignedOutScreens', () => {
     expect(remove).toHaveBeenCalledTimes(1);
   });
 
+  it('opens the password recovery and comes back with the back button', async () => {
+    await renderScreen(<SignedOutScreens />);
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Esqueci minha senha' }),
+    );
+    expect(header('Recuperar senha')).toBeOnTheScreen();
+
+    const [, onBack] = listen.mock.calls[0];
+    await act(async () => {
+      onBack({ type: 'hardwareBackPress', timeStamp: 0 });
+    });
+    expect(header('Entrar')).toBeOnTheScreen();
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Esqueci minha senha' }),
+    );
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Voltar para entrar' }),
+    );
+    expect(header('Entrar')).toBeOnTheScreen();
+  });
+
   it('brings the notice of the sign-up to the sign-in and drops it on the way back', async () => {
     signUp.mockRejectedValue(new SignedUpWithoutSessionError());
     await renderScreen(<SignedOutScreens />);

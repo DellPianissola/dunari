@@ -1,5 +1,14 @@
 import { coreConfig } from '../runtime';
-import { login, logout, me, register } from './auth';
+import {
+  confirmEmail,
+  forgotPassword,
+  login,
+  logout,
+  me,
+  register,
+  resendConfirmation,
+  resetPassword,
+} from './auth';
 import { api, setAccessToken } from './client';
 
 type Reply = { status: number; body?: unknown };
@@ -31,7 +40,12 @@ function serve(route: (path: string) => Reply): Call[] {
   return calls;
 }
 
-const USER = { id: 'u1', name: 'Paul', email: 'paul@dunari.test' };
+const USER = {
+  id: 'u1',
+  name: 'Paul',
+  email: 'paul@dunari.test',
+  emailVerified: true,
+};
 const CREDENTIALS = { email: USER.email, password: 'dunas2026' };
 
 describe('auth api', () => {
@@ -131,5 +145,44 @@ describe('auth api', () => {
     const calls = serve(() => ({ status: 200, body: USER }));
     await expect(api('/auth/me')).rejects.toMatchObject({ status: 401 });
     expect(calls).toEqual([]);
+  });
+
+  it.each([
+    ['/auth/email/confirm', () => confirmEmail('tok'), { token: 'tok' }],
+    [
+      '/auth/email/resend',
+      () => resendConfirmation(USER.email),
+      { email: USER.email },
+    ],
+    [
+      '/auth/password/forgot',
+      () => forgotPassword(USER.email),
+      { email: USER.email },
+    ],
+    [
+      '/auth/password/reset',
+      () => resetPassword('tok', 'dunas2026'),
+      { token: 'tok', password: 'dunas2026' },
+    ],
+  ])('posts to %s without the session', async (path, request, body) => {
+    setAccessToken('access');
+    const calls = serve(() => ({ status: 204 }));
+
+    await request();
+    expect(calls).toEqual([
+      { path, method: 'POST', body, authorization: undefined },
+    ]);
+  });
+
+  it('surfaces why a link was refused', async () => {
+    serve(() => ({
+      status: 400,
+      body: { message: 'Link inválido ou vencido. Peça um novo.' },
+    }));
+
+    await expect(confirmEmail('old')).rejects.toMatchObject({
+      status: 400,
+      message: 'Link inválido ou vencido. Peça um novo.',
+    });
   });
 });

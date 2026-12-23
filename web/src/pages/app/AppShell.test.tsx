@@ -5,6 +5,7 @@ import {
   expense,
   income,
   PAUL,
+  SOLO,
   spaceValue,
 } from '../../../testing/fixtures';
 import { renderUi, wholeText } from '../../../testing/render';
@@ -16,6 +17,15 @@ const signOut = vi.hoisted(() => vi.fn());
 
 vi.mock('@dunari/core/sync/SpaceContext', () => ({
   useSpace: () => space.current,
+  useSpaces: () => ({
+    spaces: [SOLO],
+    current: SOLO,
+    switchSpace: vi.fn(),
+    refreshSpaces: vi.fn(),
+  }),
+}));
+vi.mock('@dunari/core/api/spaces', () => ({
+  listInvites: () => Promise.resolve([]),
 }));
 vi.mock('@dunari/core/auth/AuthContext', () => ({
   useAuth: () => ({ user: PAUL, signOut }),
@@ -313,6 +323,19 @@ describe('AppShell', () => {
     ).toBeVisible();
     expect(
       screen.getByRole('button', { name: 'Adicionar categoria' }),
+    ).toBeVisible();
+  });
+
+  it('offers the people in the account menu', async () => {
+    show();
+    await openAccount();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Pessoas' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Pessoas' });
+    expect(within(dialog).getByText('Paul Atreides')).toBeVisible();
+    expect(
+      await within(dialog).findByRole('button', { name: 'Gerar código' }),
     ).toBeVisible();
   });
 });

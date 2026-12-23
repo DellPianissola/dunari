@@ -1,4 +1,5 @@
 import { type MouseEvent, useEffect, useSyncExternalStore } from 'react';
+import { ACCOUNT_LINKS } from '@dunari/core/lib/accountLinks';
 import type { ScreenKey } from '@dunari/core/lib/screens';
 
 export const PATHS = {
@@ -8,6 +9,9 @@ export const PATHS = {
   goals: '/metas',
   signIn: '/entrar',
   signUp: '/cadastro',
+  forgotPassword: '/recuperar-senha',
+  confirmEmail: ACCOUNT_LINKS.confirmEmailPath,
+  resetPassword: ACCOUNT_LINKS.resetPasswordPath,
 } as const;
 
 export const SCREEN_PATHS: Record<ScreenKey, string> = {
@@ -19,9 +23,15 @@ export const SCREEN_PATHS: Record<ScreenKey, string> = {
 
 export interface RouteState {
   from?: string;
+  passwordReset?: boolean;
 }
 
 const AUTH_PATHS: string[] = [PATHS.signIn, PATHS.signUp];
+const OPEN_PATHS: string[] = [
+  PATHS.forgotPassword,
+  PATHS.confirmEmail,
+  PATHS.resetPassword,
+];
 const CHANGED = 'dunari:navigate';
 
 function subscribe(listener: () => void): () => void {
@@ -53,14 +63,25 @@ export function destination(): string {
   return from && screenAt(from) ? from : PATHS.month;
 }
 
+export function arrivedAfterReset(): boolean {
+  return routeState().passwordReset === true;
+}
+
+export function clearFragment(): void {
+  if (!window.location.hash) return;
+  const { pathname, search } = window.location;
+  window.history.replaceState(window.history.state, '', pathname + search);
+}
+
 export function resolvePath(path: string, signedIn: boolean): string {
   const clean = withoutTrailingSlash(path);
+  if (OPEN_PATHS.includes(clean)) return clean;
   if (signedIn) return screenAt(clean) ? clean : destination();
   return AUTH_PATHS.includes(clean) ? clean : PATHS.signIn;
 }
 
 export function navigate(path: string, state: RouteState = {}): void {
-  const kept = AUTH_PATHS.includes(path) ? { from: routeState().from } : {};
+  const kept = screenAt(path) ? {} : { from: routeState().from };
   window.history.pushState({ ...kept, ...state }, '', path);
   window.scrollTo(0, 0);
   window.dispatchEvent(new Event(CHANGED));
@@ -93,7 +114,8 @@ export function useRoute(signedIn: boolean | null): string {
   useEffect(() => {
     if (route === path) return;
     const from = withoutTrailingSlash(path);
-    redirect(route, !signedIn && screenAt(from) ? { from } : {});
+    const fragment = OPEN_PATHS.includes(route) ? window.location.hash : '';
+    redirect(route + fragment, !signedIn && screenAt(from) ? { from } : {});
   }, [route, path, signedIn]);
 
   return route;

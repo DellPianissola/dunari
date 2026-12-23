@@ -4,6 +4,8 @@ services:
       target: development
     environment:
       NODE_ENV: development
+      MAIL_TRANSPORT: ${MAIL_TRANSPORT:-memory}
+      WEB_PUBLIC_URL: ${WEB_PUBLIC_URL:-http://localhost:${WEB_PORT:-5273}}
       TSC_WATCHFILE: DynamicPriorityPolling
       TSC_WATCHDIRECTORY: DynamicPriorityPolling
     ports:

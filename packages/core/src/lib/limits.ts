@@ -17,3 +17,13 @@ export const GOAL_LIMITS = {
 export const OFFLINE_LIMITS = {
   queueMaxAgeDays: 30,
 } as const;
+
+export const INVITE_CODE = {
+  length: 8,
+  alphabet: '23456789ABCDEFGHJKLMNPQRSTUVWXYZ',
+  validDays: 7,
+} as const;
+
+export const MEMBER_LIMITS = {
+  maxActive: 10,
+} as const;

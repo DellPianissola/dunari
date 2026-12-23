@@ -514,6 +514,20 @@
   cursor: pointer;
 }
 
+.dunari-nag {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 var(--dunari-space-5);
+  margin: 0 0 var(--dunari-space-5);
+  font-size: var(--dunari-font-size-label);
+  color: var(--dunari-muted);
+}
+
+.dunari-nag[data-failed] {
+  color: var(--dunari-negative);
+}
+
 .dunari-link:hover {
   text-decoration: underline;
   text-underline-offset: var(--dunari-space-1);

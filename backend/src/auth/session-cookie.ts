@@ -1,10 +1,9 @@
 import type { CookieOptions, Request, Response } from 'express';
+import { DAY_MS } from '../common/duration';
 import { intEnv } from '../common/env';
 import type { SessionLifetime } from './domain/session-lifetime';
 
 export const REFRESH_COOKIE = 'dunari_refresh';
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 export function refreshTtlMs(): number {
   return intEnv('REFRESH_TTL_DAYS', 30) * DAY_MS;

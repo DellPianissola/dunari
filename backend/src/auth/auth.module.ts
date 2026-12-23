@@ -8,7 +8,10 @@ import { JwtModule } from '@nestjs/jwt';
 import { ThrottlerModule } from '@nestjs/throttler';
 import cookieParser from 'cookie-parser';
 import { intEnv, requireEnv } from '../common/env';
+import { MailModule } from '../mail/mail.module';
 import { SpacesModule } from '../spaces/spaces.module';
+import { AccountEmailController } from './account-email.controller';
+import { AccountEmailService } from './account-email.service';
 import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
@@ -17,6 +20,7 @@ import { authThrottling } from './throttling';
 @Module({
   imports: [
     SpacesModule,
+    MailModule,
     JwtModule.registerAsync({
       useFactory: () => ({
         secret: requireEnv('JWT_SECRET'),
@@ -25,8 +29,12 @@ import { authThrottling } from './throttling';
     }),
     ThrottlerModule.forRoot(authThrottling()),
   ],
-  controllers: [AuthController],
-  providers: [AuthService, { provide: APP_GUARD, useClass: JwtAuthGuard }],
+  controllers: [AuthController, AccountEmailController],
+  providers: [
+    AuthService,
+    AccountEmailService,
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+  ],
 })
 export class AuthModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {

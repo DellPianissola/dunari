@@ -1,9 +1,10 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { intEnv } from '../common/env';
+import { errorCode } from '../common/error-code';
 import { dateToMonth, monthToDate } from '../common/month';
 import { sameName } from '../common/text';
-import { Prisma } from '../generated/prisma/client';
 import { Db, keepOrUndo, type Tx } from '../prisma/db';
+import { SPACE_NOT_FOUND } from '../spaces/space-member.guard';
 import { nextChangeSeq } from '../spaces/spaces.service';
 import {
   type CategoryFields,
@@ -11,70 +12,26 @@ import {
   type ContributionFields,
   type DepositFields,
   type ExpenseFields,
-  type GoalFields,
   goalCoversMonth,
   type IncomeFields,
   type ObjectiveFields,
   type OpeningBalanceFields,
   parseOperation,
 } from './domain/operations';
-
-export interface CategoryView {
-  id: string;
-  name: string;
-  color: string;
-  icon: string;
-  position: number;
-  archived: boolean;
-  deleted: boolean;
-}
-
-export interface ExpenseView extends ExpenseFields {
-  id: string;
-  deleted: boolean;
-}
-
-export interface IncomeView extends IncomeFields {
-  id: string;
-  deleted: boolean;
-}
-
-export interface GoalView extends GoalFields {
-  id: string;
-  deleted: boolean;
-}
-
-export interface ContributionView extends ContributionFields {
-  id: string;
-  deleted: boolean;
-}
-
-export interface ObjectiveView extends ObjectiveFields {
-  id: string;
-  deleted: boolean;
-}
-
-export interface DepositView extends DepositFields {
-  id: string;
-  deleted: boolean;
-}
-
-export interface OpeningBalanceView extends OpeningBalanceFields {
-  id: string;
-  deleted: boolean;
-}
-
-export interface ChangeFeed {
-  cursor: number;
-  categories: CategoryView[];
-  expenses: ExpenseView[];
-  incomes: IncomeView[];
-  goals: GoalView[];
-  contributions: ContributionView[];
-  objectives: ObjectiveView[];
-  deposits: DepositView[];
-  openingBalances: OpeningBalanceView[];
-}
+import { type ChangeFeed, readFeed } from './change-feed';
+import {
+  categories,
+  contributions,
+  deposits,
+  expenses,
+  goals,
+  incomes,
+  objectives,
+  openingBalances,
+  type RowKey,
+  type SyncedTable,
+  type Tombstone,
+} from './synced-tables';
 
 export interface OperationResult {
   opId: string;
@@ -98,130 +55,9 @@ export const CATEGORY_LAST_ACTIVE =
 export const CONTRIBUTION_OUTSIDE_GOAL = 'A meta não vale neste mês.';
 export const OBJECTIVE_NOT_FOUND = 'Objetivo não encontrado.';
 
-interface RowKey {
-  id: string;
-  spaceId: string;
-}
-
-interface Written {
-  count: number;
-}
-
-type Stamped<Row> = Row & { changeSeq: number };
-
-type Tombstone = Stamped<{ deletedAt: Date }>;
-
 interface UnderSpaceLock {
   refusal?: () => Promise<string | null>;
   afterWrite?: (changeSeq: number) => Promise<unknown>;
-}
-
-interface SyncedTable<Row> {
-  find(key: RowKey): Promise<{ deletedAt: Date | null } | null>;
-  update(
-    key: RowKey,
-    data: Stamped<Row | { deletedAt: Date }>,
-  ): Promise<Written>;
-  create(row: Stamped<Row> & RowKey): Promise<Written>;
-}
-
-type ExpenseRow = Omit<ExpenseFields, 'startMonth' | 'endMonth'> & {
-  startMonth: Date;
-  endMonth: Date | null;
-};
-
-type IncomeRow = Omit<IncomeFields, 'month'> & { month: Date };
-
-type GoalRow = Omit<GoalFields, 'startMonth' | 'endMonth'> & {
-  startMonth: Date;
-  endMonth: Date | null;
-};
-
-type ContributionRow = Omit<ContributionFields, 'month'> & { month: Date };
-
-type DepositRow = Omit<DepositFields, 'month'> & { month: Date };
-
-type OpeningBalanceRow = Omit<OpeningBalanceFields, 'month'> & { month: Date };
-
-type CategoryRow = Omit<CategoryFields, 'archived'> & {
-  archivedAt: Date | null;
-};
-
-const live = (key: RowKey) => ({ ...key, deletedAt: null });
-
-const goals = (tx: Tx): SyncedTable<GoalRow> => ({
-  find: (where) => tx.goal.findFirst({ where, select: { deletedAt: true } }),
-  update: (key, data) => tx.goal.updateMany({ where: live(key), data }),
-  create: (row) => tx.goal.createMany({ data: [row], skipDuplicates: true }),
-});
-
-const contributions = (tx: Tx): SyncedTable<ContributionRow> => ({
-  find: (where) =>
-    tx.goalContribution.findFirst({ where, select: { deletedAt: true } }),
-  update: (key, data) =>
-    tx.goalContribution.updateMany({ where: live(key), data }),
-  create: (row) =>
-    tx.goalContribution.createMany({ data: [row], skipDuplicates: true }),
-});
-
-const objectives = (tx: Tx): SyncedTable<ObjectiveFields> => ({
-  find: (where) =>
-    tx.objective.findFirst({ where, select: { deletedAt: true } }),
-  update: (key, data) => tx.objective.updateMany({ where: live(key), data }),
-  create: (row) =>
-    tx.objective.createMany({ data: [row], skipDuplicates: true }),
-});
-
-const deposits = (tx: Tx): SyncedTable<DepositRow> => ({
-  find: (where) =>
-    tx.objectiveDeposit.findFirst({ where, select: { deletedAt: true } }),
-  update: (key, data) =>
-    tx.objectiveDeposit.updateMany({ where: live(key), data }),
-  create: (row) =>
-    tx.objectiveDeposit.createMany({ data: [row], skipDuplicates: true }),
-});
-
-const openingBalances = (tx: Tx): SyncedTable<OpeningBalanceRow> => ({
-  find: (where) =>
-    tx.openingBalance.findFirst({ where, select: { deletedAt: true } }),
-  update: (key, data) =>
-    tx.openingBalance.updateMany({ where: live(key), data }),
-  create: (row) =>
-    tx.openingBalance.createMany({ data: [row], skipDuplicates: true }),
-});
-
-const categories = (tx: Tx): SyncedTable<CategoryRow> => ({
-  find: (where) =>
-    tx.category.findFirst({ where, select: { deletedAt: true } }),
-  update: (key, data) => tx.category.updateMany({ where: live(key), data }),
-  create: async (row) => {
-    const last = await tx.category.aggregate({
-      where: { spaceId: row.spaceId },
-      _max: { position: true },
-    });
-    return tx.category.createMany({
-      data: [{ ...row, position: (last._max.position ?? -1) + 1 }],
-      skipDuplicates: true,
-    });
-  },
-});
-
-const expenses = (tx: Tx): SyncedTable<ExpenseRow> => ({
-  find: (where) => tx.expense.findFirst({ where, select: { deletedAt: true } }),
-  update: (key, data) => tx.expense.updateMany({ where: live(key), data }),
-  create: (row) => tx.expense.createMany({ data: [row], skipDuplicates: true }),
-});
-
-const incomes = (tx: Tx): SyncedTable<IncomeRow> => ({
-  find: (where) => tx.income.findFirst({ where, select: { deletedAt: true } }),
-  update: (key, data) => tx.income.updateMany({ where: live(key), data }),
-  create: (row) => tx.income.createMany({ data: [row], skipDuplicates: true }),
-});
-
-function failureCode(error: unknown): string {
-  return error instanceof Prisma.PrismaClientKnownRequestError
-    ? error.code
-    : 'unknown';
 }
 
 @Injectable()
@@ -233,105 +69,8 @@ export class ChangesService {
 
   pull(userId: string, spaceId: string, since: number): Promise<ChangeFeed> {
     return this.db.asUser(userId, async (tx) => {
-      const changed = { spaceId, changeSeq: { gt: since } };
-      const order = { orderBy: { changeSeq: 'asc' as const } };
-      const space = await tx.space.findUniqueOrThrow({
-        where: { id: spaceId },
-        select: { changeSeq: true },
-      });
-      const categories = await tx.category.findMany({
-        where: changed,
-        ...order,
-      });
-      const expenses = await tx.expense.findMany({ where: changed, ...order });
-      const incomes = await tx.income.findMany({ where: changed, ...order });
-      const goals = await tx.goal.findMany({ where: changed, ...order });
-      const contributions = await tx.goalContribution.findMany({
-        where: changed,
-        ...order,
-      });
-      const objectives = await tx.objective.findMany({
-        where: changed,
-        ...order,
-      });
-      const deposits = await tx.objectiveDeposit.findMany({
-        where: changed,
-        ...order,
-      });
-      const openingBalances = await tx.openingBalance.findMany({
-        where: changed,
-        ...order,
-      });
-      return {
-        cursor: space.changeSeq,
-        categories: categories.map((category) => ({
-          id: category.id,
-          name: category.name,
-          color: category.color,
-          icon: category.icon,
-          position: category.position,
-          archived: category.archivedAt !== null,
-          deleted: category.deletedAt !== null,
-        })),
-        expenses: expenses.map((expense) => ({
-          id: expense.id,
-          name: expense.name,
-          categoryId: expense.categoryId,
-          spentById: expense.spentById,
-          startMonth: dateToMonth(expense.startMonth),
-          day: expense.day,
-          kind: expense.kind,
-          totalCents: expense.totalCents,
-          installments: expense.installments,
-          firstInstallment: expense.firstInstallment,
-          endMonth: expense.endMonth ? dateToMonth(expense.endMonth) : null,
-          deleted: expense.deletedAt !== null,
-        })),
-        incomes: incomes.map((income) => ({
-          id: income.id,
-          name: income.name,
-          month: dateToMonth(income.month),
-          amountCents: income.amountCents,
-          memberId: income.memberId,
-          deleted: income.deletedAt !== null,
-        })),
-        goals: goals.map((goal) => ({
-          id: goal.id,
-          name: goal.name,
-          fixedCents: goal.fixedCents,
-          percentBps: goal.percentBps,
-          startMonth: dateToMonth(goal.startMonth),
-          endMonth: goal.endMonth ? dateToMonth(goal.endMonth) : null,
-          deleted: goal.deletedAt !== null,
-        })),
-        contributions: contributions.map((contribution) => ({
-          id: contribution.id,
-          goalId: contribution.goalId,
-          month: dateToMonth(contribution.month),
-          amountCents: contribution.amountCents,
-          deleted: contribution.deletedAt !== null,
-        })),
-        objectives: objectives.map((objective) => ({
-          id: objective.id,
-          name: objective.name,
-          targetCents: objective.targetCents,
-          featured: objective.featured,
-          deleted: objective.deletedAt !== null,
-        })),
-        deposits: deposits.map((deposit) => ({
-          id: deposit.id,
-          objectiveId: deposit.objectiveId,
-          month: dateToMonth(deposit.month),
-          amountCents: deposit.amountCents,
-          deleted: deposit.deletedAt !== null,
-        })),
-        openingBalances: openingBalances.map((opening) => ({
-          id: opening.id,
-          month: dateToMonth(opening.month),
-          amountCents: opening.amountCents,
-          deleted: opening.deletedAt !== null,
-        })),
-      };
+      const cursor = await this.cursorOf(tx, spaceId);
+      return readFeed(tx, spaceId, since, cursor);
     });
   }
 
@@ -343,6 +82,7 @@ export class ChangesService {
     return this.db.asUser(
       userId,
       async (tx) => {
+        await this.cursorOf(tx, spaceId);
         const results: OperationResult[] = [];
         for (const raw of operations) {
           const parsed = parseOperation(raw);
@@ -362,6 +102,15 @@ export class ChangesService {
     );
   }
 
+  private async cursorOf(tx: Tx, spaceId: string): Promise<number> {
+    const space = await tx.space.findUnique({
+      where: { id: spaceId },
+      select: { changeSeq: true },
+    });
+    if (!space) throw new NotFoundException(SPACE_NOT_FOUND);
+    return space.changeSeq;
+  }
+
   private applyOrUndo(
     tx: Tx,
     spaceId: string,
@@ -373,7 +122,7 @@ export class ChangesService {
       (reason) => reason === null,
       (error) => {
         this.logger.warn(
-          `${operation.type} refused by the database (${failureCode(error)})`,
+          `${operation.type} refused by the database (${errorCode(error)})`,
         );
         return NOT_APPLIED;
       },

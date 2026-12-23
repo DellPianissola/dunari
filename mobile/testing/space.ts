@@ -10,15 +10,15 @@ import type {
   IncomeView,
   SpaceView,
 } from '@dunari/core/api/spaces';
-import type { SpaceValue } from '@dunari/core/sync/SpaceContext';
+import type { SpacesValue, SpaceValue } from '@dunari/core/sync/SpaceContext';
 
 export const SPACE: SpaceView = {
   id: 'space-1',
   name: 'Nossas Finanças',
   role: 'OWNER',
   members: [
-    { userId: 'ana', name: 'Ana', role: 'OWNER' },
-    { userId: 'bia', name: 'Bia', role: 'MEMBER' },
+    { userId: 'ana', name: 'Ana', role: 'OWNER', active: true },
+    { userId: 'bia', name: 'Bia', role: 'MEMBER', active: true },
   ],
 };
 
@@ -160,6 +160,16 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     removeOpening: jest.fn(),
     applyChanges: jest.fn(),
     sync: jest.fn(),
+    ...patch,
+  };
+}
+
+export function spacesValue(patch: Partial<SpacesValue> = {}): SpacesValue {
+  return {
+    spaces: [SPACE],
+    current: SPACE,
+    switchSpace: jest.fn(),
+    refreshSpaces: jest.fn(),
     ...patch,
   };
 }

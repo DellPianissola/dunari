@@ -13,8 +13,18 @@ import {
   wipeLocal,
 } from './localAccount';
 
-const PAUL = { id: 'paul', name: 'Paul', email: 'paul@dunari.test' };
-const CHANI = { id: 'chani', name: 'Chani', email: 'chani@dunari.test' };
+const PAUL = {
+  id: 'paul',
+  name: 'Paul',
+  email: 'paul@dunari.test',
+  emailVerified: true,
+};
+const CHANI = {
+  id: 'chani',
+  name: 'Chani',
+  email: 'chani@dunari.test',
+  emailVerified: true,
+};
 
 describe('the account kept on the device', () => {
   let base: CoreConfig;

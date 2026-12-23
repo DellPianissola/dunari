@@ -1,11 +1,15 @@
 import goals from '../../../../shared/goals.json';
+import inviteCode from '../../../../shared/invite-code.json';
 import limits from '../../../../shared/ledger.json';
+import members from '../../../../shared/members.json';
 import months from '../../../../shared/months.json';
 import offline from '../../../../shared/offline.json';
 import {
   BULK_LIMITS,
   GOAL_LIMITS,
+  INVITE_CODE,
   LEDGER_LIMITS,
+  MEMBER_LIMITS,
   OFFLINE_LIMITS,
 } from './limits';
 import { YEAR_RANGE } from './month';
@@ -19,6 +23,14 @@ describe('ledger limits', () => {
 describe('goal limits', () => {
   it('mirror the shared limits', () => {
     expect(GOAL_LIMITS).toEqual(goals);
+  });
+});
+
+describe('member limits', () => {
+  it('mirror the shared limits', () => {
+    expect(MEMBER_LIMITS).toEqual(members);
+    const { cases: _cases, ...code } = inviteCode;
+    expect(INVITE_CODE).toEqual(code);
   });
 });
 

@@ -11,7 +11,13 @@ import {
 
 type Reply = { status: number; body?: unknown } | 'network';
 
-const USER = { id: 'u1', name: 'Paul', email: 'paul@dunari.test' };
+const USER = {
+  id: 'u1',
+  name: 'Paul',
+  email: 'paul@dunari.test',
+  emailVerified: false,
+};
+const CONFIRMED = { ...USER, emailVerified: true };
 const TOKENS = { accessToken: 'access', refreshToken: 'refresh-2' };
 const REFUSED: Reply = { status: 401, body: { message: 'Sessão encerrada.' } };
 
@@ -274,6 +280,21 @@ describe('AuthProvider', () => {
       message: 'Já existe.',
     });
     expect(result.current.status).toBe('signedOut');
+  });
+
+  it('refreshes the user after the e-mail is confirmed', async () => {
+    serve(SIGNED_IN);
+    const { result } = mount();
+    await waitFor(() => expect(result.current.status).toBe('signedIn'));
+    expect(result.current.user?.emailVerified).toBe(false);
+
+    serve({ '/auth/me': { status: 200, body: CONFIRMED } });
+    await act(() => result.current.refreshUser());
+
+    expect(result.current).toMatchObject({
+      status: 'signedIn',
+      user: CONFIRMED,
+    });
   });
 
   it('leaves when a later request loses the session', async () => {

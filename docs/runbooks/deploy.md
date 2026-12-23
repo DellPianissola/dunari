@@ -32,9 +32,10 @@ cp .env.example .env
 chmod 600 .env
 ```
 
-No `.env` de produção: `TRUST_PROXY_HOPS=1`, e `API_BIND`/`WEB_BIND` em loopback. O
-`./start.sh prod` recusa subir com segredo de exemplo, bind fora do loopback ou
-`TRUST_PROXY_HOPS` abaixo de 1.
+No `.env` de produção: `TRUST_PROXY_HOPS=1`, `API_BIND`/`WEB_BIND` em loopback e
+`WEB_PUBLIC_URL` com o endereço público em `https://`, que os links de e-mail abrem. O
+`./start.sh prod` recusa subir com segredo de exemplo, bind fora do loopback,
+`TRUST_PROXY_HOPS` abaixo de 1 ou `WEB_PUBLIC_URL` local ou sem `https://`.
 
 ```bash
 ./start.sh prod

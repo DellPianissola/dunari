@@ -14,16 +14,21 @@ services:
       - APP_DB_PASSWORD
       - APP_DB_USER
       - AUTH_ACCOUNT_THROTTLE_LIMIT
+      - AUTH_MIN_RESPONSE_MS
       - AUTH_THROTTLE_LIMIT
       - AUTH_THROTTLE_TTL_SECONDS
       - CHANGES_PUSH_TIMEOUT_MS
+      - EMAIL_CONFIRM_TTL_HOURS
       - HEALTH_TIMEOUT_MS
       - JWT_SECRET
+      - MAIL_TRANSPORT
+      - PASSWORD_RESET_TTL_MINUTES
       - REFRESH_TTL_DAYS
       - SESSION_COOKIE_PATH
       - SESSION_MAX_DAYS
       - SHUTDOWN_GRACE_MS
       - TRUST_PROXY_HOPS
+      - WEB_PUBLIC_URL
     depends_on:
       db:
         condition: service_healthy

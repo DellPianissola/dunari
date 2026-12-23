@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { AuthProvider, useAuth } from '@dunari/core/auth/AuthContext';
 import { ACCOUNT_TEXTS } from '@dunari/core/lib/account';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
@@ -5,8 +6,17 @@ import { SpaceProvider } from '@dunari/core/sync/SpaceContext';
 import { AppShell } from './pages/app/AppShell';
 import { AuthForm } from './pages/auth/AuthForm';
 import { AuthLayout } from './pages/auth/AuthLayout';
+import { ConfirmEmail } from './pages/auth/ConfirmEmail';
+import { ForgotPassword } from './pages/auth/ForgotPassword';
+import { ResetPassword } from './pages/auth/ResetPassword';
 import { Splash, Unreachable } from './pages/StatusPage';
 import { PATHS, useRoute } from './routes';
+
+const OPEN_PAGES: Record<string, () => ReactNode> = {
+  [PATHS.forgotPassword]: ForgotPassword,
+  [PATHS.confirmEmail]: ConfirmEmail,
+  [PATHS.resetPassword]: ResetPassword,
+};
 
 function Session() {
   const { status, user, retry } = useAuth();
@@ -21,6 +31,14 @@ function Session() {
         lead={ACCOUNT_TEXTS.unreachableLead}
         onRetry={retry}
       />
+    );
+  }
+  const OpenPage = OPEN_PAGES[route];
+  if (OpenPage) {
+    return (
+      <AuthLayout>
+        <OpenPage />
+      </AuthLayout>
     );
   }
   if (status === 'signedOut') {

@@ -24,6 +24,7 @@ import {
   monthEntries,
   monthSummary,
   nextDue,
+  spenderIdOf,
   spenderName,
   spenderOptions,
   weightIn,
@@ -194,8 +195,8 @@ describe('month', () => {
 
 describe('shares', () => {
   const members: SpaceMemberView[] = [
-    { userId: 'paul', name: 'Paul', role: 'OWNER' },
-    { userId: 'chani', name: 'Chani', role: 'MEMBER' },
+    { userId: 'paul', name: 'Paul', role: 'OWNER', active: true },
+    { userId: 'chani', name: 'Chani', role: 'MEMBER', active: true },
   ];
   const entries = monthEntries(
     [
@@ -467,5 +468,25 @@ describe('nextDue', () => {
     const due = nextDue([card], new Date(2027, 1, 1));
     if (!due) throw new Error('expected a due entry');
     expect(dueCaption(due)).toBe('Vence em 27 dias (28/02)');
+  });
+});
+
+describe('a member who left', () => {
+  const members: SpaceMemberView[] = [
+    { userId: 'paul', name: 'Paul', role: 'OWNER', active: true },
+    { userId: 'chani', name: 'Chani', role: 'MEMBER', active: false },
+  ];
+
+  it('is no longer offered and the space stops counting as shared', () => {
+    expect(spenderOptions(members).map((option) => option.value)).toEqual([
+      'paul',
+      EVERYONE,
+    ]);
+    expect(isShared({ members })).toBe(false);
+  });
+
+  it('keeps what they spent under the former member', () => {
+    expect(spenderIdOf(members, 'chani')).toBe(FORMER_MEMBER);
+    expect(spenderName(members, 'chani')).toBe('Ex-membro');
   });
 });

@@ -50,6 +50,16 @@ if [ "$MODE" = "prod" ]; then
     exit 1
   fi
 
+  case "${WEB_PUBLIC_URL:-}" in
+    https://localhost* | https://127.0.0.1* | https://\[::1\]*) web_url_ok=no ;;
+    https://?*) web_url_ok=yes ;;
+    *) web_url_ok=no ;;
+  esac
+  if [ "$web_url_ok" = no ]; then
+    echo "Refusing to start prod: WEB_PUBLIC_URL=${WEB_PUBLIC_URL:-} is not the public https address the e-mail links open." >&2
+    exit 1
+  fi
+
   for binding in "API_BIND=${API_BIND:-127.0.0.1:3101}" "WEB_BIND=${WEB_BIND:-127.0.0.1:8181}"; do
     case "${binding#*=}" in
       127.0.0.1:* | localhost:*) ;;

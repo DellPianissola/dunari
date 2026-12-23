@@ -2,7 +2,12 @@ import type { useAuth } from '@dunari/core/auth/AuthContext';
 
 type AuthValue = ReturnType<typeof useAuth>;
 
-export const USER = { id: 'ana', name: 'Ana Souza', email: 'ana@dunari.app' };
+export const USER = {
+  id: 'ana',
+  name: 'Ana Souza',
+  email: 'ana@dunari.app',
+  emailVerified: true,
+};
 
 export function authValue(patch: Partial<AuthValue> = {}): AuthValue {
   return {
@@ -11,6 +16,7 @@ export function authValue(patch: Partial<AuthValue> = {}): AuthValue {
     signIn: jest.fn(),
     signUp: jest.fn(),
     signOut: jest.fn(),
+    refreshUser: jest.fn(),
     retry: jest.fn(),
     ...patch,
   };

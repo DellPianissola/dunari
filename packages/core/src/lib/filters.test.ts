@@ -43,8 +43,8 @@ const income = (over: Partial<IncomeView> = {}): IncomeView => ({
 });
 
 const MEMBERS = [
-  { userId: 'paul', name: 'Paul' },
-  { userId: 'chani', name: 'Chani' },
+  { userId: 'paul', name: 'Paul', active: true },
+  { userId: 'chani', name: 'Chani', active: true },
 ] as SpaceMemberView[];
 
 const EXPENSES = [

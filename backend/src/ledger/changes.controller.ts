@@ -10,11 +10,8 @@ import {
 } from 'class-validator';
 import { type AuthUser, CurrentUser } from '../auth/current-user';
 import { RequiresSpaceMember, SpaceId } from '../spaces/space-member.guard';
-import {
-  type ChangeFeed,
-  ChangesService,
-  type PushChangesResult,
-} from './changes.service';
+import type { ChangeFeed } from './change-feed';
+import { ChangesService, type PushChangesResult } from './changes.service';
 import { MAX_OPERATIONS } from './domain/operations';
 
 const INT4_MAX = 2_147_483_647;

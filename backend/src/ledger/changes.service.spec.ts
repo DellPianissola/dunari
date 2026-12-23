@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { Logger } from '@nestjs/common';
+import { Logger, NotFoundException } from '@nestjs/common';
 import shared from '../../../shared/categories.json';
 import {
   putCategory,
@@ -49,7 +49,7 @@ function fakeTx() {
     $executeRaw: jest.fn().mockResolvedValue(0),
     $queryRaw: jest.fn().mockResolvedValue([{ seq: 7 }]),
     appliedOperation: { createMany: jest.fn().mockResolvedValue(written) },
-    space: { findUniqueOrThrow: jest.fn().mockResolvedValue({ changeSeq: 7 }) },
+    space: { findUnique: jest.fn().mockResolvedValue({ changeSeq: 7 }) },
     category: {
       ...syncedTable(),
       findFirst: jest.fn().mockResolvedValue({ id: randomUUID() }),
@@ -90,6 +90,16 @@ describe('ChangesService', () => {
     expect(asUser).toHaveBeenCalledWith(USER, expect.any(Function), {
       timeout: expect.any(Number) as number,
     });
+  });
+
+  it('answers 404 when the space is out of reach by the time it runs', async () => {
+    tx.space.findUnique.mockResolvedValue(null);
+    const operation = putIncome(randomUUID());
+    await expect(service.pull(USER, SPACE, 0)).rejects.toThrow(
+      NotFoundException,
+    );
+    await expect(push([operation])).rejects.toThrow(NotFoundException);
+    expect(tx.appliedOperation.createMany).not.toHaveBeenCalled();
   });
 
   it('creates a new row in the space of the route', async () => {

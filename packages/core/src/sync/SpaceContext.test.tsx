@@ -22,9 +22,11 @@ import {
   type LoadFailure,
   type SpaceActions,
   SpaceProvider,
+  type SpacesValue,
   type SpaceValue,
   useSpace,
   useSpaceActions,
+  useSpaces,
 } from './SpaceContext';
 
 jest.mock('../api/spaces', () => ({
@@ -37,7 +39,7 @@ const SPACE: SpaceView = {
   id: 'space-1',
   name: 'Casa',
   role: 'OWNER',
-  members: [{ userId: 'paul', name: 'Paul', role: 'OWNER' }],
+  members: [{ userId: 'paul', name: 'Paul', role: 'OWNER', active: true }],
 };
 
 const fields = (over: Partial<ExpenseFields> = {}): ExpenseFields => ({
@@ -54,7 +56,12 @@ const fields = (over: Partial<ExpenseFields> = {}): ExpenseFields => ({
   ...over,
 });
 
-const PAUL = { id: 'paul', name: 'Paul', email: 'paul@dunari.test' };
+const PAUL = {
+  id: 'paul',
+  name: 'Paul',
+  email: 'paul@dunari.test',
+  emailVerified: true,
+};
 
 const SALARY = {
   name: 'Salário',
@@ -555,5 +562,115 @@ describe('SpaceProvider', () => {
     expect(() => render(<Probe />)).toThrow(/SpaceProvider/);
     expect(() => render(<ActionsProbe />)).toThrow(/SpaceProvider/);
     silenced.mockRestore();
+  });
+});
+
+describe('SpaceProvider with several spaces', () => {
+  const OTHER: SpaceView = { ...SPACE, id: 'space-2', name: 'Viagem' };
+  let spaces: SpacesValue;
+  let space: SpaceValue;
+
+  function SpacesProbe() {
+    spaces = useSpaces();
+    space = useSpace();
+    return <p>{`aberto: ${spaces.current.name}`}</p>;
+  }
+
+  const settle = () =>
+    act(() => new Promise<void>((resolve) => setTimeout(resolve, 50)));
+
+  const mountSpaces = () =>
+    render(
+      <SpaceProvider loading={<p>carregando</p>} failed={() => <p>falhou</p>}>
+        <SpacesProbe />
+      </SpaceProvider>,
+    );
+
+  beforeEach(() => {
+    jest.mocked(listSpaces).mockReset().mockResolvedValue([SPACE, OTHER]);
+    jest.mocked(pullChanges).mockReset().mockResolvedValue(feed());
+    jest.mocked(pushChanges).mockReset().mockImplementation(applied);
+  });
+
+  it('opens the first space, lists them all and switches to the one chosen', async () => {
+    mountSpaces();
+    await screen.findByText('aberto: Casa');
+    expect(spaces.spaces).toEqual([SPACE, OTHER]);
+
+    act(() => spaces.switchSpace(OTHER.id));
+
+    await screen.findByText('aberto: Viagem');
+    expect(pullChanges).toHaveBeenLastCalledWith(OTHER.id, 0);
+  });
+
+  it('goes back to the list when the open space answers that it is gone', async () => {
+    mountSpaces();
+    await screen.findByText('aberto: Viagem');
+
+    jest
+      .mocked(pullChanges)
+      .mockImplementation((spaceId) =>
+        spaceId === OTHER.id
+          ? Promise.reject(new ApiError(404, 'Espaço não encontrado.'))
+          : Promise.resolve(feed()),
+      );
+    jest.mocked(listSpaces).mockResolvedValue([SPACE]);
+    act(() => space.sync());
+
+    await screen.findByText('aberto: Casa');
+  });
+
+  it('stops at the failure when a space still listed answers that it is gone', async () => {
+    jest
+      .mocked(pullChanges)
+      .mockRejectedValue(new ApiError(404, 'Espaço não encontrado.'));
+    mountSpaces();
+
+    await screen.findByText('falhou');
+    await settle();
+    expect(listSpaces).toHaveBeenCalledTimes(2);
+    expect(pullChanges).toHaveBeenCalledTimes(1);
+  });
+
+  describe('refreshing the list', () => {
+    const queueOne = async () => {
+      mountSpaces();
+      await screen.findByText('aberto: Casa');
+      jest.mocked(pushChanges).mockRejectedValue(new ApiError(500, 'erro'));
+      act(() => space.saveIncome(null, SALARY));
+      await waitFor(() => expect(space.status).toBe('failed'));
+      expect(space.pending).toBe(1);
+    };
+
+    it('shows the new members and keeps what was not sent', async () => {
+      await queueOne();
+      const members: SpaceView['members'] = [
+        ...SPACE.members,
+        { userId: 'chani', name: 'Chani', role: 'MEMBER', active: true },
+      ];
+      jest.mocked(listSpaces).mockResolvedValue([{ ...SPACE, members }]);
+      await act(() => spaces.refreshSpaces());
+
+      expect(spaces.current.members).toEqual(members);
+      expect(space.pending).toBe(1);
+    });
+
+    it('stays on the space when the list does not load', async () => {
+      await queueOne();
+      jest.mocked(listSpaces).mockRejectedValue(new ApiError(0, 'offline'));
+      await act(() => spaces.refreshSpaces());
+
+      expect(screen.getByText('aberto: Casa')).toBeTruthy();
+      expect(space.pending).toBe(1);
+    });
+
+    it('opens another space when the open one left the list', async () => {
+      mountSpaces();
+      await screen.findByText('aberto: Casa');
+      jest.mocked(listSpaces).mockResolvedValue([OTHER]);
+      await act(() => spaces.refreshSpaces());
+
+      await screen.findByText('aberto: Viagem');
+    });
   });
 });

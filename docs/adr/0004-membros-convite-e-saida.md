@@ -1,6 +1,7 @@
 # ADR 0004 — Membros, convite e saída
 
-- **Status**: aceita (2026-12-19), a implementar
+- **Status**: aceita (2026-12-19). Convite e saída implementados em 2026-12-21, a validar pelo
+  dono; exclusão de espaço e de conta a implementar
 - **Relacionadas**: 0002 (espaço e papéis), 0003 (conta)
 
 ## Contexto
@@ -18,6 +19,17 @@ saída de membro nem exclusão de conta, e as duas lojas exigem exclusão de con
 - Teto de **10 membros ativos** por espaço, conferido sob trava por espaço na hora do resgate.
 - O cadastro é aberto: o convite vincula, não é porta de entrada.
 
+Como ficou (2026-12-21):
+
+- O código tem 8 caracteres sem `0`, `1`, `I` e `O`; espaço, hífen e minúscula são aceitos na
+  digitação. O teto de membros está em `shared/members.json`.
+- O servidor guarda só o hash do código (tabela `space_invites`). O código aparece uma vez, ao
+  ser gerado; perdeu, o dono cancela e gera outro. A lista de convites em aberto não o mostra.
+- O dono cancela um convite em aberto. Convite cancelado, usado ou vencido responde 410.
+- Resgatar é limitado por IP, como o login. Quem já participa recebe 409 e o convite não é
+  gasto. Quem saiu volta por um convite novo, como `MEMBER`.
+- **Falta o link para a web**: hoje só o código circula.
+
 **Saída**
 
 - Um membro pode sair; o dono pode remover um membro. A participação é encerrada (`left_at`),
@@ -28,6 +40,24 @@ saída de membro nem exclusão de conta, e as duas lojas exigem exclusão de con
 - Quem sai perde o acesso na hora, inclusive ao que ele mesmo lançou, e o aparelho dele apaga a
   cópia local daquele espaço na sincronização seguinte.
 - O último dono não sai: transfere a posse ou exclui o espaço.
+
+Como ficou (2026-12-21):
+
+- Passar a posse troca os papéis: quem era dono vira membro. Há sempre um dono só. Os convites
+  em aberto são cancelados: o antigo dono conhece os códigos.
+- Sair e remover são a mesma rota (`DELETE /spaces/:id/members/:userId`); o próprio usuário
+  sai, o dono remove outro.
+- Para quem saiu, qualquer rota do espaço responde 404, igual a um espaço alheio (ADR 0002).
+  O cliente que recebe 404 na sincronização de um espaço conhecido relê a lista de espaços, e
+  a cópia local do que não está mais nela é apagada. Espaço que continua na lista fica na tela
+  com o aviso de falha, sem recarregar sozinho.
+- Membro que saiu continua na lista do espaço como inativo: os lançamentos dele aparecem como
+  "Ex-membro" e ele deixa de ser oferecido em "quem gastou" e nos filtros.
+- A pessoa abre um espaço por vez; a escolha fica guardada no aparelho (na web, só até
+  recarregar a página).
+- **Em aberto**: uma pessoa pode ficar sem espaço nenhum (passa a posse do espaço pessoal e
+  sai). Hoje o cliente mostra a tela de falha. Bloquear a saída do último espaço ou criar outro
+  na hora é decisão do dono.
 
 **Exclusão**
 

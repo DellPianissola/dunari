@@ -1,6 +1,7 @@
 # ADR 0003 — Autenticação e sessão
 
-- **Status**: aceita (2026-12-19), a implementar
+- **Status**: aceita (2026-12-19). Implementada; confirmação de e-mail e recuperação de senha
+  feitas em 2026-12-21, a validar, sem remetente de produção
 - **Relacionadas**: 0002 (o usuário autenticado alimenta o RLS), 0006 (o app abre sem rede)
 
 ## Contexto
@@ -61,3 +62,36 @@ Fora da primeira versão: login social, segundo fator, entrar por código.
   Sair apaga tudo.
 - Quem nunca abriu com rede neste aparelho continua parando em "sem conexão". A web não guarda
   nada e não abre sem rede.
+
+## Como ficou o e-mail (2026-12-21)
+
+- Rotas públicas, todas com limite de tentativas: `POST /auth/email/confirm`,
+  `POST /auth/email/resend`, `POST /auth/password/forgot` e `POST /auth/password/reset`.
+  `resend` e `forgot` respondem 202 igual para qualquer endereço, depois de um tempo mínimo
+  (`AUTH_MIN_RESPONSE_MS`).
+- O token é opaco, guardado só como hash (tabela `account_tokens`), de uso único: usar apaga a
+  linha, e pedir outro invalida os anteriores do mesmo tipo. Validade em
+  `EMAIL_CONFIRM_TTL_HOURS` e `PASSWORD_RESET_TTL_MINUTES`.
+- Os links abrem na web (ADR 0010), em `/confirmar-email` e `/redefinir-senha`, com o token no
+  fragmento (`shared/account-links.json`). A base vem de `WEB_PUBLIC_URL`.
+- Redefinir a senha encerra todas as sessões da conta. Senha fraca não gasta o token.
+- `register`, `login` e `me` devolvem `emailVerified`. Conta sem confirmar usa tudo; o cliente
+  só lembra de confirmar.
+- A resposta não espera o envio: o tempo dele revelaria se a conta existe. Falha no envio não
+  derruba o cadastro e é registrada só com o código do erro, sem endereço, nome nem token. Um
+  envio em andamento quando a API reinicia se perde; a pessoa pede outro.
+- **Remetente**: só existe o de memória (`MAIL_TRANSPORT=memory`), usado em dev e nos testes.
+  Com `NODE_ENV=production` a API se recusa a subir com ele. O projeto não tem biblioteca de
+  e-mail e nenhuma foi adicionada.
+
+- No cliente: a web tem `/recuperar-senha` (pedir o link), `/confirmar-email` e
+  `/redefinir-senha`, as três abertas com ou sem sessão; o token é lido do fragmento e apagado
+  do endereço em seguida. O app pede o link em "Esqueci minha senha" e não trata link nenhum.
+- Conta sem confirmar vê um aviso discreto com "Reenviar e-mail", na web e no app. O aviso some
+  onde a confirmação aconteceu; nos outros aparelhos, na próxima abertura.
+
+**Em aberto**
+
+- Qual provedor e transporte de e-mail em produção. Bloqueia a publicação.
+- Como ler o link em dev: o remetente de memória não mostra a mensagem fora da suíte.
+- Redefinir a senha deve também confirmar o e-mail? Hoje não confirma.

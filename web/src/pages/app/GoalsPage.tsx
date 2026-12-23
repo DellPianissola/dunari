@@ -45,8 +45,15 @@ function DoneField({ row, month }: { row: GoalRow; month: YearMonth }) {
   const { setGoalDone } = useSpace();
   const saved = row.doneCents > 0 ? formatAmount(row.doneCents) : '';
   const [text, setText] = useState(saved);
+  const [shown, setShown] = useState(saved);
+  const [typing, setTyping] = useState(false);
+  if (saved !== shown && !typing) {
+    setShown(saved);
+    setText(saved);
+  }
 
   function commit() {
+    setTyping(false);
     const change = doneChange(text, row.doneCents);
     if (!change) return;
     if ('invalid' in change) setText(saved);
@@ -61,7 +68,10 @@ function DoneField({ row, month }: { row: GoalRow; month: YearMonth }) {
       placeholder={ENTRY_TEXTS.amountPlaceholder}
       leftSection={ENTRY_TEXTS.currency}
       value={text}
-      onChange={(event) => setText(event.currentTarget.value)}
+      onChange={(event) => {
+        setTyping(true);
+        setText(event.currentTarget.value);
+      }}
       onBlur={commit}
       onKeyDown={(event) => {
         if (event.key === 'Enter') event.currentTarget.blur();
@@ -100,7 +110,7 @@ function GoalItem({
       </button>
       <Meter label={row.goal.name} percent={row.percent} />
       <div className="dunari-goal-foot">
-        <DoneField key={`${month}:${row.doneCents}`} row={row} month={month} />
+        <DoneField key={month} row={row} month={month} />
         {row.met ? (
           <p className="dunari-goal-state" data-met="">
             <IconCheck aria-hidden size={ICON_SIZE.sm} />

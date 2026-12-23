@@ -1,10 +1,15 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { useAuth } from '@dunari/core/auth/AuthContext';
-import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { authValue, USER } from '../../testing/auth';
 import { freezeToday, THIS_MONTH } from '../../testing/clock';
 import { renderScreen } from '../../testing/render';
-import { expenseView, incomeView, spaceValue } from '../../testing/space';
+import {
+  expenseView,
+  incomeView,
+  spacesValue,
+  spaceValue,
+} from '../../testing/space';
 import { WorkspaceScreen } from './WorkspaceScreen';
 
 jest.mock('@dunari/core/auth/AuthContext', () => ({
@@ -12,6 +17,7 @@ jest.mock('@dunari/core/auth/AuthContext', () => ({
 }));
 jest.mock('@dunari/core/sync/SpaceContext', () => ({
   useSpace: jest.fn(),
+  useSpaces: jest.fn(),
 }));
 
 freezeToday();
@@ -22,6 +28,7 @@ const tab = (name: string) => screen.getByRole('tab', { name });
 beforeEach(() => {
   jest.clearAllMocks();
   signOut.mockResolvedValue(undefined);
+  jest.mocked(useSpaces).mockReturnValue(spacesValue());
   jest
     .mocked(useAuth)
     .mockReturnValue(authValue({ status: 'signedIn', user: USER, signOut }));

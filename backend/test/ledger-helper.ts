@@ -1,8 +1,6 @@
 import request from 'supertest';
-import type {
-  ChangeFeed,
-  OperationResult,
-} from '../src/ledger/changes.service';
+import type { ChangeFeed } from '../src/ledger/change-feed';
+import type { OperationResult } from '../src/ledger/changes.service';
 import { bearer, type TestUser } from './auth-helper';
 import type { TestApp } from './e2e-app';
 

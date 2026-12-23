@@ -1,4 +1,5 @@
 import { OFFLINE_LIMITS } from './limits';
+import { counted } from './text';
 
 export const SYNC_NOTICES = {
   rejected: 'Mudança recusada',
@@ -7,6 +8,12 @@ export const SYNC_NOTICES = {
   notSavedDetail:
     'O que você lançar fica só na memória até sincronizar. Mantenha o app aberto.',
 } as const;
+
+export function rejectedNotice(reason: string, count: number): string {
+  return count === 1
+    ? reason
+    : `${reason} ${counted(count, 'mudança', 'mudanças')} não entraram.`;
+}
 
 export function discardedNotice(count: number): string {
   const days = OFFLINE_LIMITS.queueMaxAgeDays;

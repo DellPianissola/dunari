@@ -1,15 +1,14 @@
 import { type FormEvent, type ReactNode, useRef, useState } from 'react';
 import { Button, PasswordInput, TextInput } from '@mantine/core';
-import { IconCheck, IconCircle } from '@tabler/icons-react';
 import { errorMessage } from '@dunari/core/api/client';
 import {
   SignedUpWithoutSessionError,
   useAuth,
 } from '@dunari/core/auth/AuthContext';
 import { ACCOUNT_TEXTS, emailLooksValid } from '@dunari/core/lib/account';
-import { passwordAccepted, passwordChecks } from '@dunari/core/lib/password';
-import { navigate, PATHS } from '../../routes';
-import { ICON_SIZE } from '../../theme';
+import { passwordAccepted } from '@dunari/core/lib/password';
+import { arrivedAfterReset, navigate, PATHS } from '../../routes';
+import { PasswordChecklist } from './PasswordChecklist';
 import { useFlip } from './useFlip';
 
 export type AuthMode = 'signIn' | 'signUp';
@@ -43,7 +42,9 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [welcome, setWelcome] = useState<string | null>(null);
+  const [welcome, setWelcome] = useState<string | null>(() =>
+    arrivedAfterReset() ? ACCOUNT_TEXTS.resetDone : null,
+  );
   const [busy, setBusy] = useState(false);
   const creating = mode === 'signUp';
   const surface = useRef<HTMLSpanElement>(null);
@@ -132,18 +133,7 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
           onChange={(event) => setPassword(event.currentTarget.value)}
         />
         <Reveal open={creating}>
-          <ul className="dunari-checklist">
-            {passwordChecks(password).map((check) => (
-              <li key={check.label} data-met={check.met || undefined}>
-                {check.met ? (
-                  <IconCheck aria-hidden size={ICON_SIZE.xs} />
-                ) : (
-                  <IconCircle aria-hidden size={ICON_SIZE.xs} />
-                )}
-                {check.label}
-              </li>
-            ))}
-          </ul>
+          <PasswordChecklist password={password} />
         </Reveal>
         {error && (
           <p role="alert" className="dunari-auth-error">
@@ -166,6 +156,15 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
             texts={[ACCOUNT_TEXTS.toSignUp, ACCOUNT_TEXTS.toSignIn]}
           />
         </button>
+        {!creating && (
+          <button
+            type="button"
+            className="dunari-auth-switch"
+            onClick={() => navigate(PATHS.forgotPassword)}
+          >
+            {ACCOUNT_TEXTS.toForgot}
+          </button>
+        )}
       </form>
     </>
   );

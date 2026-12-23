@@ -1,10 +1,13 @@
 import type { HealthStatus as HealthContract } from '../../../packages/contracts/src/health';
 import type {
+  AccountTokenPayload,
+  EmailPayload,
   LoginPayload,
   PublicUser as PublicUserContract,
   RefreshedTokens as RefreshedTokensContract,
   RefreshPayload,
   RegisterPayload,
+  ResetPasswordPayload,
   SessionTokens as SessionTokensContract,
 } from '../../../packages/contracts/src/auth';
 import type {
@@ -13,17 +16,33 @@ import type {
   PushChangesPayload,
   PushChangesResult as PushChangesResultContract,
 } from '../../../packages/contracts/src/ledger';
-import type { SpaceView as SpaceViewContract } from '../../../packages/contracts/src/spaces';
+import type {
+  CreatedInvite as CreatedInviteContract,
+  InviteView as InviteViewContract,
+  RedeemInvitePayload,
+  SpaceView as SpaceViewContract,
+  TransferOwnershipPayload,
+} from '../../../packages/contracts/src/spaces';
 import type {
   PublicUser,
   RefreshedTokens,
   SessionTokens,
 } from '../auth/auth.service';
-import type { LoginDto, RefreshDto, RegisterDto } from '../auth/dto';
+import type {
+  AccountTokenDto,
+  EmailDto,
+  LoginDto,
+  RefreshDto,
+  RegisterDto,
+  ResetPasswordDto,
+} from '../auth/dto';
 import type { HealthStatus } from '../health/health.controller';
 import type { PushChangesDto } from '../ledger/changes.controller';
-import type { ChangeFeed, PushChangesResult } from '../ledger/changes.service';
+import type { ChangeFeed } from '../ledger/change-feed';
+import type { PushChangesResult } from '../ledger/changes.service';
 import type { ChangeOperation } from '../ledger/domain/operations';
+import type { RedeemInviteDto, TransferOwnershipDto } from '../spaces/dto';
+import type { CreatedInvite, InviteView } from '../spaces/invites.service';
 import type { SpaceView } from '../spaces/spaces.service';
 
 type Serialized<T> = T extends Date
@@ -50,6 +69,11 @@ const PAIRS = {
     RefreshedTokensContract
   >,
   spaceView: true satisfies ResponseFits<SpaceView, SpaceViewContract>,
+  inviteView: true satisfies ResponseFits<InviteView, InviteViewContract>,
+  createdInvite: true satisfies ResponseFits<
+    CreatedInvite,
+    CreatedInviteContract
+  >,
   changeFeed: true satisfies ResponseFits<ChangeFeed, ChangeFeedContract>,
   pushResult: true satisfies ResponseFits<
     PushChangesResult,
@@ -58,6 +82,23 @@ const PAIRS = {
   register: true satisfies RequestFits<RegisterPayload, RegisterDto>,
   login: true satisfies RequestFits<LoginPayload, LoginDto>,
   refresh: true satisfies RequestFits<RefreshPayload, RefreshDto>,
+  email: true satisfies RequestFits<EmailPayload, EmailDto>,
+  accountToken: true satisfies RequestFits<
+    AccountTokenPayload,
+    AccountTokenDto
+  >,
+  resetPassword: true satisfies RequestFits<
+    ResetPasswordPayload,
+    ResetPasswordDto
+  >,
+  redeemInvite: true satisfies RequestFits<
+    RedeemInvitePayload,
+    RedeemInviteDto
+  >,
+  transferOwnership: true satisfies RequestFits<
+    TransferOwnershipPayload,
+    TransferOwnershipDto
+  >,
   pushChanges: true satisfies RequestFits<PushChangesPayload, PushChangesDto>,
   operation: true satisfies RequestFits<
     ChangeOperationContract,

@@ -1,44 +1,3 @@
-.dunari-select-dropdown {
-  padding: var(--dunari-space-2);
-  border-color: var(--dunari-border);
-  border-radius: var(--dunari-radius-card);
-  background: var(--dunari-surface);
-}
-
-.dunari-select-option {
-  gap: var(--dunari-space-4);
-  min-height: var(--dunari-touch-min);
-  padding: 0 var(--dunari-space-4);
-  border-radius: var(--dunari-radius-control);
-  font-size: var(--dunari-font-size-label);
-  color: var(--dunari-text);
-}
-
-.dunari-select-option:hover,
-.dunari-select-option[data-combobox-selected] {
-  background: color-mix(in srgb, var(--dunari-text) 8%, transparent);
-}
-
-.dunari-select-option[data-checked] {
-  background: color-mix(in srgb, var(--dunari-accent) 14%, transparent);
-  font-weight: 600;
-}
-
-.dunari-select-option[data-checked] svg:last-child {
-  color: var(--dunari-accent);
-}
-
-.dunari-select-category {
-  display: flex;
-  flex: 1;
-  align-items: center;
-  gap: var(--dunari-space-4);
-}
-
-.dunari-select-category > span {
-  display: grid;
-}
-
 .dunari-goal-lead {
   max-width: 46ch;
   margin: 0;
@@ -217,7 +176,9 @@
 
 .dunari-bulk-rows {
   display: grid;
+  align-content: start;
   gap: var(--dunari-space-3);
+  min-height: var(--dunari-size-bulk-min);
 }
 
 .dunari-bulk-row {
@@ -646,4 +607,33 @@
 
 .dunari-card > .dunari-meter {
   --goal-tone: var(--dunari-accent);
+}
+
+.dunari-members {
+  display: grid;
+  gap: var(--dunari-space-8);
+}
+
+.dunari-members section {
+  display: grid;
+  gap: var(--dunari-space-4);
+}
+
+.dunari-members .dunari-link {
+  flex: none;
+  white-space: nowrap;
+}
+
+.dunari-members .dunari-link:disabled {
+  color: var(--dunari-muted);
+  cursor: default;
+  text-decoration: none;
+}
+
+.dunari-invite-code {
+  font-size: var(--dunari-font-size-lead);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--dunari-text);
 }

@@ -3,7 +3,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { ACCOUNT_TEXTS, signOutWarning } from '@dunari/core/lib/account';
 import { CATEGORY_TEXTS } from '@dunari/core/lib/categoryForms';
-import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { MEMBER_TEXTS } from '@dunari/core/lib/members';
+import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { APP_TEXTS } from '../texts';
 import { FONT_SIZE, FONTS, SPACING, useTheme } from '../theme/theme';
 import { Button } from './Button';
@@ -12,6 +13,7 @@ import {
   type CategoriesView,
   categoriesTitle,
 } from './CategoriesPanel';
+import { Members, type MembersView, membersTitle } from './MembersPanel';
 import { Notice } from './Notice';
 import { Sheet, SheetFooter } from './Sheet';
 
@@ -24,15 +26,18 @@ export function AccountSheet({ visible, onClose }: Props) {
   const { colors } = useTheme();
   const { user, signOut } = useAuth();
   const { pending } = useSpace();
+  const { spaces } = useSpaces();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [categories, setCategories] = useState<CategoriesView | null>(null);
+  const [members, setMembers] = useState<MembersView | null>(null);
   const warning = signOutWarning(pending);
   const asking = confirming && warning !== null;
 
   const close = () => {
     setConfirming(false);
     setCategories(null);
+    setMembers(null);
     onClose();
   };
   const leave = () => {
@@ -48,6 +53,14 @@ export function AccountSheet({ visible, onClose }: Props) {
         onClose={close}
       >
         <Categories view={categories} onView={setCategories} />
+      </Sheet>
+    );
+  }
+
+  if (members) {
+    return (
+      <Sheet visible={visible} title={membersTitle(members)} onClose={close}>
+        <Members view={members} onView={setMembers} onClose={close} />
       </Sheet>
     );
   }
@@ -92,6 +105,29 @@ export function AccountSheet({ visible, onClose }: Props) {
           </>
         ) : (
           <>
+            <Button
+              label={MEMBER_TEXTS.open}
+              onPress={() => setMembers('people')}
+              variant="quiet"
+              icon="account-multiple-outline"
+              disabled={busy}
+            />
+            <Button
+              label={MEMBER_TEXTS.join}
+              onPress={() => setMembers('join')}
+              variant="quiet"
+              icon="account-arrow-right-outline"
+              disabled={busy}
+            />
+            {spaces.length > 1 ? (
+              <Button
+                label={MEMBER_TEXTS.spaces}
+                onPress={() => setMembers('spaces')}
+                variant="quiet"
+                icon="swap-horizontal"
+                disabled={busy}
+              />
+            ) : null}
             <Button
               label={CATEGORY_TEXTS.open}
               onPress={() => setCategories('list')}

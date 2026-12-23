@@ -211,16 +211,21 @@ export interface SpenderOption {
   label: string;
 }
 
+export function activeMembers(members: SpaceMemberView[]): SpaceMemberView[] {
+  return members.filter((member) => member.active);
+}
+
 export function isShared(space: Pick<SpaceView, 'members'>): boolean {
-  return space.members.length > 1;
+  return activeMembers(space.members).length > 1;
 }
 
 export function spendersOf(members: SpaceMemberView[]): Spender[] {
+  const active = activeMembers(members);
   return [
-    ...members.map((member) => ({ id: member.userId, name: member.name })),
+    ...active.map((member) => ({ id: member.userId, name: member.name })),
     {
       id: EVERYONE,
-      name: members.length === 2 ? LEDGER_TEXTS.both : LEDGER_TEXTS.everyone,
+      name: active.length === 2 ? LEDGER_TEXTS.both : LEDGER_TEXTS.everyone,
     },
   ];
 }
@@ -244,7 +249,9 @@ export function spenderIdOf(
   id: string | null,
 ): string {
   if (id === null) return EVERYONE;
-  return members.some((member) => member.userId === id) ? id : FORMER_MEMBER;
+  return activeMembers(members).some((member) => member.userId === id)
+    ? id
+    : FORMER_MEMBER;
 }
 
 export function spenderName(

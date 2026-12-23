@@ -22,6 +22,27 @@ export const ACCOUNT_TEXTS = {
   unreachableTitle: 'Sem conexão',
   unreachableLead: 'Não foi possível falar com o servidor.',
   retry: 'Tentar de novo',
+  toForgot: 'Esqueci minha senha',
+  forgotTitle: 'Recuperar senha',
+  forgotLead: 'Enviamos um link para você criar uma senha nova.',
+  forgotSubmit: 'Enviar link',
+  forgotSent:
+    'Se houver uma conta com este e-mail, o link chega em instantes. Ele abre no navegador.',
+  backToSignIn: 'Voltar para entrar',
+  resetTitle: 'Nova senha',
+  resetLead: 'Escolha a senha que você vai usar daqui em diante.',
+  newPassword: 'Nova senha',
+  resetSubmit: 'Salvar senha',
+  resetDone: 'Senha alterada. Entre com a nova senha.',
+  confirmTitle: 'Confirmar e-mail',
+  confirming: 'Confirmando seu e-mail…',
+  confirmed: 'E-mail confirmado.',
+  continue: 'Continuar',
+  linkInvalid: 'Link inválido ou vencido. Peça um novo.',
+  resendLead: 'Informe o e-mail da conta para receber outro link.',
+  unconfirmed: 'Confirme seu e-mail pelo link que enviamos.',
+  resend: 'Reenviar e-mail',
+  resent: 'Se o endereço estiver certo, o e-mail chega em instantes.',
 } as const;
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

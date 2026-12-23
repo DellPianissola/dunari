@@ -1,6 +1,8 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import {
+  arrivedAfterReset,
+  clearFragment,
   destination,
   navigate,
   redirect,
@@ -63,6 +65,57 @@ describe('routes', () => {
     expect(resolvePath('/ano', false)).toBe('/entrar');
     expect(resolvePath('/xyz', false)).toBe('/entrar');
     expect(resolvePath('/cadastro', false)).toBe('/cadastro');
+  });
+
+  it.each(['/confirmar-email', '/redefinir-senha', '/recuperar-senha'])(
+    'opens %s with or without a session',
+    (path) => {
+      expect(resolvePath(path, true)).toBe(path);
+      expect(resolvePath(path, false)).toBe(path);
+      expect(resolvePath(`${path}/`, false)).toBe(path);
+      expect(screenAt(path)).toBeNull();
+    },
+  );
+
+  it('keeps the token of an e-mail link while fixing its address', () => {
+    window.history.replaceState(null, '', '/confirmar-email/#token=abc');
+
+    const { result } = renderHook(() => useRoute(true));
+
+    expect(result.current).toBe('/confirmar-email');
+    expect(window.location.pathname).toBe('/confirmar-email');
+    expect(window.location.hash).toBe('#token=abc');
+  });
+
+  it('drops the fragment without a new entry and keeps the state', () => {
+    window.history.replaceState({ from: '/ano' }, '', '/entrar#token=abc');
+    const entries = window.history.length;
+
+    clearFragment();
+
+    expect(window.location.href).not.toContain('#');
+    expect(window.location.pathname).toBe('/entrar');
+    expect(window.history.length).toBe(entries);
+    expect(destination()).toBe('/ano');
+  });
+
+  it('keeps the deep link through the password recovery', () => {
+    window.history.replaceState({ from: '/ano' }, '', '/entrar');
+
+    navigate('/recuperar-senha');
+    navigate('/entrar');
+
+    expect(destination()).toBe('/ano');
+  });
+
+  it('tells the sign-in that a password was just reset, until the next step', () => {
+    expect(arrivedAfterReset()).toBe(false);
+
+    navigate('/entrar', { passwordReset: true });
+    expect(arrivedAfterReset()).toBe(true);
+
+    navigate('/cadastro');
+    expect(arrivedAfterReset()).toBe(false);
   });
 
   it('fixes the address of an unknown path without a new entry', () => {

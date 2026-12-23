@@ -7,7 +7,9 @@ import { SCREENS, type ScreenKey } from '@dunari/core/lib/screens';
 import { LedgerFilterProvider } from '@dunari/core/sync/ledgerFilter';
 import { AccountSheet } from '../components/AccountSheet';
 import { AppHeader } from '../components/AppHeader';
+import { BulkSheet } from '../components/BulkSheet';
 import { DepositSheet } from '../components/DepositSheet';
+import { EmailNag } from '../components/EmailNag';
 import { ExpenseSheet } from '../components/ExpenseSheet';
 import { GoalSheet } from '../components/GoalSheet';
 import { IncomeSheet } from '../components/IncomeSheet';
@@ -34,6 +36,7 @@ export function WorkspaceScreen() {
   const objective = useEditing<ObjectiveView>();
   const deposit = useEditing<ObjectiveView>();
   const opening = useEditing<never>();
+  const bulk = useEditing<never>();
   const [accountOpen, setAccountOpen] = useState(false);
 
   const title = SCREENS.find((item) => item.key === screen)?.label ?? '';
@@ -42,6 +45,7 @@ export function WorkspaceScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <AppHeader onAccount={() => setAccountOpen(true)} />
       <SyncNotice />
+      <EmailNag />
       <LedgerFilterProvider>
         <View style={styles.body}>
           {screen === 'month' ? (
@@ -61,6 +65,7 @@ export function WorkspaceScreen() {
               month={month}
               onMonth={setMonth}
               onAddExpense={() => expense.edit(null)}
+              onAddExpenses={() => bulk.edit(null)}
               onEditExpense={expense.edit}
               onAddIncome={() => income.edit(null)}
               onEditIncome={income.edit}
@@ -110,6 +115,7 @@ export function WorkspaceScreen() {
         month={month}
         onClose={goal.close}
       />
+      <BulkSheet visible={bulk.open} month={month} onClose={bulk.close} />
       <ObjectiveSheet
         visible={objective.open}
         objective={objective.target}

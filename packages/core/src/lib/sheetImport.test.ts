@@ -45,7 +45,7 @@ describe('importDrafts', () => {
   ];
   const plan = planImport(readSheets([monthSheet('Março')], 2026), '2026-03');
   const choices = suggestChoices(plan.categories, categories);
-  const nothing = { expenses: [], incomes: [], goals: [] };
+  const nothing = { expenses: [], incomes: [], goals: [], contributions: [] };
 
   it('matches the categories it knows and offers to create the rest', () => {
     expect(choices.Mercado).toEqual({ use: 'market' });
@@ -136,6 +136,7 @@ describe('importDrafts', () => {
           ? [{ ...draft.data, id: draft.id, deleted: false }]
           : [],
       ),
+      contributions: [],
     };
     const again = importDrafts(
       plan,
@@ -148,6 +149,61 @@ describe('importDrafts', () => {
     expect(again.drafts).toEqual([]);
     expect(again.counts).toMatchObject({ duplicates: 11, categories: 0 });
     expect(importSummary(again.counts)).toBe('');
+  });
+
+  it('ends the open goal of the same name when the value changed', () => {
+    const [imported] = plan.goals;
+    const old = {
+      ...imported.fields,
+      id: 'old',
+      startMonth: '2026-01',
+      endMonth: null,
+      fixedCents: imported.fields.fixedCents + 100,
+      deleted: false,
+    };
+    const { drafts } = importDrafts(
+      plan,
+      choices,
+      {
+        ...nothing,
+        goals: [old],
+        contributions: [
+          {
+            id: 'kept',
+            goalId: 'old',
+            month: '2026-02',
+            amountCents: 100,
+            deleted: false,
+          },
+          {
+            id: 'dropped',
+            goalId: 'old',
+            month: imported.fields.startMonth,
+            amountCents: 100,
+            deleted: false,
+          },
+        ],
+      },
+      { withGoals: true },
+      newId,
+    );
+
+    expect(drafts).toContainEqual({
+      type: 'contribution.delete',
+      id: 'dropped',
+    });
+    expect(drafts).not.toContainEqual({
+      type: 'contribution.delete',
+      id: 'kept',
+    });
+    expect(drafts).toContainEqual(
+      expect.objectContaining({
+        type: 'goal.put',
+        id: 'old',
+        data: expect.objectContaining({ endMonth: '2026-02' }),
+      }),
+    );
+    expect(drafts.filter((draft) => draft.type === 'goal.put')).toHaveLength(2);
   });
 
   it('skips an expense whose category has no destination', () => {
@@ -164,7 +220,7 @@ describe('importDrafts', () => {
 });
 
 describe('importDrafts across sheets', () => {
-  const nothing = { expenses: [], incomes: [], goals: [] };
+  const nothing = { expenses: [], incomes: [], goals: [], contributions: [] };
   const withGoals = { withGoals: false };
 
   it('does not bring again an instalment plan another year already brought', () => {
