@@ -31,6 +31,7 @@ model User {
   email           String    @unique
   passwordHash    String    @map("password_hash")
   emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz
+  reviewAccount   Boolean   @default(false) @map("review_account")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
   sessions Session[]

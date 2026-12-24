@@ -83,8 +83,10 @@ Fora da primeira versão: login social, segundo fator, entrar por código.
 - **Remetente**: `MAIL_TRANSPORT=memory` em dev e nos testes; com `NODE_ENV=production` a API se
   recusa a subir com ele. `MAIL_TRANSPORT=smtp` (2026-12-23) envia por qualquer provedor com
   usuário e senha (`SMTP_*`, `MAIL_FROM`), sempre com TLS: sem ele o envio falha em vez de ir
-  aberto. Usa `nodemailer`, que não traz dependências.
-
+  aberto. Usa `nodemailer`, que não traz dependências. Em produção, Resend (2026-12-24).
+- **Aparência** (2026-12-24): todo e-mail sai de `backend/src/mail/layout.ts`, em HTML e em texto
+  puro. A imagem do topo é servida pela própria web (`/mail/header.png`), sem rastreamento; com
+  imagens bloqueadas aparece o nome Dunari. O nome do arquivo é fixo: e-mail enviado aponta para ele.
 - No cliente: a web tem `/recuperar-senha` (pedir o link), `/confirmar-email` e
   `/redefinir-senha`, as três abertas com ou sem sessão; o token é lido do fragmento e apagado
   do endereço em seguida. O app pede o link em "Esqueci minha senha" e não trata link nenhum.
@@ -93,6 +95,27 @@ Fora da primeira versão: login social, segundo fator, entrar por código.
 
 **Em aberto**
 
-- Qual provedor de e-mail em produção. Bloqueia a publicação.
 - Como ler o link em dev: o remetente de memória não mostra a mensagem fora da suíte.
 - Redefinir a senha deve também confirmar o e-mail? Hoje não confirma.
+
+## Atualização (2026-12-24): conta de teste das lojas
+
+- O revisor da Play e da App Store precisa entrar sem ler e-mail nenhum. O entrypoint de produção
+  roda `dist/sample-data/seed-review-account.cli.js`, ligado por `REVIEW_EMAIL` e
+  `REVIEW_PASSWORD`. Falhar não derruba a API.
+- A conta nasce confirmada e com um espaço de exemplo: gastos e entradas do ano corrente e do
+  seguinte, aportes da meta e do objetivo só até o mês da criação. O exemplo entra uma vez só: o que
+  o revisor mudar fica.
+- `users.review_account` marca a conta, e só esse comando liga a marca. Ele recusa o e-mail de uma
+  conta sem ela, então um erro de digitação nunca troca a senha de uma pessoa.
+- A senha segue o `.env`: mudou, troca e encerra as sessões. Sem as variáveis, ou com outro
+  e-mail, a conta antiga é excluída.
+- Conta marcada não recebe e-mail, nem o de recuperar a senha: o endereço pode não existir, e a
+  devolução pesaria na reputação do domínio.
+- O comando usa o usuário restrito da API, sob as mesmas regras de linha, e a senha sai do ambiente
+  antes de a API subir.
+
+## Atualização (2026-12-24): e-mail sem o nome
+
+- Nenhum e-mail leva o nome da conta. Qualquer um cadastra o endereço de outra pessoa e escreve um
+  link no nome; o Dunari enviaria o golpe pelo próprio domínio.

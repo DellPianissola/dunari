@@ -69,19 +69,19 @@ Adiantada em parte em 2026-12-20, a pedido do dono.
 
 ## Fase 5 — Abrir ao público
 
-Código feito em 2026-12-23; nada publicado.
+Web e API no ar desde 2026-12-24 (`docs/runbooks/deploy.md`); nada nas lojas.
 
 - Landing pré-renderizada, uma travessia pelas dunas, e páginas legais (ADR 0010). Conferidas no
   navegador em tamanho de desktop, tablet e celular; falta num aparelho.
 - Exclusão de conta e de espaço na web e no app (ADR 0004). Conferida no navegador; falta num
   aparelho.
-- E-mail de produção por SMTP (ADR 0003). Nenhum envio real feito.
+- E-mail de produção por SMTP, com o Resend (ADR 0003).
 - Backup cifrado, ensaio de restauração e monitor externo (ADR 0011). Testados com serviços
   descartáveis (`docs/runbooks/backup.md`).
-- Perfis de build, ícones e workflow das lojas (`docs/runbooks/lojas.md`). Nenhum build gerado.
-- **Falta, e depende do dono**: domínio e primeiro deploy, provedor de e-mail, bucket e chave do
-  backup, ensaio com backup real, responsável e revisão do texto legal, aprovação do traçado da
-  marca, modelo de venda (ADR 0010) e as contas e a publicação nas lojas.
+- Perfis de build, ícones e workflow das lojas (`docs/runbooks/lojas.md`). Primeiro build
+  Android gerado.
+- **Falta, e depende do dono**: bucket e chave do backup, ensaio com backup real, revisão do
+  texto legal, aprovação do traçado da marca, preço do app (ADR 0010) e a publicação nas lojas.
 
 ## Depois
 

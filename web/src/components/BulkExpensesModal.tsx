@@ -28,6 +28,7 @@ import { ENTRY_TEXTS, KIND_OPTIONS } from '@dunari/core/lib/entryForms';
 import { isShared, spenderOptions } from '@dunari/core/lib/ledger';
 import { monthLabel, type YearMonth } from '@dunari/core/lib/month';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { useListMotion } from '../motion/useListMotion';
 import { ICON_SIZE } from '../theme';
 import { CategoryIcon, colorOf } from './CategoryIcon';
 import { Cents } from './Cents';
@@ -160,6 +161,7 @@ function BulkRowFields({
       <button
         type="button"
         className="dunari-bulk-remove"
+        data-cell={`${index}:remove`}
         aria-label={`${BULK_TEXTS.removeRow}, ${line}`}
         disabled={!removable}
         onClick={onRemove}
@@ -175,9 +177,13 @@ function BulkRowFields({
   );
 }
 
+const isRemovable = (rows: BulkRow[], index: number) =>
+  rows.length > 1 || !isBlankRow(rows[index]);
+
 function BulkForm({ month, onClose }: FormProps) {
   const { categories, space, addExpenses } = useSpace();
   const form = useRef<HTMLFormElement>(null);
+  const list = useListMotion<HTMLDivElement>();
   const keys = useRef(0);
   const wanted = useRef<string | null>(null);
   const newKey = () => `row-${(keys.current += 1)}`;
@@ -194,7 +200,7 @@ function BulkForm({ month, onClose }: FormProps) {
     if (!wanted.current) return;
     focus(wanted.current);
     wanted.current = null;
-  }, [rows.length]);
+  }, [rows]);
 
   const change = (key: string, patch: Partial<BulkRow>) =>
     setRows((current) =>
@@ -204,6 +210,13 @@ function BulkForm({ month, onClose }: FormProps) {
   function add(column: Column = 'name') {
     wanted.current = `${rows.length}:${column}`;
     setRows((current) => addRow(current, newKey));
+  }
+
+  function remove(index: number) {
+    const rest = removeRow(rows, rows[index].key, newKey);
+    const next = Math.min(index, rest.length - 1);
+    wanted.current = `${next}:${isRemovable(rest, next) ? 'remove' : 'name'}`;
+    setRows(rest);
   }
 
   function paste(event: ClipboardEvent, index: number) {
@@ -255,7 +268,7 @@ function BulkForm({ month, onClose }: FormProps) {
       noValidate
     >
       <p className="dunari-caption">{BULK_TEXTS.lead}</p>
-      <div className="dunari-bulk-rows">
+      <div ref={list} className="dunari-bulk-rows">
         <div aria-hidden className="dunari-bulk-row dunari-bulk-head">
           <span>{BULK_TEXTS.name}</span>
           <span>{BULK_TEXTS.amount}</span>
@@ -272,12 +285,10 @@ function BulkForm({ month, onClose }: FormProps) {
             row={row}
             index={index}
             missing={tried ? build.missing[row.key] : undefined}
-            removable={rows.length > 1 || !isBlankRow(row)}
+            removable={isRemovable(rows, index)}
             onChange={(patch) => change(row.key, patch)}
             onPaste={(event) => paste(event, index)}
-            onRemove={() =>
-              setRows((current) => removeRow(current, row.key, newKey))
-            }
+            onRemove={() => remove(index)}
           />
         ))}
         <button

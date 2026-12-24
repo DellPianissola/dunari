@@ -1,12 +1,12 @@
 import { HOUR_MS, MINUTE_MS } from '../../common/duration';
+import { type MailBody, renderMail } from '../../mail/layout';
 
-export interface AccountMessage {
+export interface AccountMessage extends MailBody {
   subject: string;
-  text: string;
 }
 
 export interface AccountMessageInput {
-  name: string;
+  webUrl: string;
   link: string;
   validForMs: number;
 }
@@ -20,38 +20,42 @@ export function validFor(ms: number): string {
   return minutes === 1 ? '1 minuto' : `${minutes} minutos`;
 }
 
-function body(name: string, lines: string[]): string {
-  return [`Olá, ${name}.`, ...lines, 'Dunari'].join('\n\n');
-}
+const validity = (ms: number): string =>
+  `O link vale por ${validFor(ms)} e só pode ser usado uma vez.`;
 
 export function confirmationMessage({
-  name,
+  webUrl,
   link,
   validForMs,
 }: AccountMessageInput): AccountMessage {
   return {
     subject: 'Confirme seu e-mail no Dunari',
-    text: body(name, [
-      'Para confirmar que este e-mail é seu, abra o link abaixo:',
-      link,
-      `O link vale por ${validFor(validForMs)} e só pode ser usado uma vez.`,
-      'Se você não criou uma conta no Dunari, ignore esta mensagem.',
-    ]),
+    ...renderMail({
+      webUrl,
+      title: 'Confirme seu e-mail',
+      paragraphs: ['Falta só confirmar que este e-mail é seu.'],
+      action: { label: 'Confirmar e-mail', link },
+      validity: validity(validForMs),
+      footnote: 'Se você não criou uma conta no Dunari, ignore esta mensagem.',
+    }),
   };
 }
 
 export function passwordResetMessage({
-  name,
+  webUrl,
   link,
   validForMs,
 }: AccountMessageInput): AccountMessage {
   return {
     subject: 'Redefina sua senha do Dunari',
-    text: body(name, [
-      'Recebemos um pedido para redefinir a senha da sua conta. Para escolher uma senha nova, abra o link abaixo:',
-      link,
-      `O link vale por ${validFor(validForMs)} e só pode ser usado uma vez.`,
-      'Se você não fez este pedido, ignore esta mensagem: sua senha continua a mesma.',
-    ]),
+    ...renderMail({
+      webUrl,
+      title: 'Redefina sua senha',
+      paragraphs: ['Recebemos um pedido para redefinir a senha da sua conta.'],
+      action: { label: 'Escolher senha nova', link },
+      validity: validity(validForMs),
+      footnote:
+        'Se você não fez este pedido, ignore esta mensagem: sua senha continua a mesma.',
+    }),
   };
 }

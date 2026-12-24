@@ -25,7 +25,12 @@ describe('SmtpMailSender', () => {
   });
 
   it('sends the message from the configured address', async () => {
-    const message = { to: 'paul@dunari.test', subject: 'Oi', text: 'Texto' };
+    const message = {
+      to: 'paul@dunari.test',
+      subject: 'Oi',
+      text: 'Texto',
+      html: '<p>Texto</p>',
+    };
     await new SmtpMailSender().send(message);
     expect(sendMail).toHaveBeenCalledWith({ from: ENV.MAIL_FROM, ...message });
   });

@@ -5,5 +5,5 @@ as_owner() {
 }
 
 start_api() {
-  exec env -u MIGRATION_DATABASE_URL "$@"
+  exec env -u MIGRATION_DATABASE_URL -u REVIEW_PASSWORD "$@"
 }

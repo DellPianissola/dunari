@@ -9,7 +9,11 @@ mkdir "$work/bin"
 cp "$root/start.sh" "$root/.env.example" "$work/"
 cat >"$work/bin/docker" <<'STUB'
 #!/usr/bin/env bash
-if [ "$1" = inspect ]; then echo healthy; else echo "docker $* profiles=${COMPOSE_PROFILES:-}"; fi
+case "$1" in
+  inspect) echo healthy ;;
+  logs) cat "$(dirname "$0")/api.log" ;;
+  *) echo "docker $* profiles=${COMPOSE_PROFILES:-}" ;;
+esac
 STUB
 chmod +x "$work/bin/docker"
 
@@ -52,6 +56,18 @@ out=$(start BACKUP_HOUR_UTC=08) || fail "takes an hour with a leading zero" "$ou
 out=$(start BACKUP_DISABLED=yes BACKUP_S3_BUCKET=) || fail "starts without backup when told so" "$out"
 grep -q "WARNING: BACKUP_DISABLED" <<<"$out" || fail "warns about the missing backup" "$out"
 if grep -q "profiles=backup" <<<"$out"; then fail "leaves the backup out" "$out"; fi
+
+review=(REVIEW_EMAIL=revisor@dunari.test REVIEW_PASSWORD=arrakis2026)
+printf '[review-account] email-taken\n[review-account] created\n' >"$work/bin/api.log"
+out=$(start "${review[@]}") || fail "starts with a review account" "$out"
+grep -q '^\[review-account\] created' <<<"$out" || fail "says the review account is ready" "$out"
+if grep -q "WARNING: the store review" <<<"$out"; then fail "looks only at the last start" "$out"; fi
+
+for log in '[review-account] email-taken' ''; do
+  echo "$log" >"$work/bin/api.log"
+  out=$(start "${review[@]}") || fail "starts without the review account" "$out"
+  grep -q "WARNING: the store review.*$(sed 's/[][]/\\&/g' <<<"$log")" <<<"$out" || fail "warns that it is not ready" "$out"
+done
 
 for broken in MAIL_TRANSPORT=memory MAIL_FROM= 'MAIL_FROM="Dunari <nao-responda@example.com>"' \
   SMTP_HOST= SMTP_USER= SMTP_PASSWORD= \

@@ -35,6 +35,7 @@ asset=$(page /entrar | grep -oE '/assets/[^"]+\.js' | head -n 1)
 [ "$(status "$asset")" = 200 ] || fail "$asset is served"
 [ "$(status /assets/gone.js)" = 404 ] || fail "a missing asset is a 404"
 [ "$(status /share.png)" = 200 ] || fail "the preview image is served"
+[ "$(status /mail/header.png)" = 200 ] || fail "the mail header is served"
 header "$asset" cache-control | grep -q immutable || fail "assets are cached for good"
 for path in / /entrar /privacidade; do
   header "$path" cache-control | grep -q no-cache || fail "$path is revalidated"

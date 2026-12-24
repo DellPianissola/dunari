@@ -203,10 +203,10 @@
 }
 
 .dunari-bulk-rows {
+  position: relative;
   display: grid;
   align-content: start;
   gap: var(--dunari-space-3);
-  min-height: var(--dunari-size-bulk-min);
 }
 
 .dunari-bulk-row {
@@ -530,7 +530,6 @@
     transform: translateY(calc(var(--dunari-space-2) * -1));
   }
 
-  .dunari-bulk-row,
   .dunari-bulk-missing,
   .dunari-import-stats p,
   .dunari-import-map li,
@@ -545,7 +544,6 @@
       transform: scaleX(0);
     }
 
-    .dunari-bulk-row,
     .dunari-bulk-missing,
     .dunari-import-stats p,
     .dunari-import-map li {

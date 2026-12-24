@@ -1,12 +1,13 @@
 # Publicar nas lojas
 
-Estado em 2026-12-23: **nada publicado**. Os perfis de build, os ícones e o workflow estão prontos;
-nenhum build de loja foi gerado. Contas, termos e formulários são do dono.
+Estado em 2026-12-24: **nada publicado**. No Google Play, o app está criado como **pago**, com parte
+dos formulários salva e nada enviado para revisão; o primeiro build Android (1.0.0, código 2) está
+pronto no Expo. Na App Store, nada começou. Contas, termos e formulários são do dono.
 
 ## Antes
 
 - Produção no ar com domínio, e-mail e backup ([deploy.md](deploy.md), [backup.md](backup.md)).
-- Modelo de venda decidido (ADR 0010). **No Google Play, app publicado como gratuito nunca vira
+- Modelo de venda: pago para baixar (ADR 0010). **No Google Play, app publicado como gratuito nunca vira
   pago**; dá para cobrar dentro dele depois.
 - Traçado da marca aprovado (ADR 0009): os ícones em `mobile/assets/` saíram dele.
 - App conferido num aparelho Android e num iPhone, inclusive exclusão de conta.
@@ -59,8 +60,20 @@ Têm de dizer o mesmo que `legal/privacidade.html`. Mudou a coleta, mudam os tr�
 | Anúncios | Não |
 | Criptografia (Apple) | Só a isenta; já declarado no `app.config.ts` |
 
-As duas lojas pedem uma **conta de teste** para a revisão: criar em produção, com lançamentos
-inventados.
+As duas lojas pedem uma **conta de teste** para a revisão. O deploy cria (ADR 0003), com
+lançamentos inventados, a partir de duas variáveis do `.env` da VPS:
+
+```bash
+REVIEW_EMAIL=revisor@<domínio>
+REVIEW_PASSWORD='<senha só desta conta>'
+```
+
+O endereço não precisa existir: nenhum e-mail é enviado para ele. Depois de `bash ./start.sh prod`,
+a última linha
+`[review-account]` diz `created`, `password-changed` ou `unchanged`; se a conta não ficou pronta, sai
+um `WARNING` com o motivo. São esses dois valores que vão em Detalhes do login.
+
+**Trocar o e-mail ou esvaziar as duas variáveis exclui a conta** no próximo deploy.
 
 ## Ficha
 
