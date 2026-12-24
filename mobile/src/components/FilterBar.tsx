@@ -10,7 +10,6 @@ import {
   FILTER_TEXTS,
   filtersLabel,
   isFiltering,
-  type LedgerFilter,
   NO_FILTER,
   pickedCount,
 } from '@dunari/core/lib/filters';
@@ -45,9 +44,9 @@ export function FilterBar() {
   const active = count > 0;
 
   const settle = useSettle();
-  const pick = (next: LedgerFilter) => {
+  const clear = () => {
     settle();
-    setFilter(next);
+    setFilter(NO_FILTER);
   };
 
   return (
@@ -117,7 +116,7 @@ export function FilterBar() {
             placeholder={APP_TEXTS.any}
             options={KIND_OPTIONS}
             values={filter.kinds}
-            onChange={(kinds) => pick({ ...filter, kinds })}
+            onChange={(kinds) => setFilter({ ...filter, kinds })}
           />
           <SelectMany
             label={FILTER_TEXTS.category}
@@ -129,7 +128,7 @@ export function FilterBar() {
               tone: categoryHex(categoryColorKey(category.color), name),
             }))}
             values={filter.categoryIds}
-            onChange={(categoryIds) => pick({ ...filter, categoryIds })}
+            onChange={(categoryIds) => setFilter({ ...filter, categoryIds })}
           />
           {isShared(space) ? (
             <SelectMany
@@ -137,14 +136,14 @@ export function FilterBar() {
               placeholder={APP_TEXTS.anyFeminine}
               options={spenderOptions(space.members)}
               values={filter.spenderIds}
-              onChange={(spenderIds) => pick({ ...filter, spenderIds })}
+              onChange={(spenderIds) => setFilter({ ...filter, spenderIds })}
             />
           ) : null}
         </SheetBody>
         <SheetFooter>
           <Button
             label={FILTER_TEXTS.clear}
-            onPress={() => pick(NO_FILTER)}
+            onPress={clear}
             variant="quiet"
             disabled={!isFiltering(filter)}
           />

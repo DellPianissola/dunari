@@ -10,18 +10,16 @@ import { Turn } from '../components/Turn';
 import { YearTable } from '../components/YearTable';
 
 interface Props {
-  title: string;
   year: number;
   onYear: (year: number) => void;
 }
 
-export function YearScreen({ title, year, onYear }: Props) {
+export function YearScreen({ year, onYear }: Props) {
   const { expenses, incomes } = useFilteredSpace();
   const rows = yearRows(expenses, incomes, year);
 
   return (
     <ScreenScroll
-      title={title}
       navigator={
         <PeriodNavigator
           label={String(year)}

@@ -1,4 +1,3 @@
-import { View } from 'react-native';
 import {
   byMember,
   coloredSpenders,
@@ -11,6 +10,7 @@ import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { categoryHex, useTheme } from '../theme/theme';
 import { Card, MutedLine } from './Card';
 import { StackedBar } from './charts/StackedBar';
+import { Rows } from './Rows';
 import { ShareRow } from './ShareRow';
 
 export function SpenderBreakdown({ month }: { month: YearMonth }) {
@@ -29,20 +29,16 @@ export function SpenderBreakdown({ month }: { month: YearMonth }) {
           }),
         )}
       />
-      {shares.length === 0 ? (
-        <MutedLine text={SCREEN_TEXTS.noExpenses} />
-      ) : (
-        <View>
-          {shares.map(({ item, cents }) => (
-            <ShareRow
-              key={item.id}
-              color={categoryHex(item.color, name)}
-              name={item.name}
-              cents={cents}
-            />
-          ))}
-        </View>
-      )}
+      <Rows empty={<MutedLine text={SCREEN_TEXTS.noExpenses} />}>
+        {shares.map(({ item, cents }) => (
+          <ShareRow
+            key={item.id}
+            color={categoryHex(item.color, name)}
+            name={item.name}
+            cents={cents}
+          />
+        ))}
+      </Rows>
     </Card>
   );
 }

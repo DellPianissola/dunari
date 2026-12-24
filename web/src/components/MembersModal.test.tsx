@@ -187,6 +187,16 @@ describe('MembersModal', () => {
     expect(onClose).not.toHaveBeenCalled();
   });
 
+  it('says the title once and turns to a new step', () => {
+    open();
+    expect(screen.getAllByText('Pessoas')).toHaveLength(1);
+    const step = () => document.querySelector('.dunari-modal-step');
+    const list = step();
+
+    fireEvent.click(button('Remover do espaço: Chani'));
+    expect(step()).not.toBe(list);
+  });
+
   it('gives up a removal on cancel', () => {
     open();
 

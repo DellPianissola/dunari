@@ -114,14 +114,14 @@ describe('WorkspaceScreen', () => {
     await fireEvent.press(tab('Metas'));
 
     expect(tab('Metas')).toBeSelected();
-    expect(screen.getByText('Metas de Janeiro 2027')).toBeOnTheScreen();
+    expect(screen.getByText('Janeiro 2027')).toBeOnTheScreen();
     expect(screen.queryByLabelText('Buscar por nome')).toBeNull();
 
     await fireEvent.press(
       screen.getByRole('button', { name: 'Adicionar meta' }),
     );
     expect(screen.getByText('Nova meta')).toBeOnTheScreen();
-    expect(screen.getByText('Neste mês · Janeiro 2027')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Janeiro 2027, R$ 0,00')).toBeOnTheScreen();
   });
 
   it('has a single way to add expenses, one or many', async () => {

@@ -1,11 +1,9 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { Animated, Easing, type StyleProp, type ViewStyle } from 'react-native';
+import { Animated, type StyleProp, type ViewStyle } from 'react-native';
 import { MOTION } from '../../../brand/theme';
-import { useReducedMotion } from '../motion';
+import { EASE_OUT, useReducedMotion } from '../motion';
 import { SPACING } from '../theme/theme';
 
-const [X1, Y1, X2, Y2] = MOTION.easeOutPoints;
-export const EASE_OUT = Easing.bezier(X1, Y1, X2, Y2);
 const DISTANCE = SPACING[8];
 
 interface EntranceProps {

@@ -8,7 +8,6 @@ import { MonthNavigator } from '../components/MonthNavigator';
 import { ScreenScroll } from '../components/ScreenScroll';
 
 interface Props {
-  title: string;
   month: YearMonth;
   onMonth: (month: YearMonth) => void;
   onAddExpense: () => void;
@@ -18,7 +17,6 @@ interface Props {
 }
 
 export function EntriesScreen({
-  title,
   month,
   onMonth,
   onAddExpense,
@@ -28,7 +26,6 @@ export function EntriesScreen({
 }: Props) {
   return (
     <ScreenScroll
-      title={title}
       navigator={<MonthNavigator month={month} onChange={onMonth} />}
     >
       <Button

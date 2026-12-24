@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MOTION } from '../../../brand/theme';
+import { mixed } from '../../../brand/contrast';
+import { CATEGORY_TINT } from '../../../brand/theme';
 import { SCREENS, type ScreenKey } from '@dunari/core/lib/screens';
 import {
   BORDER_WIDTH,
@@ -9,20 +10,19 @@ import {
   FONTS,
   ICON_SIZE,
   SPACING,
-  TOUCH_MIN,
   useTheme,
 } from '../theme/theme';
-import { useReducedMotion } from '../motion';
+import { useGlide } from '../motion';
 import { Icon, type IconName } from './Icon';
-import { EASE_OUT } from './Turn';
 
-const MARKER_HEIGHT = BORDER_WIDTH * 3;
+const PILL_HEIGHT = SPACING[8];
+const PILL_WIDTH = PILL_HEIGHT * 2;
 
-const SCREEN_ICONS: Record<ScreenKey, IconName> = {
-  month: 'calendar-month-outline',
-  entries: 'format-list-bulleted',
-  year: 'chart-bar',
-  goals: 'piggy-bank-outline',
+const SCREEN_ICONS: Record<ScreenKey, { rest: IconName; active: IconName }> = {
+  month: { rest: 'calendar-month-outline', active: 'calendar-month' },
+  entries: { rest: 'receipt-text-outline', active: 'receipt-text' },
+  year: { rest: 'chart-box-outline', active: 'chart-box' },
+  goals: { rest: 'piggy-bank-outline', active: 'piggy-bank' },
 };
 
 interface Props {
@@ -32,19 +32,7 @@ interface Props {
 
 function Marker({ at, step }: { at: number; step: number }) {
   const { colors } = useTheme();
-  const still = useReducedMotion();
-  const [place] = useState(() => new Animated.Value(at));
-
-  useEffect(() => {
-    const moving = Animated.timing(place, {
-      toValue: at,
-      duration: still ? 0 : MOTION.duration.slow,
-      easing: EASE_OUT,
-      useNativeDriver: true,
-    });
-    moving.start();
-    return () => moving.stop();
-  }, [at, place, still]);
+  const place = useGlide(at);
 
   return (
     <Animated.View
@@ -56,7 +44,18 @@ function Marker({ at, step }: { at: number; step: number }) {
         },
       ]}
     >
-      <View style={[styles.line, { backgroundColor: colors.accent }]} />
+      <View
+        style={[
+          styles.pill,
+          {
+            backgroundColor: mixed(
+              colors.accent,
+              colors.sidebar,
+              CATEGORY_TINT,
+            ),
+          },
+        ]}
+      />
     </Animated.View>
   );
 }
@@ -95,12 +94,23 @@ export function TabBar({ active, onSelect }: Props) {
             onPress={() => onSelect(screen.key)}
             style={styles.tab}
           >
-            <Icon
-              name={SCREEN_ICONS[screen.key]}
-              size={ICON_SIZE.xxl}
-              color={color}
-            />
-            <Text numberOfLines={1} style={[styles.label, { color }]}>
+            <View style={styles.icon}>
+              <Icon
+                name={SCREEN_ICONS[screen.key][selected ? 'active' : 'rest']}
+                size={ICON_SIZE.xxl}
+                color={color}
+              />
+            </View>
+            <Text
+              numberOfLines={1}
+              style={[
+                styles.label,
+                {
+                  color: selected ? colors.text : colors.muted,
+                  fontFamily: selected ? FONTS.semibold : FONTS.medium,
+                },
+              ]}
+            >
               {screen.label}
             </Text>
           </Pressable>
@@ -117,25 +127,26 @@ const styles = StyleSheet.create({
   },
   marker: {
     position: 'absolute',
-    top: 0,
+    top: SPACING[2],
     left: 0,
     alignItems: 'center',
   },
-  line: {
-    width: ICON_SIZE.mark,
-    height: MARKER_HEIGHT,
-    borderRadius: MARKER_HEIGHT,
+  pill: {
+    width: PILL_WIDTH,
+    height: PILL_HEIGHT,
+    borderRadius: PILL_HEIGHT / 2,
+  },
+  icon: {
+    height: PILL_HEIGHT,
+    justifyContent: 'center',
   },
   tab: {
     flex: 1,
-    minHeight: TOUCH_MIN + SPACING[4],
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING[0],
-    paddingVertical: SPACING[1],
+    gap: SPACING[0] / 2,
+    paddingVertical: SPACING[2],
   },
   label: {
-    fontFamily: FONTS.medium,
     fontSize: FONT_SIZE.caption,
   },
 });

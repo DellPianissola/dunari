@@ -28,7 +28,6 @@ const DONE = 'Quanto você já separou: Reserva';
 
 const goalsScreen = () => (
   <GoalsScreen
-    title="Metas"
     month={THIS_MONTH}
     onMonth={onMonth}
     onAddGoal={onAddGoal}
@@ -63,8 +62,8 @@ describe('GoalsScreen', () => {
     expect(
       screen.getByLabelText('Sobra depois das metas, R$ 3.180,00'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Metas de Dezembro 2026')).toBeOnTheScreen();
-    expect(screen.getByText('26% do planejado')).toBeOnTheScreen();
+    expect(screen.getByText('Metas do mês')).toBeOnTheScreen();
+    expect(screen.getAllByText('26%')).toHaveLength(2);
     expect(screen.getByText('Falta R$ 850,00')).toBeOnTheScreen();
     expect(screen.getByRole('progressbar', { name: 'Reserva' })).toHaveProp(
       'accessibilityValue',
@@ -172,14 +171,12 @@ describe('GoalsScreen', () => {
     await show({ goals: [goalView({ endMonth: '2026-11' })] });
 
     expect(screen.getByText('Nenhuma meta neste mês')).toBeOnTheScreen();
-    expect(screen.queryByText(/Diga quanto quer/)).toBeNull();
+    expect(screen.queryByText(/O que guardar/)).toBeNull();
     await fireEvent.press(
-      screen.getByRole('button', { name: /^Informação: Metas de/ }),
+      screen.getByRole('button', { name: 'Informação: Metas do mês' }),
     );
-    expect(
-      screen.getByText(/Diga quanto quer investir ou guardar por mês/),
-    ).toBeOnTheScreen();
-    expect(screen.queryByText(/do planejado/)).toBeNull();
+    expect(screen.getByText(/O que guardar todo mês/)).toBeOnTheScreen();
+    expect(screen.queryByText('0%')).toBeNull();
   });
 
   it('draws the year with what was planned and what was saved', async () => {
@@ -211,8 +208,9 @@ describe('GoalsScreen', () => {
     });
 
     expect(
-      screen.getByText('Em destaque · R$ 2.500,00 de R$ 10.000,00'),
+      screen.getByLabelText('Viagem, Em destaque, R$ 10.000,00'),
     ).toBeOnTheScreen();
+    expect(screen.getByText('Guardado R$ 2.500,00')).toBeOnTheScreen();
     expect(screen.getByText('Falta R$ 7.500,00')).toBeOnTheScreen();
     expect(screen.getByRole('progressbar', { name: 'Viagem' })).toHaveProp(
       'accessibilityValue',

@@ -8,10 +8,8 @@ import {
   GOAL_TEXTS,
   type GoalFormValues,
   goalFormOf,
-  goalRule,
   goalTargetCents,
 } from '@dunari/core/lib/goals';
-import { formatCents } from '@dunari/core/lib/money';
 import { monthLabel, type YearMonth } from '@dunari/core/lib/month';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { Cents } from './Cents';
@@ -88,15 +86,7 @@ function GoalForm({ month, incomeCents, goal, onClose }: FormProps) {
 
       <div className="dunari-goal-preview" data-ready={fields ? '' : undefined}>
         <span>
-          <small>
-            {GOAL_TEXTS.thisMonth} · {monthLabel(month)}
-          </small>
-          <strong>
-            {fields ? goalRule(fields) : GOAL_TEXTS.previewEmpty}
-            {fields && fields.percentBps > 0
-              ? ` (${formatCents(incomeCents)})`
-              : ''}
-          </strong>
+          <strong>{monthLabel(month)}</strong>
         </span>
         <span className="dunari-figure" data-size="lg">
           <Cents value={fields ? goalTargetCents(fields, incomeCents) : 0} />

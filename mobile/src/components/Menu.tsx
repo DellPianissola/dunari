@@ -11,14 +11,14 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MOTION } from '../../../brand/theme';
 import { SCENES } from '../../../brand/scene';
-import { useReducedMotion } from '../motion';
+import { EASE_IN_OUT, useReducedMotion } from '../motion';
 import { BORDER_WIDTH, RADIUS, SPACING, useTheme } from '../theme/theme';
 import { frameOf } from '../viewport';
 import type { ViewRef } from './layer';
 import { menuPlacement, type Placement } from './menuPlacement';
-import { EASE_OUT } from './Turn';
 
 const KEYBOARD_WAIT_MS = 650;
+const SHADOW_ROOM = SPACING[7];
 const SHADOW = {
   shadowOffset: { width: 0, height: SPACING[2] },
   shadowRadius: SPACING[6],
@@ -32,7 +32,9 @@ interface Props {
   anchor: RefObject<ViewRef | null>;
   room: RefObject<ViewRef | null>;
   landing: RefObject<ViewRef | null>;
+  leaving: boolean;
   onDismiss: () => void;
+  onGone: () => void;
   children: ReactNode;
 }
 
@@ -42,13 +44,16 @@ export function Menu({
   anchor,
   room,
   landing,
+  leaving,
   onDismiss,
+  onGone,
   children,
 }: Props) {
   const { name, colors } = useTheme();
   const { bottom } = useSafeAreaInsets();
   const still = useReducedMotion();
   const [place, setPlace] = useState<Placement | null>(null);
+  const [height, setHeight] = useState(0);
   const [progress] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
@@ -90,16 +95,36 @@ export function Menu({
   }, [anchor, room, bottom]);
 
   useEffect(() => {
-    if (!place) return;
-    const opening = Animated.timing(progress, {
-      toValue: 1,
-      duration: still ? 0 : MOTION.duration.base,
-      easing: EASE_OUT,
+    if (still) {
+      progress.setValue(1);
+      if (leaving) onGone();
+      return;
+    }
+    if (!place || !height) {
+      if (leaving) onGone();
+      return;
+    }
+    const moving = Animated.timing(progress, {
+      toValue: leaving ? 0 : 1,
+      duration: leaving ? MOTION.duration.base : MOTION.duration.slow,
+      easing: EASE_IN_OUT,
       useNativeDriver: true,
     });
-    opening.start();
-    return () => opening.stop();
-  }, [place, progress, still]);
+    if (leaving) {
+      moving.start(({ finished }) => {
+        if (finished) onGone();
+      });
+      return () => moving.stop();
+    }
+    // Starting while a long grid is still being laid out drops the first frames.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => moving.start());
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      moving.stop();
+    };
+  }, [place, height, leaving, onGone, progress, still]);
 
   useEffect(() => {
     if (place && landing.current) {
@@ -112,6 +137,7 @@ export function Menu({
   return (
     <View
       accessibilityViewIsModal
+      pointerEvents={leaving ? 'none' : 'auto'}
       onAccessibilityEscape={onDismiss}
       style={StyleSheet.absoluteFill}
     >
@@ -121,49 +147,68 @@ export function Menu({
         onPress={onDismiss}
         style={StyleSheet.absoluteFill}
       />
-      <Animated.View
+      <View
+        pointerEvents="box-none"
         style={[
-          styles.menu,
-          place,
-          {
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
-            shadowColor: SCENES[name].duneNearShade,
-            opacity: progress,
-            transformOrigin: upward ? 'bottom' : 'top',
-            transform: [
-              {
-                scale: progress.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [MOTION.scale.press, 1],
-                }),
-              },
-              {
-                translateY: progress.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [upward ? SPACING[2] : -SPACING[2], 0],
-                }),
-              },
-            ],
+          styles.window,
+          upward ? styles.above : styles.below,
+          place && {
+            ...place,
+            left: place.left - SHADOW_ROOM,
+            width: place.width + SHADOW_ROOM * 2,
+            maxHeight: place.maxHeight + SHADOW_ROOM,
           },
         ]}
       >
-        <ScrollView
-          accessibilityRole={many ? undefined : 'radiogroup'}
-          accessibilityLabel={label}
-          contentContainerStyle={styles.list}
-          keyboardShouldPersistTaps="handled"
+        <Animated.View
+          testID="menu"
+          onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+          style={[
+            styles.menu,
+            {
+              maxHeight: place?.maxHeight,
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              shadowColor: SCENES[name].duneNearShade,
+              opacity: place && (height || still) ? 1 : 0,
+              transform: [
+                {
+                  translateY: progress.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [upward ? height : -height, 0],
+                  }),
+                },
+              ],
+            },
+          ]}
         >
-          {children}
-        </ScrollView>
-      </Animated.View>
+          <ScrollView
+            accessibilityRole={many ? undefined : 'radiogroup'}
+            accessibilityLabel={label}
+            contentContainerStyle={styles.list}
+            keyboardShouldPersistTaps="handled"
+          >
+            {children}
+          </ScrollView>
+        </Animated.View>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  menu: {
+  window: {
     position: 'absolute',
+    overflow: 'hidden',
+    paddingHorizontal: SHADOW_ROOM,
+  },
+  below: {
+    paddingBottom: SHADOW_ROOM,
+  },
+  above: {
+    paddingTop: SHADOW_ROOM,
+  },
+  menu: {
     borderWidth: BORDER_WIDTH,
     borderRadius: RADIUS.card,
     ...SHADOW,

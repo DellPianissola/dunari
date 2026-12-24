@@ -33,6 +33,7 @@ import { CategoryBadge } from './CategoryBadge';
 import { CATEGORY_ICON_NAMES } from './categoryIcons';
 import { ColorField } from './ColorField';
 import { EntryForm, useFormValues } from './EntrySheet';
+import { FieldLabel } from './FieldLabel';
 import { Icon } from './Icon';
 import { Select } from './Select';
 import { SheetBody, SheetFooter } from './Sheet';
@@ -64,12 +65,6 @@ function CategoryForm({ category, onDone }: FormProps) {
       }
       onClose={onDone}
     >
-      <Button
-        label={CATEGORY_TEXTS.back}
-        onPress={onDone}
-        variant="quiet"
-        icon="arrow-left"
-      />
       <TextField
         label={CATEGORY_TEXTS.name}
         placeholder={CATEGORY_TEXTS.namePlaceholder}
@@ -139,12 +134,7 @@ function CategoryList({
         </View>
         {archived.length > 0 ? (
           <View>
-            <Text
-              accessibilityRole="header"
-              style={[styles.heading, { color: colors.muted }]}
-            >
-              {CATEGORY_TEXTS.archived}
-            </Text>
+            <FieldLabel heading text={CATEGORY_TEXTS.archived} />
             {archived.map((category) => {
               const refusal = restoreRefusal(categories, category);
               return (
@@ -197,6 +187,10 @@ export function categoriesTitle(view: CategoriesView): string {
     : CATEGORY_TEXTS.newCategory;
 }
 
+export function categoriesBack(view: CategoriesView): CategoriesView | null {
+  return view === 'list' ? null : 'list';
+}
+
 interface Props {
   view: CategoriesView;
   onView: (view: CategoriesView) => void;
@@ -227,9 +221,5 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: FONTS.semibold,
     fontSize: FONT_SIZE.input,
-  },
-  heading: {
-    fontFamily: FONTS.medium,
-    fontSize: FONT_SIZE.label,
   },
 });

@@ -4,6 +4,7 @@ import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { SPACING } from '../theme/theme';
 import type { IconName } from './Icon';
 import { Notice } from './Notice';
+import { Rows } from './Rows';
 
 const LOOKS: Record<
   SyncNoticeKind,
@@ -17,12 +18,15 @@ const LOOKS: Record<
 export function SyncNotice() {
   const { status, pending } = useSpace();
   const notice = syncNotice({ status, pending });
-  if (!notice) return null;
 
   return (
-    <View style={styles.wrap}>
-      <Notice text={notice.text} {...LOOKS[notice.kind]} />
-    </View>
+    <Rows ground="background">
+      {notice ? (
+        <View style={styles.wrap}>
+          <Notice text={notice.text} {...LOOKS[notice.kind]} />
+        </View>
+      ) : null}
+    </Rows>
   );
 }
 

@@ -10,19 +10,27 @@ import {
   useTheme,
 } from '../theme/theme';
 import { Cents } from './Cents';
-import { useExplained } from './useExplained';
+import { Grow } from './Grow';
+import { InfoButton } from './InfoButton';
 
 interface Props {
   title?: string;
   aside?: string;
   asideCents?: number;
   info?: string;
+  footer?: ReactNode;
   children: ReactNode;
 }
 
-export function Card({ title, aside, asideCents, info, children }: Props) {
+export function Card({
+  title,
+  aside,
+  asideCents,
+  info,
+  footer,
+  children,
+}: Props) {
   const { colors } = useTheme();
-  const explained = useExplained(title ?? '');
   const asideStyle = [styles.aside, { color: colors.text }];
 
   return (
@@ -41,7 +49,7 @@ export function Card({ title, aside, asideCents, info, children }: Props) {
             >
               {title}
             </Text>
-            {info ? explained.button : null}
+            {info ? <InfoButton about={title} text={info} /> : null}
           </View>
           {aside ? <Text style={asideStyle}>{aside}</Text> : null}
           {asideCents === undefined ? null : (
@@ -49,8 +57,10 @@ export function Card({ title, aside, asideCents, info, children }: Props) {
           )}
         </View>
       ) : null}
-      {info && explained.open ? <MutedLine text={info} /> : null}
-      {children}
+      <Grow style={styles.grow} contentStyle={styles.content}>
+        {children}
+      </Grow>
+      {footer}
     </View>
   );
 }
@@ -66,6 +76,13 @@ const styles = StyleSheet.create({
     gap: SPACING[4],
     borderWidth: BORDER_WIDTH,
     borderRadius: RADIUS.mobileCard,
+  },
+  grow: {
+    marginHorizontal: -SPACING[5],
+  },
+  content: {
+    paddingHorizontal: SPACING[5],
+    gap: SPACING[4],
   },
   heading: {
     flexDirection: 'row',

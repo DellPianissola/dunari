@@ -12,6 +12,7 @@ import { DepositSheet } from '../components/DepositSheet';
 import { EmailNag } from '../components/EmailNag';
 import { ExpenseSheet } from '../components/ExpenseSheet';
 import { GoalSheet } from '../components/GoalSheet';
+import { Grow } from '../components/Grow';
 import { IncomeSheet } from '../components/IncomeSheet';
 import { ObjectiveSheet } from '../components/ObjectiveSheet';
 import { OpeningSheet } from '../components/OpeningSheet';
@@ -40,13 +41,13 @@ export function WorkspaceScreen() {
   const bulk = useEditing<never>();
   const [accountOpen, setAccountOpen] = useState(false);
 
-  const title = SCREENS.find((item) => item.key === screen)?.label ?? '';
-
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <AppHeader onAccount={() => setAccountOpen(true)} />
-      <SyncNotice />
-      <EmailNag />
+      <Grow>
+        <SyncNotice />
+        <EmailNag />
+      </Grow>
       <LedgerFilterProvider>
         <Turn
           order={String(SCREENS.findIndex((item) => item.key === screen))}
@@ -54,7 +55,6 @@ export function WorkspaceScreen() {
         >
           {screen === 'month' ? (
             <MonthScreen
-              title={title}
               month={month}
               onMonth={setMonth}
               onAddIncome={() => income.edit(null)}
@@ -65,7 +65,6 @@ export function WorkspaceScreen() {
           ) : null}
           {screen === 'entries' ? (
             <EntriesScreen
-              title={title}
               month={month}
               onMonth={setMonth}
               onAddExpense={() => bulk.edit(null)}
@@ -76,7 +75,6 @@ export function WorkspaceScreen() {
           ) : null}
           {screen === 'year' ? (
             <YearScreen
-              title={title}
               year={yearOf(month)}
               onYear={(year) =>
                 setMonth(
@@ -87,7 +85,6 @@ export function WorkspaceScreen() {
           ) : null}
           {screen === 'goals' ? (
             <GoalsScreen
-              title={title}
               month={month}
               onMonth={setMonth}
               onAddGoal={() => goal.edit(null)}

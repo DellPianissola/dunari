@@ -6,7 +6,7 @@ import { EmailRequest } from './EmailRequest';
 
 export function ForgotPassword() {
   return (
-    <AuthCard title={ACCOUNT_TEXTS.forgotTitle} lead={ACCOUNT_TEXTS.forgotLead}>
+    <AuthCard title={ACCOUNT_TEXTS.forgotTitle}>
       <EmailRequest
         request={forgotPassword}
         submitLabel={ACCOUNT_TEXTS.forgotSubmit}

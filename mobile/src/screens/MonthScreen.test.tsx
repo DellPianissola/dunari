@@ -53,7 +53,6 @@ const show = async (patch: Parameters<typeof spaceValue>[0]) => {
   await renderScreen(
     <LedgerFilterProvider>
       <MonthScreen
-        title="Visão mensal"
         month={THIS_MONTH}
         onMonth={jest.fn()}
         onAddIncome={jest.fn()}

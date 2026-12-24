@@ -17,9 +17,7 @@ describe('YearScreen', () => {
       }),
     );
     const onYear = jest.fn();
-    await renderScreen(
-      <YearScreen title="Visão anual" year={2026} onYear={onYear} />,
-    );
+    await renderScreen(<YearScreen year={2026} onYear={onYear} />);
 
     expect(screen.getByText('2026')).toBeOnTheScreen();
     expect(screen.getByLabelText('Entradas, R$ 6.500,00')).toBeOnTheScreen();

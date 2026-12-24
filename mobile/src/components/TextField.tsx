@@ -25,6 +25,7 @@ export interface TextFieldInput extends TextInputProps {
 
 export interface TextFieldProps extends TextFieldInput {
   label: string;
+  bare?: boolean;
   prefix?: string;
   next?: RefObject<TextFieldRef | null>;
   trailing?: ReactNode;
@@ -32,6 +33,7 @@ export interface TextFieldProps extends TextFieldInput {
 
 export function TextField({
   label,
+  bare = false,
   prefix,
   next,
   trailing,
@@ -42,7 +44,7 @@ export function TextField({
 
   return (
     <View style={styles.field}>
-      <FieldLabel text={label} />
+      {bare ? null : <FieldLabel text={label} />}
       <View
         style={[
           styles.box,

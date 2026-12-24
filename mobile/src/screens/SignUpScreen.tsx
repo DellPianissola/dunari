@@ -50,10 +50,7 @@ export function SignUpScreen({ onSignIn }: Props) {
   };
 
   return (
-    <AuthFrame
-      title={ACCOUNT_TEXTS.signUpTitle}
-      lead={ACCOUNT_TEXTS.signUpLead}
-    >
+    <AuthFrame title={ACCOUNT_TEXTS.signUpTitle}>
       <TextField
         label={ACCOUNT_TEXTS.name}
         value={name}

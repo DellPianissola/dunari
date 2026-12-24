@@ -18,7 +18,12 @@ import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { authValue, USER } from '../../testing/auth';
 import { renderScreen } from '../../testing/render';
 import { SPACE, spacesValue, spaceValue } from '../../testing/space';
-import { Members, type MembersView, membersTitle } from './MembersPanel';
+import {
+  Members,
+  MembersInfo,
+  type MembersView,
+  membersTitle,
+} from './MembersPanel';
 import { Sheet } from './Sheet';
 
 jest.mock('@dunari/core/auth/AuthContext', () => ({
@@ -51,7 +56,12 @@ const onClose = jest.fn();
 function Panel({ start }: { start: MembersView }) {
   const [view, setView] = useState(start);
   return (
-    <Sheet visible title={membersTitle(view)} onClose={onClose}>
+    <Sheet
+      visible
+      title={membersTitle(view)}
+      aside={<MembersInfo view={view} />}
+      onClose={onClose}
+    >
       <Members view={view} onView={setView} onClose={onClose} />
     </Sheet>
   );
@@ -116,10 +126,11 @@ describe('people', () => {
     expect(button('Passar a posse: Bia')).toBeEnabled();
     expect(noButton('Remover do espaço: Ana')).toBeNull();
     expect(noButton('Sair do espaço: Ana')).toBeNull();
-    expect(
-      screen.getByText('Você é o dono. Passe a posse antes de sair.'),
-    ).toBeOnTheScreen();
     expect(button('Convidar alguém')).toBeOnTheScreen();
+    expect(screen.getByText(/Passe a posse antes de sair/)).toBeOnTheScreen();
+    expect(screen.queryByText(/Os lançamentos são do espaço/)).toBeNull();
+    await fireEvent.press(button('Informação: Pessoas'));
+    expect(screen.getByText(/Os lançamentos são do espaço/)).toBeOnTheScreen();
   });
 
   it('gives a member only the way out', async () => {
@@ -229,8 +240,9 @@ describe('invites', () => {
     expect(listInvites).toHaveBeenCalledWith('space-1');
     expect(await screen.findByText('Convites em aberto')).toBeOnTheScreen();
     expect(screen.getByText('Vale até 28/12/2026')).toBeOnTheScreen();
+    await fireEvent.press(button('Informação: Convidar alguém'));
     expect(
-      screen.getByText(/Ele vale por 7 dias e serve uma vez/),
+      screen.getByText('O código vale por 7 dias e serve uma vez.'),
     ).toBeOnTheScreen();
   });
 

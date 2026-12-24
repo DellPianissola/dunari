@@ -36,10 +36,7 @@ export function SignInScreen({ notice, onSignUp, onForgot }: Props) {
   };
 
   return (
-    <AuthFrame
-      title={ACCOUNT_TEXTS.signInTitle}
-      lead={ACCOUNT_TEXTS.signInLead}
-    >
+    <AuthFrame title={ACCOUNT_TEXTS.signInTitle}>
       {notice ? (
         <Notice text={notice} tone="positive" icon="check-circle-outline" />
       ) : null}

@@ -3,10 +3,9 @@ import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { donutArcs } from '@dunari/core/lib/chart';
 import { MOTION } from '../../../../brand/theme';
-import { useReducedMotion } from '../../motion';
+import { EASE_OUT, useReducedMotion } from '../../motion';
 import { useSeen } from '../../viewport';
 import { SPACING, useTheme } from '../../theme/theme';
-import { EASE_OUT } from '../Turn';
 
 const SIZE = 148;
 const STROKE = 22;

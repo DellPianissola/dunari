@@ -5,7 +5,6 @@ import {
   emptyGoalForm,
   GOAL_TEXTS,
   goalFormOf,
-  goalRule,
   goalsOfMonth,
   goalTargetCents,
 } from '@dunari/core/lib/goals';
@@ -86,7 +85,7 @@ function GoalForm({ goal, month, onClose }: Omit<Props, 'visible'>) {
         </FieldCell>
         <FieldCell>
           <TextField
-            label={`${GOAL_TEXTS.percent} (${GOAL_TEXTS.percentSuffix})`}
+            label={GOAL_TEXTS.percent}
             placeholder={GOAL_TEXTS.percentPlaceholder}
             keyboardType="decimal-pad"
             value={values.percent}
@@ -104,16 +103,10 @@ function GoalForm({ goal, month, onClose }: Omit<Props, 'visible'>) {
         ]}
       >
         <Text style={[styles.caption, { color: colors.muted }]}>
-          {GOAL_TEXTS.thisMonth} · {monthLabel(month)}
-        </Text>
-        <Text style={[styles.rule, { color: colors.text }]}>
-          {fields ? goalRule(fields) : GOAL_TEXTS.previewEmpty}
-          {fields && fields.percentBps > 0
-            ? ` (${formatCents(incomeCents)})`
-            : ''}
+          {monthLabel(month)}
         </Text>
         <Text
-          accessibilityLabel={`${GOAL_TEXTS.thisMonth}, ${target}`}
+          accessibilityLabel={`${monthLabel(month)}, ${target}`}
           style={[styles.target, { color: colors.accent }]}
         >
           {target}
@@ -125,6 +118,9 @@ function GoalForm({ goal, month, onClose }: Omit<Props, 'visible'>) {
 
 const styles = StyleSheet.create({
   preview: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     padding: SPACING[4],
     gap: SPACING[0],
     borderWidth: BORDER_WIDTH,
@@ -132,11 +128,7 @@ const styles = StyleSheet.create({
   },
   caption: {
     fontFamily: FONTS.medium,
-    fontSize: FONT_SIZE.small,
-  },
-  rule: {
-    fontFamily: FONTS.medium,
-    fontSize: FONT_SIZE.body,
+    fontSize: FONT_SIZE.label,
   },
   target: {
     fontFamily: FONTS.bold,

@@ -18,6 +18,7 @@ interface Props {
   caption?: string | null;
   cents: number;
   amountColor?: string;
+  plain?: boolean;
   onPress: () => void;
 }
 
@@ -27,6 +28,7 @@ export function ListRow({
   caption,
   cents,
   amountColor,
+  plain = false,
   onPress,
 }: Props) {
   const { colors } = useTheme();
@@ -39,6 +41,7 @@ export function ListRow({
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
+        plain ? null : styles.divided,
         {
           borderColor: colors.border,
           opacity: pressed ? OPACITY.pressedRow : 1,
@@ -52,7 +55,7 @@ export function ListRow({
         </Text>
         {caption ? (
           <Text
-            numberOfLines={1}
+            numberOfLines={plain ? 2 : 1}
             style={[styles.caption, { color: colors.muted }]}
           >
             {caption}
@@ -74,6 +77,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: SPACING[3],
     paddingVertical: SPACING[2],
+  },
+  divided: {
     borderTopWidth: StyleSheet.hairlineWidth,
   },
   texts: {

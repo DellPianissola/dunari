@@ -1294,6 +1294,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .dunari-modal-step,
   .dunari-main > :not(.dunari-page-header) {
     animation: dunari-rise var(--dunari-duration-base) var(--dunari-ease-out)
       backwards;

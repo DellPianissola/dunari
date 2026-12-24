@@ -1,6 +1,7 @@
+import { StyleSheet } from 'react-native';
 import type { GoalView, ObjectiveView } from '@dunari/contracts/ledger';
 import { GOAL_TEXTS, goalsOfMonth, yearGoals } from '@dunari/core/lib/goals';
-import { monthLabel, type YearMonth, yearOf } from '@dunari/core/lib/month';
+import { type YearMonth, yearOf } from '@dunari/core/lib/month';
 import { OBJECTIVE_TEXTS, objectiveRows } from '@dunari/core/lib/objectives';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { Button } from '../components/Button';
@@ -9,6 +10,7 @@ import { MonthBars } from '../components/charts/MonthBars';
 import { GoalRow } from '../components/GoalRow';
 import { MonthNavigator } from '../components/MonthNavigator';
 import { ObjectiveRow } from '../components/ObjectiveRow';
+import { Rows } from '../components/Rows';
 import { ScreenScroll } from '../components/ScreenScroll';
 import {
   balanceColor,
@@ -16,10 +18,9 @@ import {
   TileRow,
   TileStack,
 } from '../components/StatTile';
-import { useTheme } from '../theme/theme';
+import { SPACING, useTheme } from '../theme/theme';
 
 interface Props {
-  title: string;
   month: YearMonth;
   onMonth: (month: YearMonth) => void;
   onAddGoal: () => void;
@@ -30,7 +31,6 @@ interface Props {
 }
 
 export function GoalsScreen({
-  title,
   month,
   onMonth,
   onAddGoal,
@@ -46,7 +46,6 @@ export function GoalsScreen({
 
   return (
     <ScreenScroll
-      title={title}
       navigator={<MonthNavigator month={month} onChange={onMonth} />}
       filtered={false}
     >
@@ -75,27 +74,31 @@ export function GoalsScreen({
         </TileRow>
       </TileStack>
       <Card
-        title={`${GOAL_TEXTS.ofMonth} ${monthLabel(month)}`}
-        info={GOAL_TEXTS.noGoalsLead}
-        aside={
-          rows.length ? `${totals.percent}% ${GOAL_TEXTS.ofPlanned}` : undefined
-        }
-      >
-        {rows.length === 0 ? <MutedLine text={GOAL_TEXTS.noGoals} /> : null}
-        {rows.map((row) => (
-          <GoalRow
-            key={row.goal.id}
-            row={row}
-            month={month}
-            onEdit={onEditGoal}
+        title={GOAL_TEXTS.ofMonth}
+        info={GOAL_TEXTS.lead}
+        footer={
+          <Button
+            label={GOAL_TEXTS.add}
+            onPress={onAddGoal}
+            variant="quiet"
+            icon="plus"
           />
-        ))}
-        <Button
-          label={GOAL_TEXTS.add}
-          onPress={onAddGoal}
-          variant="quiet"
-          icon="plus"
-        />
+        }
+        aside={rows.length ? `${totals.percent}%` : undefined}
+      >
+        <Rows
+          style={styles.rows}
+          empty={<MutedLine text={GOAL_TEXTS.noGoals} />}
+        >
+          {rows.map((row) => (
+            <GoalRow
+              key={row.goal.id}
+              row={row}
+              month={month}
+              onEdit={onEditGoal}
+            />
+          ))}
+        </Rows>
       </Card>
       <Card title={GOAL_TEXTS.overYear}>
         <MonthBars
@@ -115,25 +118,38 @@ export function GoalsScreen({
           }))}
         />
       </Card>
-      <Card title={OBJECTIVE_TEXTS.section} info={OBJECTIVE_TEXTS.lead}>
-        {objectives.length === 0 ? (
-          <MutedLine text={OBJECTIVE_TEXTS.none} />
-        ) : null}
-        {objectives.map((row) => (
-          <ObjectiveRow
-            key={row.objective.id}
-            row={row}
-            onEdit={onEditObjective}
-            onDeposit={onDeposit}
+      <Card
+        title={OBJECTIVE_TEXTS.section}
+        info={OBJECTIVE_TEXTS.lead}
+        footer={
+          <Button
+            label={OBJECTIVE_TEXTS.add}
+            onPress={onAddObjective}
+            variant="quiet"
+            icon="plus"
           />
-        ))}
-        <Button
-          label={OBJECTIVE_TEXTS.add}
-          onPress={onAddObjective}
-          variant="quiet"
-          icon="plus"
-        />
+        }
+      >
+        <Rows
+          style={styles.rows}
+          empty={<MutedLine text={OBJECTIVE_TEXTS.none} />}
+        >
+          {objectives.map((row) => (
+            <ObjectiveRow
+              key={row.objective.id}
+              row={row}
+              onEdit={onEditObjective}
+              onDeposit={onDeposit}
+            />
+          ))}
+        </Rows>
       </Card>
     </ScreenScroll>
   );
 }
+
+const styles = StyleSheet.create({
+  rows: {
+    gap: SPACING[4],
+  },
+});

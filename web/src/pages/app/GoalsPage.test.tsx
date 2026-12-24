@@ -134,13 +134,13 @@ describe('GoalsPage', () => {
   it('invites to the first goal when there is none', () => {
     show({ goals: [], contributions: [] });
 
-    expect(screen.queryByText(/Diga quanto quer investir/)).toBeNull();
+    expect(screen.queryByText(/O que guardar todo mês/)).toBeNull();
 
     fireEvent.click(
-      screen.getByRole('button', { name: /^Informação: Metas de/ }),
+      screen.getByRole('button', { name: 'Informação: Metas do mês' }),
     );
 
-    expect(screen.getByText(/Diga quanto quer investir/)).toBeVisible();
+    expect(screen.getByText(/O que guardar todo mês/)).toBeVisible();
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
 
@@ -158,10 +158,10 @@ describe('GoalsPage', () => {
     fireEvent.change(dialog.getByLabelText('Nome'), {
       target: { value: 'Viagem' },
     });
-    fireEvent.change(dialog.getByLabelText('Valor fixo por mês'), {
+    fireEvent.change(dialog.getByLabelText('Valor fixo'), {
       target: { value: '200' },
     });
-    fireEvent.change(dialog.getByLabelText('Parte das entradas'), {
+    fireEvent.change(dialog.getByLabelText('% das entradas'), {
       target: { value: '5' },
     });
     expect(dialog.getByText('R$ 450,00')).toBeVisible();
@@ -185,7 +185,7 @@ describe('GoalsPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Tesouro/ }));
     const dialog = within(await screen.findByRole('dialog'));
-    expect(dialog.getByLabelText('Parte das entradas')).toHaveValue('10');
+    expect(dialog.getByLabelText('% das entradas')).toHaveValue('10');
     fireEvent.click(dialog.getByRole('button', { name: 'Encerrar meta' }));
     expect(endGoal).not.toHaveBeenCalled();
     expect(dialog.getByText(/para de valer a partir deste mês/)).toBeVisible();

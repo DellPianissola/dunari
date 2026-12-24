@@ -345,7 +345,7 @@ describe('AppShell', () => {
 
     fireEvent.click(screen.getByRole('menuitem', { name: 'Pessoas' }));
 
-    const dialog = await screen.findByRole('dialog', { name: 'Pessoas' });
+    const dialog = await screen.findByRole('dialog', { name: /^Pessoas/ });
     expect(within(dialog).getByText('Paul Atreides')).toBeVisible();
     expect(
       await within(dialog).findByRole('button', { name: 'Gerar código' }),

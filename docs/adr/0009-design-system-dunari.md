@@ -33,7 +33,8 @@ medida. A marca aprovada existe só como PNG.
   em tela de trabalho.
 - **Marca e paisagem são dados de `brand/`**: `mark.ts` (o D em vetor) e `scene.ts` (dunas, sol
   e lua), com as cores por tema em `tokens.json → scene`. Web e app só desenham. A paisagem
-  aparece nas áreas de marca, nunca atrás de tabela, gráfico ou formulário.
+  aparece nas áreas de marca e no cartão de identidade do menu da conta, nunca atrás de tabela,
+  gráfico ou formulário.
 - **Navegação**: quatro destinos (Mês, Lançamentos, Ano e Metas, ADR 0008). App com barra
   inferior; web com barra lateral a partir de ~900 px e a mesma barra inferior abaixo disso.
 - **Web**: Mantine com tema derivado dos tokens. **App**: `StyleSheet` com hook de tema.

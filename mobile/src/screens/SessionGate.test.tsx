@@ -28,9 +28,6 @@ describe('SessionGate', () => {
     const retry = jest.fn();
     await show({ status: 'unreachable', retry });
     expect(screen.getByText('Sem conexão')).toBeOnTheScreen();
-    expect(
-      screen.getByText('Não foi possível falar com o servidor.'),
-    ).toBeOnTheScreen();
 
     await fireEvent.press(
       screen.getByRole('button', { name: 'Tentar de novo' }),

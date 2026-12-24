@@ -27,11 +27,14 @@ import {
 } from '@dunari/core/lib/members';
 import { coreConfig } from '@dunari/core/runtime';
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
+import { useSettle } from '../motion';
 import { FONT_SIZE, FONTS, SPACING, TOUCH_MIN, useTheme } from '../theme/theme';
 import { Button } from './Button';
 import { MutedLine } from './Card';
 import { Deletion } from './DeletionPanel';
+import { FieldLabel } from './FieldLabel';
 import type { IconName } from './Icon';
+import { InfoButton } from './InfoButton';
 import { Notice } from './Notice';
 import { SheetBody, SheetFooter } from './Sheet';
 import { TextField } from './TextField';
@@ -48,6 +51,18 @@ const TITLES: Record<MembersView, string> = {
 
 export function membersTitle(view: MembersView): string {
   return TITLES[view];
+}
+
+export function membersBack(view: MembersView): MembersView | null {
+  return view === 'invite' || view === 'delete' ? 'people' : null;
+}
+
+export function MembersInfo({ view }: { view: MembersView }) {
+  if (view === 'invite') {
+    return <InfoButton about={TITLES.invite} text={MEMBER_TEXTS.inviteLead} />;
+  }
+  if (view !== 'people') return null;
+  return <InfoButton about={TITLES.people} text={MEMBER_TEXTS.lead} />;
 }
 
 type Action = 'transfer' | 'remove' | 'leave';
@@ -80,18 +95,6 @@ function Failure({ text }: { text: string | null }) {
   return text ? (
     <Notice text={text} tone="negative" icon="alert-circle-outline" />
   ) : null;
-}
-
-function Heading({ text }: { text: string }) {
-  const { colors } = useTheme();
-  return (
-    <Text
-      accessibilityRole="header"
-      style={[styles.heading, { color: colors.muted }]}
-    >
-      {text}
-    </Text>
-  );
 }
 
 function Row({
@@ -145,6 +148,11 @@ function People({ onView, onClose }: PanelProps) {
     action: Action;
   } | null>(null);
   const refusal = leaveRefusal(current);
+  const settle = useSettle();
+  const ask = (next: typeof asked) => {
+    settle();
+    setAsked(next);
+  };
 
   const actionsOf = ({ manageable, self }: MemberRow): Action[] => {
     if (manageable) return ['transfer', 'remove'];
@@ -157,6 +165,7 @@ function People({ onView, onClose }: PanelProps) {
           ? transferOwnership(current.id, userId)
           : endMembership(current.id, userId),
       () => {
+        settle();
         setAsked(null);
         void refreshSpaces();
         if (action === 'leave') onClose();
@@ -166,7 +175,6 @@ function People({ onView, onClose }: PanelProps) {
   return (
     <>
       <SheetBody>
-        <MutedLine text={MEMBER_TEXTS.lead} />
         <Failure text={error} />
         <View>
           {memberRows(current, user?.id ?? '').map((row) => {
@@ -176,7 +184,6 @@ function People({ onView, onClose }: PanelProps) {
             const blocked = row.self ? unsent : null;
             return (
               <Row key={userId} name={name} caption={row.caption}>
-                {row.self && refusal ? <MutedLine text={refusal} /> : null}
                 {sure ? <MutedLine text={ACTIONS[sure].hint} /> : null}
                 {actions.length > 0 && blocked ? (
                   <MutedLine text={blocked} />
@@ -194,7 +201,7 @@ function People({ onView, onClose }: PanelProps) {
                           onPress={() =>
                             sure === action
                               ? confirm(action, userId)
-                              : setAsked({ userId, action })
+                              : ask({ userId, action })
                           }
                           variant={sure === action ? 'danger' : 'quiet'}
                           icon={icon}
@@ -209,6 +216,7 @@ function People({ onView, onClose }: PanelProps) {
             );
           })}
         </View>
+        {refusal ? <MutedLine text={refusal} /> : null}
       </SheetBody>
       <SheetFooter>
         {isOwner(current) ? (
@@ -241,6 +249,7 @@ function Invites() {
   const [invites, setInvites] = useState<InviteView[]>([]);
   const [created, setCreated] = useState<CreatedInvite | null>(null);
   const { run: load } = loading;
+  const settle = useSettle();
   const busy = loading.busy || acting.busy;
 
   useEffect(() => {
@@ -251,6 +260,7 @@ function Invites() {
     void acting.run(
       () => createInvite(current.id),
       (invite) => {
+        settle();
         setCreated(invite);
         setInvites((known) => [
           ...known,
@@ -262,6 +272,7 @@ function Invites() {
     void acting.run(
       () => revokeInvite(current.id, inviteId),
       () => {
+        settle();
         setInvites((known) => known.filter(({ id }) => id !== inviteId));
         setCreated((shown) => (shown?.id === inviteId ? null : shown));
       },
@@ -270,11 +281,10 @@ function Invites() {
   return (
     <>
       <SheetBody>
-        <MutedLine text={MEMBER_TEXTS.inviteLead} />
         <Failure text={loading.error ?? acting.error} />
         {created ? (
           <View style={styles.created}>
-            <Heading text={MEMBER_TEXTS.inviteCode} />
+            <FieldLabel heading text={MEMBER_TEXTS.inviteCode} />
             <Text selectable style={[styles.code, { color: colors.text }]}>
               {writtenCode(created.code)}
             </Text>
@@ -297,7 +307,7 @@ function Invites() {
         ) : null}
         {invites.length > 0 ? (
           <View>
-            <Heading text={MEMBER_TEXTS.pending} />
+            <FieldLabel heading text={MEMBER_TEXTS.pending} />
             {invites.map((invite) => {
               const expiry = inviteExpiry(invite);
               return (
@@ -358,7 +368,6 @@ function Join({ onClose }: PanelProps) {
   return (
     <>
       <SheetBody>
-        <MutedLine text={MEMBER_TEXTS.joinLead} />
         <TextField
           label={MEMBER_TEXTS.code}
           placeholder={MEMBER_TEXTS.codePlaceholder}
@@ -485,10 +494,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: SPACING[2],
-  },
-  heading: {
-    fontFamily: FONTS.medium,
-    fontSize: FONT_SIZE.label,
   },
   created: {
     gap: SPACING[3],

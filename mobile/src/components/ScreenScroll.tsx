@@ -1,47 +1,30 @@
 import { type ReactNode, useRef, useState } from 'react';
-import {
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
-import {
-  FONT_SIZE,
-  FONTS,
-  lineHeight,
-  SPACING,
-  useTheme,
-} from '../theme/theme';
+import { SPACING, useTheme } from '../theme/theme';
 import { useViewport, ViewportContext } from '../viewport';
 import { FilterBar } from './FilterBar';
 import type { ViewRef } from './layer';
 
 export const SCREEN_SCROLL_ID = 'screen-scroll';
 export const SCREEN_STICKY_ID = 'screen-sticky';
+export const SCREEN_CONTROLS_ID = 'screen-controls';
 
-const STICKY = 1;
+const STICKY = 0;
 const SCROLL_EVERY_MS = 50;
 
 interface Props {
-  title: string;
   navigator: ReactNode;
   filtered?: boolean;
   children: ReactNode;
 }
 
-export function ScreenScroll({
-  title,
-  navigator,
-  filtered = true,
-  children,
-}: Props) {
+export function ScreenScroll({ navigator, filtered = true, children }: Props) {
   const { colors } = useTheme();
   const { status, sync } = useSpace();
   const [pulled, setPulled] = useState(false);
   const room = useRef<ViewRef>(null);
-  const { viewport, moved } = useViewport(room);
+  const { viewport, moved, resized } = useViewport(room);
   if (pulled && status !== 'syncing') setPulled(false);
 
   return (
@@ -52,7 +35,7 @@ export function ScreenScroll({
           onScroll={moved}
           onMomentumScrollEnd={moved}
           scrollEventThrottle={SCROLL_EVERY_MS}
-          onContentSizeChange={moved}
+          onContentSizeChange={resized}
           testID={SCREEN_SCROLL_ID}
           contentContainerStyle={styles.content}
           keyboardShouldPersistTaps="handled"
@@ -69,18 +52,15 @@ export function ScreenScroll({
             />
           }
         >
-          <Text
-            accessibilityRole="header"
-            style={[styles.title, { color: colors.text }]}
-          >
-            {title}
-          </Text>
           <View
             testID={SCREEN_STICKY_ID}
             style={[styles.sticky, { backgroundColor: colors.background }]}
           >
-            {navigator}
-            {filtered ? <FilterBar /> : null}
+            {/* A sticky child loses its own style to a wrapper: gap goes inside. */}
+            <View testID={SCREEN_CONTROLS_ID} style={styles.controls}>
+              {navigator}
+              {filtered ? <FilterBar /> : null}
+            </View>
           </View>
           {children}
         </ScrollView>
@@ -97,17 +77,14 @@ const styles = StyleSheet.create({
     marginHorizontal: -SPACING[5],
     paddingHorizontal: SPACING[5],
     paddingVertical: SPACING[1],
-    gap: SPACING[2],
+  },
+  controls: {
+    gap: SPACING[3],
   },
   content: {
     paddingHorizontal: SPACING[5],
     paddingTop: SPACING[0],
     paddingBottom: SPACING[7],
     gap: SPACING[3],
-  },
-  title: {
-    fontFamily: FONTS.display,
-    fontSize: FONT_SIZE.display,
-    lineHeight: lineHeight(FONT_SIZE.display, 'display'),
   },
 });

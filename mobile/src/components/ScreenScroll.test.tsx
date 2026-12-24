@@ -3,8 +3,10 @@ import { Text } from 'react-native';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { inScreen, renderScreen } from '../../testing/render';
 import { spaceValue } from '../../testing/space';
+import { SPACING } from '../theme/theme';
 import {
   SCREEN_SCROLL_ID,
+  SCREEN_CONTROLS_ID,
   SCREEN_STICKY_ID,
   ScreenScroll,
 } from './ScreenScroll';
@@ -20,23 +22,26 @@ describe('ScreenScroll', () => {
   it('keeps the period and the filters on top while the rest scrolls', async () => {
     jest.mocked(useSpace).mockReturnValue(spaceValue({}));
     await renderScreen(
-      <ScreenScroll title="Visão mensal" navigator={<Text>Dezembro</Text>}>
+      <ScreenScroll navigator={<Text>Dezembro</Text>}>
         <Text>conteúdo</Text>
       </ScreenScroll>,
     );
     const sticky = within(screen.getByTestId(SCREEN_STICKY_ID));
     expect(sticky.getByText('Dezembro')).toBeOnTheScreen();
     expect(sticky.getByLabelText('Buscar por nome')).toBeOnTheScreen();
+    expect(sticky.getByTestId(SCREEN_CONTROLS_ID)).toHaveStyle({
+      gap: SPACING[3],
+    });
     expect(sticky.queryByText('conteúdo')).toBeNull();
     expect(
       screen.getByTestId(SCREEN_SCROLL_ID).props.stickyHeaderIndices,
-    ).toEqual([1]);
+    ).toEqual([0]);
   });
 
   it('syncs when pulled and spins until the sync ends', async () => {
     const sync = jest.fn();
     const scroll = () => (
-      <ScreenScroll title="Visão mensal" navigator={null}>
+      <ScreenScroll navigator={null}>
         <Text>conteúdo</Text>
       </ScreenScroll>
     );

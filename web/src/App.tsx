@@ -31,11 +31,7 @@ function Session() {
   if (status === 'loading') return <Splash />;
   if (status === 'unreachable') {
     return (
-      <Unreachable
-        title={ACCOUNT_TEXTS.unreachableTitle}
-        lead={ACCOUNT_TEXTS.unreachableLead}
-        onRetry={retry}
-      />
+      <Unreachable title={ACCOUNT_TEXTS.unreachableTitle} onRetry={retry} />
     );
   }
   const OpenPage = OPEN_PAGES[route];

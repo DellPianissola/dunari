@@ -1,4 +1,3 @@
-import { View } from 'react-native';
 import type { IncomeView } from '@dunari/core/api/spaces';
 import { emptyText } from '@dunari/core/lib/filters';
 import { incomeCaption, monthIncomes } from '@dunari/core/lib/ledger';
@@ -9,7 +8,7 @@ import { useTheme } from '../theme/theme';
 import { Button } from './Button';
 import { Card, MutedLine } from './Card';
 import { ListRow } from './ListRow';
-import { Turn } from './Turn';
+import { Rows } from './Rows';
 
 interface Props {
   month: YearMonth;
@@ -23,31 +22,32 @@ export function IncomeList({ month, onAdd, onEdit }: Props) {
   const rows = monthIncomes(incomes, month);
 
   return (
-    <Card title={SCREEN_TEXTS.monthIncomes}>
-      <Turn order={month}>
-        {rows.length === 0 ? (
-          <MutedLine text={emptyText('incomes', filteringIncomes)} />
-        ) : (
-          <View>
-            {rows.map((income) => (
-              <ListRow
-                key={income.id}
-                name={income.name}
-                caption={incomeCaption(income, space)}
-                cents={income.amountCents}
-                amountColor={colors.positive}
-                onPress={() => onEdit(income)}
-              />
-            ))}
-          </View>
-        )}
-      </Turn>
-      <Button
-        label={SCREEN_TEXTS.addIncome}
-        onPress={onAdd}
-        variant="quiet"
-        icon="plus"
-      />
+    <Card
+      title={SCREEN_TEXTS.monthIncomes}
+      footer={
+        <Button
+          label={SCREEN_TEXTS.addIncome}
+          onPress={onAdd}
+          variant="quiet"
+          icon="plus"
+        />
+      }
+    >
+      <Rows
+        order={month}
+        empty={<MutedLine text={emptyText('incomes', filteringIncomes)} />}
+      >
+        {rows.map((income) => (
+          <ListRow
+            key={income.id}
+            name={income.name}
+            caption={incomeCaption(income, space)}
+            cents={income.amountCents}
+            amountColor={colors.positive}
+            onPress={() => onEdit(income)}
+          />
+        ))}
+      </Rows>
     </Card>
   );
 }

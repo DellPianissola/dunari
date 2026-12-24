@@ -9,10 +9,11 @@ import {
   objectiveRows,
 } from '@dunari/core/lib/objectives';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { useSettle } from '../motion';
 import { FONT_SIZE, FONTS, SPACING, useTheme } from '../theme/theme';
 import { Button } from './Button';
-import { MutedLine } from './Card';
 import { AmountField, EntryForm, EntrySheet } from './EntrySheet';
+import { FieldLabel } from './FieldLabel';
 
 const LABELS = { save: OBJECTIVE_TEXTS.saveDeposit };
 
@@ -52,6 +53,7 @@ function DepositForm({
   const [amount, setAmount] = useState('');
   const [confirming, setConfirming] = useState<string | null>(null);
   const [row] = objectiveRows([objective], deposits);
+  const settle = useSettle();
 
   return (
     <EntryForm
@@ -61,21 +63,12 @@ function DepositForm({
       onClose={onClose}
     >
       <AmountField
-        label={OBJECTIVE_TEXTS.depositAmount}
+        label={`${OBJECTIVE_TEXTS.depositMonth} ${monthLabel(month)}`}
         value={amount}
         onChangeText={setAmount}
       />
-      <MutedLine
-        text={`${OBJECTIVE_TEXTS.depositMonth} ${monthLabel(month)}`}
-      />
-      <Text
-        accessibilityRole="header"
-        style={[styles.heading, { color: colors.muted }]}
-      >
-        {OBJECTIVE_TEXTS.deposits}
-      </Text>
-      {row.deposits.length === 0 ? (
-        <MutedLine text={OBJECTIVE_TEXTS.noDeposits} />
+      {row.deposits.length > 0 ? (
+        <FieldLabel heading text={OBJECTIVE_TEXTS.deposits} />
       ) : null}
       {row.deposits.map((deposit) => {
         const text = `${monthLabel(deposit.month)} · ${formatCents(deposit.amountCents)}`;
@@ -89,9 +82,11 @@ function DepositForm({
             <Button
               label={label}
               accessibilityLabel={`${label}: ${text}`}
-              onPress={() =>
-                sure ? removeDeposit(deposit.id) : setConfirming(deposit.id)
-              }
+              onPress={() => {
+                settle();
+                if (sure) removeDeposit(deposit.id);
+                else setConfirming(deposit.id);
+              }}
               variant={sure ? 'danger' : 'quiet'}
               icon="trash-can-outline"
             />
@@ -103,10 +98,6 @@ function DepositForm({
 }
 
 const styles = StyleSheet.create({
-  heading: {
-    fontFamily: FONTS.medium,
-    fontSize: FONT_SIZE.label,
-  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

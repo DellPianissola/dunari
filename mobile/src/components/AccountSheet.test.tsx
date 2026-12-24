@@ -1,10 +1,10 @@
 import { Linking } from 'react-native';
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { ApiError } from '@dunari/core/api/client';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { authValue, USER } from '../../testing/auth';
-import { renderScreen } from '../../testing/render';
+import { inScreen, renderScreen } from '../../testing/render';
 import {
   SOLO_SPACE,
   SPACE,
@@ -49,6 +49,13 @@ describe('AccountSheet', () => {
 
     await fireEvent.press(button('Sair'));
     expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('tells how many people and categories the space has', async () => {
+    await open(0);
+    expect(button('Pessoas')).toHaveAccessibilityValue({ text: '2' });
+    expect(button('Categorias')).toHaveAccessibilityValue({ text: '2' });
+    expect(screen.getByText('Nossas Finanças')).toBeOnTheScreen();
   });
 
   it('leads to the categories', async () => {
@@ -103,6 +110,7 @@ describe('AccountSheet', () => {
 
     await fireEvent.press(button('Sair'));
     expect(signOut).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: 'Pessoas' })).toBeNull();
     expect(screen.getByText('Sair sem enviar?')).toBeOnTheScreen();
     expect(
       screen.getByText(
@@ -117,6 +125,18 @@ describe('AccountSheet', () => {
     await fireEvent.press(button('Sair'));
     await fireEvent.press(button('Sair mesmo assim'));
     expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('goes back to the menu when the changes are sent meanwhile', async () => {
+    await open(2);
+    await fireEvent.press(button('Sair'));
+
+    jest.mocked(useSpace).mockReturnValue(spaceValue({ pending: 0 }));
+    await screen.rerender(
+      inScreen(<AccountSheet visible onClose={jest.fn()} />),
+    );
+    expect(screen.getByText('Conta')).toBeOnTheScreen();
+    expect(screen.queryByText('Sair sem enviar?')).toBeNull();
   });
 
   it('deletes the account only with the password', async () => {
@@ -145,6 +165,38 @@ describe('AccountSheet', () => {
 
     await fireEvent.press(button('Política de privacidade'));
     expect(openURL).toHaveBeenCalledWith('https://dunari.test/privacidade');
+  });
+
+  it('steps back one screen at a time, by the arrow or the system', async () => {
+    await open(0);
+    expect(screen.queryByRole('button', { name: 'Voltar' })).toBeNull();
+    await fireEvent.press(button('Categorias'));
+    await fireEvent.press(button('Adicionar categoria'));
+    expect(screen.getByText('Nova categoria')).toBeOnTheScreen();
+
+    await fireEvent.press(button('Voltar'));
+    expect(button('Adicionar categoria')).toBeOnTheScreen();
+
+    await act(async () => {
+      screen.container
+        .queryAll(
+          (node) => node.props.visible && 'onRequestClose' in node.props,
+        )[0]
+        .props.onRequestClose();
+    });
+    expect(screen.getByText('Conta')).toBeOnTheScreen();
+  });
+
+  it('starts from the menu each time it opens', async () => {
+    await open(0);
+    await fireEvent.press(button('Categorias'));
+    await screen.rerender(
+      inScreen(<AccountSheet visible={false} onClose={jest.fn()} />),
+    );
+    await screen.rerender(
+      inScreen(<AccountSheet visible onClose={jest.fn()} />),
+    );
+    expect(screen.getByText('Conta')).toBeOnTheScreen();
   });
 
   it('has a single control to close', async () => {

@@ -25,20 +25,16 @@ describe('GoalSheet', () => {
     );
     expect(screen.getByText('Nova meta')).toBeOnTheScreen();
     expect(button('Informe o nome')).toBeDisabled();
-    expect(screen.getByText('O valor do mês aparece aqui.')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Dezembro 2026, R$ 0,00')).toBeOnTheScreen();
 
     await fireEvent.changeText(screen.getByLabelText('Nome'), ' Reserva ');
     expect(button('Informe quanto por mês')).toBeDisabled();
 
-    await fireEvent.changeText(
-      screen.getByLabelText('Valor fixo por mês'),
-      '500',
-    );
-    await fireEvent.changeText(
-      screen.getByLabelText('Parte das entradas (%)'),
-      '10',
-    );
-    expect(screen.getByLabelText('Neste mês, R$ 1.150,00')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Valor fixo'), '500');
+    await fireEvent.changeText(screen.getByLabelText('% das entradas'), '10');
+    expect(
+      screen.getByLabelText('Dezembro 2026, R$ 1.150,00'),
+    ).toBeOnTheScreen();
 
     await fireEvent.press(button('Salvar meta'));
     expect(space.saveGoal).toHaveBeenCalledWith(
@@ -60,10 +56,7 @@ describe('GoalSheet', () => {
       <GoalSheet visible goal={null} month={MONTH} onClose={jest.fn()} />,
     );
     await fireEvent.changeText(screen.getByLabelText('Nome'), 'Reserva');
-    await fireEvent.changeText(
-      screen.getByLabelText('Parte das entradas (%)'),
-      '120',
-    );
+    await fireEvent.changeText(screen.getByLabelText('% das entradas'), '120');
 
     expect(button('Parte das entradas entre 0,01 e 100')).toBeDisabled();
   });
@@ -74,12 +67,8 @@ describe('GoalSheet', () => {
       <GoalSheet visible goal={goal} month={MONTH} onClose={jest.fn()} />,
     );
     expect(screen.getByText('Editar meta')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Valor fixo por mês').props.value).toBe(
-      '500,00',
-    );
-    expect(screen.getByLabelText('Parte das entradas (%)').props.value).toBe(
-      '10',
-    );
+    expect(screen.getByLabelText('Valor fixo').props.value).toBe('500,00');
+    expect(screen.getByLabelText('% das entradas').props.value).toBe('10');
 
     await fireEvent.changeText(screen.getByLabelText('Nome'), 'Viagem');
     await fireEvent.press(button('Salvar meta'));

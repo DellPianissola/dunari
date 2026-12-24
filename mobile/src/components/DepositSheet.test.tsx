@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import { AccessibilityInfo, LayoutAnimation } from 'react-native';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { renderScreen } from '../../testing/render';
 import { depositView, objectiveView, spaceValue } from '../../testing/space';
@@ -32,10 +33,13 @@ describe('DepositSheet', () => {
     const { addDeposit, onClose } = await open();
     expect(screen.getByText('Aportes · Viagem')).toBeOnTheScreen();
     expect(screen.getByText('Aporte de Dezembro 2026')).toBeOnTheScreen();
-    expect(screen.getByText('Nenhum aporte ainda')).toBeOnTheScreen();
+    expect(screen.queryByText('Aportes')).toBeNull();
     expect(button('Informe o valor')).toBeDisabled();
 
-    await fireEvent.changeText(screen.getByLabelText('Valor do aporte'), '150');
+    await fireEvent.changeText(
+      screen.getByLabelText('Aporte de Dezembro 2026'),
+      '150',
+    );
     await fireEvent.press(button('Registrar aporte'));
 
     expect(addDeposit).toHaveBeenCalledWith({
@@ -61,5 +65,24 @@ describe('DepositSheet', () => {
     expect(removeDeposit).not.toHaveBeenCalled();
     await fireEvent.press(button('Excluir: Novembro 2026 · R$ 2.500,00'));
     expect(removeDeposit).toHaveBeenCalledWith('deposit-1');
+  });
+
+  it('settles the list when a deposit is confirmed and removed', async () => {
+    const animate = jest
+      .spyOn(LayoutAnimation, 'configureNext')
+      .mockImplementation(() => undefined);
+    jest
+      .mocked(AccessibilityInfo.isReduceMotionEnabled)
+      .mockResolvedValue(false);
+    await open({ deposits: [depositView()] });
+    await fireEvent.press(
+      button('Excluir aporte: Novembro 2026 · R$ 2.500,00'),
+    );
+    await fireEvent.press(button('Excluir: Novembro 2026 · R$ 2.500,00'));
+    expect(animate).toHaveBeenCalledTimes(2);
+    animate.mockRestore();
+    jest
+      .mocked(AccessibilityInfo.isReduceMotionEnabled)
+      .mockResolvedValue(true);
   });
 });

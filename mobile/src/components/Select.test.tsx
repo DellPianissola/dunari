@@ -64,6 +64,62 @@ describe('Select', () => {
     measure.mockRestore();
   });
 
+  describe('motion', () => {
+    beforeEach(async () => {
+      await screen.unmount();
+      jest
+        .spyOn(viewport, 'frameOf')
+        .mockResolvedValue({ x: 0, y: 100, width: 300, height: 600 });
+      jest
+        .mocked(AccessibilityInfo.isReduceMotionEnabled)
+        .mockResolvedValue(false);
+      await renderScreen(<Form />);
+    });
+    afterEach(() => {
+      jest.mocked(viewport.frameOf).mockRestore();
+      jest
+        .mocked(AccessibilityInfo.isReduceMotionEnabled)
+        .mockResolvedValue(true);
+    });
+
+    it('goes away even when closed before it found its place', async () => {
+      jest.mocked(viewport.frameOf).mockReturnValue(new Promise(() => {}));
+      await fireEvent.press(field('Categoria'));
+      await fireEvent.press(screen.getByRole('radio', { name: 'Mercado' }));
+      expect(option('Mercado')).toBeNull();
+    });
+
+    const unroll = async (y: number) => {
+      jest
+        .mocked(viewport.frameOf)
+        .mockResolvedValueOnce({ x: 0, y, width: 300, height: 48 });
+      await fireEvent.press(field('Categoria'));
+      await fireEvent(screen.getByTestId('menu'), 'layout', {
+        nativeEvent: { layout: { height: 200 } },
+      });
+    };
+    const startsAt = (translateY: number) =>
+      expect(screen.getByTestId('menu')).toHaveStyle({
+        transform: [{ translateY }],
+      });
+
+    it('rises from the field when there is no room below', async () => {
+      await unroll(640);
+      startsAt(200);
+    });
+
+    it('comes down from the field and goes back up before being taken off', async () => {
+      await unroll(120);
+      startsAt(-200);
+
+      await fireEvent.press(screen.getByRole('radio', { name: 'Mercado' }));
+      expect(option('Mercado')).toBeOnTheScreen();
+
+      await waitFor(() => expect(option('Mercado')).toBeNull());
+      expect(field('Categoria')).toHaveAccessibleName('Categoria: Mercado');
+    });
+  });
+
   it('closes the menu on the back button before closing the sheet', async () => {
     const back = () =>
       act(async () => {

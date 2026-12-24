@@ -22,6 +22,8 @@ import {
   TOUCH_MIN,
   useTheme,
 } from '../theme/theme';
+import { useReducedMotion, useSettle } from '../motion';
+import { Chevron } from './Chevron';
 import { FieldLabel } from './FieldLabel';
 import { Icon, type IconName } from './Icon';
 import { useLayerHost, type ViewRef } from './layer';
@@ -125,22 +127,32 @@ function Dropdown<T extends string>({
   const { room, show } = useLayerHost();
   const anchor = useRef<ViewRef>(null);
   const landing = useRef<ViewRef>(null);
-  const [open, setOpen] = useState(false);
-  const close = useCallback(() => setOpen(false), []);
+  const still = useReducedMotion();
+  const settle = useSettle();
+  const [phase, setPhase] = useState<'closed' | 'open' | 'leaving'>('closed');
+  const open = phase === 'open';
+  const shown = phase !== 'closed';
+  const close = useCallback(
+    () => setPhase(still ? 'closed' : 'leaving'),
+    [still],
+  );
+  const gone = useCallback(() => setPhase('closed'), []);
   const picked = options.filter((option) => chosen.includes(option.value));
   const text = picked.map((option) => option.label).join(', ');
   const [first] = picked;
   const start = first ?? options[0];
   const icon = picked.length === 1 ? first.icon : undefined;
 
-  const menu: ReactNode = open ? (
+  const menu: ReactNode = shown ? (
     <Menu
       label={label}
       many={many}
       anchor={anchor}
       room={room}
       landing={landing}
+      leaving={!open}
       onDismiss={close}
+      onGone={gone}
     >
       <View style={grid ? styles.grid : undefined}>
         {options.map((option) => (
@@ -152,6 +164,7 @@ function Dropdown<T extends string>({
             grid={grid}
             checked={chosen.includes(option.value)}
             onPress={() => {
+              settle();
               onPick(option.value);
               if (!many) close();
             }}
@@ -164,7 +177,7 @@ function Dropdown<T extends string>({
   useEffect(() => {
     if (menu) show({ node: menu, onDismiss: close });
   });
-  useEffect(() => (open ? () => show(null) : undefined), [open, show]);
+  useEffect(() => (shown ? () => show(null) : undefined), [shown, show]);
 
   return (
     <View style={styles.field}>
@@ -174,7 +187,7 @@ function Dropdown<T extends string>({
           accessibilityRole="combobox"
           accessibilityLabel={`${label}: ${text || placeholder}`}
           accessibilityState={{ expanded: open }}
-          onPress={() => setOpen(!open)}
+          onPress={() => (open ? close() : setPhase('open'))}
           style={[
             styles.box,
             {
@@ -196,11 +209,7 @@ function Dropdown<T extends string>({
           >
             {text || placeholder}
           </Text>
-          <Icon
-            name={open ? 'chevron-up' : 'chevron-down'}
-            size={ICON_SIZE.lg}
-            color={open ? colors.accent : colors.muted}
-          />
+          <Chevron open={open} />
         </Pressable>
       </View>
     </View>

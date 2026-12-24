@@ -14,10 +14,7 @@ export function ForgotPasswordScreen({ onSignIn }: { onSignIn: () => void }) {
   const submit = () => void send(email.trim());
 
   return (
-    <AuthFrame
-      title={ACCOUNT_TEXTS.forgotTitle}
-      lead={ACCOUNT_TEXTS.forgotLead}
-    >
+    <AuthFrame title={ACCOUNT_TEXTS.forgotTitle}>
       {done ? (
         <Notice
           text={ACCOUNT_TEXTS.forgotSent}

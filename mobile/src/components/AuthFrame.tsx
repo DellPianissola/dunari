@@ -17,11 +17,10 @@ import { KeyboardAvoider } from './KeyboardAvoider';
 
 interface Props {
   title: string;
-  lead: string;
   children: ReactNode;
 }
 
-export function AuthFrame({ title, lead, children }: Props) {
+export function AuthFrame({ title, children }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -48,15 +47,12 @@ export function AuthFrame({ title, lead, children }: Props) {
               { backgroundColor: colors.surface, borderColor: colors.border },
             ]}
           >
-            <View style={styles.heading}>
-              <Text
-                accessibilityRole="header"
-                style={[styles.title, { color: colors.text }]}
-              >
-                {title}
-              </Text>
-              <Text style={[styles.lead, { color: colors.muted }]}>{lead}</Text>
-            </View>
+            <Text
+              accessibilityRole="header"
+              style={[styles.title, { color: colors.text }]}
+            >
+              {title}
+            </Text>
             {children}
           </View>
         </ScrollView>
@@ -86,15 +82,8 @@ const styles = StyleSheet.create({
     borderWidth: BORDER_WIDTH,
     borderRadius: RADIUS.card,
   },
-  heading: {
-    gap: SPACING[0],
-  },
   title: {
     fontFamily: FONTS.semibold,
     fontSize: FONT_SIZE.section,
-  },
-  lead: {
-    fontFamily: FONTS.regular,
-    fontSize: FONT_SIZE.body,
   },
 });

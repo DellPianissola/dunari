@@ -2,6 +2,7 @@ export const APP_TEXTS = {
   wordmark: 'DUNARI',
   greeting: (name: string) => `Olá, ${name}`,
   account: 'Conta',
+  back: 'Voltar',
   close: 'Fechar',
   choose: 'Escolher',
   any: 'Todos',

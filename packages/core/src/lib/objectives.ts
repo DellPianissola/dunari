@@ -40,6 +40,7 @@ export const OBJECTIVE_TEXTS = {
   removeDeposit: 'Excluir aporte',
   noDeposits: 'Nenhum aporte ainda',
   left: 'Falta',
+  saved: 'Guardado',
   reached: 'Objetivo alcançado',
   of: 'de',
   panel: 'Objetivo',

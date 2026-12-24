@@ -182,9 +182,6 @@ describe('App', () => {
     expect(
       await screen.findByRole('heading', { name: 'Sem conexão' }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText('Não foi possível falar com o servidor.'),
-    ).toBeInTheDocument();
 
     Object.assign(routes, SIGNED_IN);
     fireEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));

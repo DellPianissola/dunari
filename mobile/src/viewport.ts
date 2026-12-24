@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import type { ViewRef } from './components/layer';
+import { MOTION } from '../../brand/theme';
 import { type Figures, useTween } from './motion';
 
 const ENOUGH = 0.3;
@@ -26,8 +27,8 @@ export const frameOf = (target: RefObject<ViewRef | null>): Promise<Frame> =>
     ),
   );
 
-export function inView(item: Frame, room: Frame): boolean {
-  const margin = item.height * ENOUGH;
+export function inView(item: Frame, room: Frame, enough = ENOUGH): boolean {
+  const margin = item.height * enough;
   return (
     item.y + margin < room.y + room.height &&
     item.y + item.height - margin > room.y
@@ -44,9 +45,12 @@ export const ViewportContext = createContext<Viewport | null>(null);
 export function useViewport(room: RefObject<ViewRef | null>): {
   viewport: Viewport;
   moved: () => void;
+  resized: () => void;
 } {
   const [host] = useState(() => {
     const listeners = new Set<() => void>();
+    let resting: ReturnType<typeof setTimeout> | undefined;
+    const moved = () => listeners.forEach((listener) => listener());
     return {
       viewport: {
         measure: () => frameOf(room),
@@ -57,23 +61,27 @@ export function useViewport(room: RefObject<ViewRef | null>): {
           };
         },
       },
-      moved: () => listeners.forEach((listener) => listener()),
+      moved,
+      resized: () => {
+        clearTimeout(resting);
+        resting = setTimeout(moved, MOTION.duration.fast);
+      },
     };
   });
   return host;
 }
 
-export function useSeen() {
+export function useSeen(enough = ENOUGH, assumed = false) {
   const viewport = useContext(ViewportContext);
   const ref = useRef<ViewRef>(null);
-  const [seen, setSeen] = useState(viewport === null);
+  const [seen, setSeen] = useState(assumed || viewport === null);
 
   const look = useCallback(() => {
     if (!viewport) return;
     void Promise.all([frameOf(ref), viewport.measure()]).then(([item, room]) =>
-      setSeen(inView(item, room)),
+      setSeen(inView(item, room, enough)),
     );
-  }, [viewport]);
+  }, [viewport, enough]);
   useEffect(() => viewport?.watch(look), [viewport, look]);
 
   return { seen, ref, look };

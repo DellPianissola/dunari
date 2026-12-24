@@ -1,9 +1,22 @@
 import { StyleSheet, Text } from 'react-native';
 import { FONT_SIZE, FONTS, useTheme } from '../theme/theme';
 
-export function FieldLabel({ text }: { text: string }) {
+export function FieldLabel({
+  text,
+  heading = false,
+}: {
+  text: string;
+  heading?: boolean;
+}) {
   const { colors } = useTheme();
-  return <Text style={[styles.label, { color: colors.muted }]}>{text}</Text>;
+  return (
+    <Text
+      accessibilityRole={heading ? 'header' : undefined}
+      style={[styles.label, { color: colors.muted }]}
+    >
+      {text}
+    </Text>
+  );
 }
 
 const styles = StyleSheet.create({

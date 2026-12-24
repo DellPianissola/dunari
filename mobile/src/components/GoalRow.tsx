@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import type { GoalView } from '@dunari/contracts/ledger';
 import { ENTRY_TEXTS } from '@dunari/core/lib/entryForms';
 import {
@@ -11,10 +11,16 @@ import {
 import { formatAmount, formatCents } from '@dunari/core/lib/money';
 import type { YearMonth } from '@dunari/core/lib/month';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
-import { FONT_SIZE, FONTS, SPACING, useTheme } from '../theme/theme';
-import { Button } from './Button';
-import { ListRow } from './ListRow';
-import { Meter } from './Meter';
+import {
+  ICON_SIZE,
+  OPACITY,
+  RADIUS,
+  SPACING,
+  TOUCH_MIN,
+  useTheme,
+} from '../theme/theme';
+import { Icon } from './Icon';
+import { ProgressItem } from './ProgressItem';
 import { TextField } from './TextField';
 
 interface Props {
@@ -55,9 +61,9 @@ function DoneField({ row, month }: Omit<Props, 'onEdit'>) {
 
   return (
     <TextField
-      label={GOAL_TEXTS.doneLabel}
-      accessibilityLabel={`${GOAL_TEXTS.doneLabel}: ${row.goal.name}`}
-      prefix={ENTRY_TEXTS.currency}
+      bare
+      label={`${GOAL_TEXTS.doneLabel}: ${row.goal.name}`}
+      prefix={`${GOAL_TEXTS.done} ${ENTRY_TEXTS.currency}`}
       placeholder={ENTRY_TEXTS.amountPlaceholder}
       keyboardType="decimal-pad"
       value={text}
@@ -79,56 +85,57 @@ export function GoalRow({ row, month, onEdit }: Props) {
   const { goal } = row;
 
   return (
-    <View style={styles.goal}>
-      <ListRow
-        name={goal.name}
-        caption={goalRule(goal)}
-        cents={row.targetCents}
-        onPress={() => onEdit(goal)}
-      />
-      <Meter
-        label={goal.name}
-        percent={row.percent}
-        color={row.met ? colors.positive : colors.accent}
-      />
-      <DoneField key={month} row={row} month={month} />
-      <View style={styles.foot}>
-        <Text
-          style={[
-            styles.state,
-            { color: row.met ? colors.positive : colors.muted },
-          ]}
-        >
-          {row.met
-            ? GOAL_TEXTS.met
-            : `${GOAL_TEXTS.remaining} ${formatCents(row.remainingCents)}`}
-        </Text>
+    <ProgressItem
+      name={goal.name}
+      caption={goal.percentBps > 0 ? goalRule(goal) : null}
+      cents={row.targetCents}
+      percent={row.percent}
+      finished={row.met ? GOAL_TEXTS.met : null}
+      start={`${row.percent}%`}
+      end={`${GOAL_TEXTS.remaining} ${formatCents(row.remainingCents)}`}
+      onPress={() => onEdit(goal)}
+    >
+      <View style={styles.done}>
+        <View style={styles.field}>
+          <DoneField key={month} row={row} month={month} />
+        </View>
         {!row.met && row.targetCents > 0 ? (
-          <Button
-            label={GOAL_TEXTS.markDone}
+          <Pressable
+            accessibilityRole="button"
             accessibilityLabel={`${GOAL_TEXTS.markDone}: ${goal.name}`}
             onPress={() => setGoalDone(goal.id, month, row.targetCents)}
-            variant="quiet"
-            icon="check"
-          />
+            style={({ pressed }) => [
+              styles.check,
+              {
+                backgroundColor: colors.accent,
+                opacity: pressed ? OPACITY.pressed : 1,
+              },
+            ]}
+          >
+            <Icon name="check" size={ICON_SIZE.xl} color={colors.onAccent} />
+          </Pressable>
         ) : null}
       </View>
-    </View>
+    </ProgressItem>
   );
 }
 
+const CHECK = TOUCH_MIN + SPACING[0];
+
 const styles = StyleSheet.create({
-  goal: {
-    gap: SPACING[3],
-  },
-  foot: {
+  done: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING[3],
+    gap: SPACING[2],
   },
-  state: {
+  field: {
     flex: 1,
-    fontFamily: FONTS.medium,
-    fontSize: FONT_SIZE.small,
+  },
+  check: {
+    width: CHECK,
+    height: CHECK,
+    borderRadius: RADIUS.control,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 });

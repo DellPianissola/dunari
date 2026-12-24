@@ -25,17 +25,29 @@ import {
 import { Icon } from './Icon';
 import { KeyboardAvoider } from './KeyboardAvoider';
 import { type Layer, LayerContext, type ViewRef } from './layer';
+import { Turn } from './Turn';
 
 const MAX_HEIGHT = '90%';
 
 interface Props {
   visible: boolean;
   title: string;
+  step?: string;
+  aside?: ReactNode;
+  onBack?: () => void;
   onClose: () => void;
   children: ReactNode;
 }
 
-export function Sheet({ visible, title, onClose, children }: Props) {
+export function Sheet({
+  visible,
+  title,
+  step = '',
+  aside,
+  onBack,
+  onClose,
+  children,
+}: Props) {
   const { name, colors } = useTheme();
   const room = useRef<ViewRef>(null);
   const [layer, setLayer] = useState<Layer | null>(null);
@@ -48,7 +60,7 @@ export function Sheet({ visible, title, onClose, children }: Props) {
       animationType="slide"
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={layer?.onDismiss ?? onClose}
+      onRequestClose={layer?.onDismiss ?? onBack ?? onClose}
     >
       <LayerContext value={host}>
         <View ref={room} collapsable={false} style={styles.room}>
@@ -77,12 +89,29 @@ export function Sheet({ visible, title, onClose, children }: Props) {
               ]}
             >
               <View style={styles.header}>
-                <Text
-                  accessibilityRole="header"
-                  style={[styles.title, { color: colors.text }]}
-                >
-                  {title}
-                </Text>
+                <Turn order={step} style={styles.heading}>
+                  {onBack ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={APP_TEXTS.back}
+                      onPress={onBack}
+                      style={styles.back}
+                    >
+                      <Icon
+                        name="arrow-left"
+                        size={ICON_SIZE.xl}
+                        color={colors.text}
+                      />
+                    </Pressable>
+                  ) : null}
+                  <Text
+                    accessibilityRole="header"
+                    style={[styles.title, { color: colors.text }]}
+                  >
+                    {title}
+                  </Text>
+                  {aside}
+                </Turn>
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={APP_TEXTS.close}
@@ -95,7 +124,9 @@ export function Sheet({ visible, title, onClose, children }: Props) {
                   <Icon name="close" size={ICON_SIZE.lg} color={colors.text} />
                 </Pressable>
               </View>
-              {children}
+              <Turn order={step} style={styles.content}>
+                {children}
+              </Turn>
             </View>
           </KeyboardAvoider>
           {layer?.node}
@@ -105,11 +136,21 @@ export function Sheet({ visible, title, onClose, children }: Props) {
   );
 }
 
-export function SheetBody({ children }: { children: ReactNode }) {
+interface BodyProps {
+  last?: boolean;
+  children: ReactNode;
+}
+
+export function SheetBody({ last = false, children }: BodyProps) {
+  const insets = useSafeAreaInsets();
+
   return (
     <ScrollView
       style={styles.body}
-      contentContainerStyle={styles.bodyContent}
+      contentContainerStyle={[
+        styles.bodyContent,
+        last ? { paddingBottom: insets.bottom + SPACING[5] } : null,
+      ]}
       keyboardShouldPersistTaps="handled"
     >
       {children}
@@ -155,7 +196,23 @@ const styles = StyleSheet.create({
     paddingTop: SPACING[4],
     paddingBottom: SPACING[2],
   },
+  heading: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  back: {
+    width: TOUCH_MIN,
+    height: TOUCH_MIN,
+    marginLeft: -SPACING[4],
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  content: {
+    flexShrink: 1,
+  },
   title: {
+    flexShrink: 1,
     fontFamily: FONTS.semibold,
     fontSize: FONT_SIZE.heading,
   },

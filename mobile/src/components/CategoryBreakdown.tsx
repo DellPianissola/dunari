@@ -1,4 +1,4 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import type { CategoryView } from '@dunari/core/api/spaces';
 import { categoryColorKey } from '@dunari/core/lib/categories';
 import {
@@ -14,6 +14,7 @@ import { categoryHex, FONT_SIZE, FONTS, useTheme } from '../theme/theme';
 import { Card, MutedLine } from './Card';
 import { Cents } from './Cents';
 import { Donut } from './charts/Donut';
+import { Rows } from './Rows';
 import { ShareRow } from './ShareRow';
 
 export function CategoryBreakdown({ month }: { month: YearMonth }) {
@@ -46,21 +47,17 @@ export function CategoryBreakdown({ month }: { month: YearMonth }) {
           {SCREEN_TEXTS.inMonth}
         </Text>
       </Donut>
-      {shares.length === 0 ? (
-        <MutedLine text={SCREEN_TEXTS.noExpenses} />
-      ) : (
-        <View>
-          {shares.map((share) => (
-            <ShareRow
-              key={share.item.id}
-              color={colorOf(share.item)}
-              name={share.item.name}
-              cents={share.cents}
-              percent={share.percent}
-            />
-          ))}
-        </View>
-      )}
+      <Rows empty={<MutedLine text={SCREEN_TEXTS.noExpenses} />}>
+        {shares.map((share) => (
+          <ShareRow
+            key={share.item.id}
+            color={colorOf(share.item)}
+            name={share.item.name}
+            cents={share.cents}
+            percent={share.percent}
+          />
+        ))}
+      </Rows>
     </Card>
   );
 }

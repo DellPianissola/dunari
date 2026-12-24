@@ -1,19 +1,11 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@dunari/core/auth/AuthContext';
-import { firstName, initials } from '@dunari/core/lib/account';
+import { firstName } from '@dunari/core/lib/account';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { APP_TEXTS } from '../texts';
-import {
-  BORDER_WIDTH,
-  FONT_SIZE,
-  FONTS,
-  ICON_SIZE,
-  PILL_RADIUS,
-  SPACING,
-  TOUCH_MIN,
-  useTheme,
-} from '../theme/theme';
+import { FONT_SIZE, FONTS, ICON_SIZE, SPACING, useTheme } from '../theme/theme';
+import { Avatar } from './Avatar';
 import { BrandMark } from './brand/BrandMark';
 
 export function AppHeader({ onAccount }: { onAccount: () => void }) {
@@ -41,14 +33,8 @@ export function AppHeader({ onAccount }: { onAccount: () => void }) {
         accessibilityRole="button"
         accessibilityLabel={APP_TEXTS.account}
         onPress={onAccount}
-        style={[
-          styles.account,
-          { backgroundColor: colors.surfaceRaised, borderColor: colors.border },
-        ]}
       >
-        <Text style={[styles.initials, { color: colors.text }]}>
-          {initials(userName)}
-        </Text>
+        <Avatar person={userName} />
       </Pressable>
     </View>
   );
@@ -72,17 +58,5 @@ const styles = StyleSheet.create({
   space: {
     fontFamily: FONTS.semibold,
     fontSize: FONT_SIZE.lead,
-  },
-  account: {
-    width: TOUCH_MIN,
-    height: TOUCH_MIN,
-    borderRadius: PILL_RADIUS,
-    borderWidth: BORDER_WIDTH,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  initials: {
-    fontFamily: FONTS.semibold,
-    fontSize: FONT_SIZE.body,
   },
 });

@@ -1,18 +1,12 @@
 import { StyleSheet, View } from 'react-native';
-import { MutedLine } from './Card';
 import { FieldLabel } from './FieldLabel';
-import { useExplained } from './useExplained';
+import { InfoButton } from './InfoButton';
 
 export function Explained({ label, text }: { label: string; text: string }) {
-  const { open, button } = useExplained(label);
-
   return (
-    <View>
-      <View style={styles.row}>
-        <FieldLabel text={label} />
-        {button}
-      </View>
-      {open ? <MutedLine text={text} /> : null}
+    <View style={styles.row}>
+      <FieldLabel text={label} />
+      <InfoButton about={label} text={text} />
     </View>
   );
 }

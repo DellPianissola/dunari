@@ -25,7 +25,6 @@ import { SummaryTiles } from '../components/SummaryTiles';
 import { useTheme } from '../theme/theme';
 
 interface Props {
-  title: string;
   month: YearMonth;
   onMonth: (month: YearMonth) => void;
   onAddIncome: () => void;
@@ -35,7 +34,6 @@ interface Props {
 }
 
 export function MonthScreen({
-  title,
   month,
   onMonth,
   onAddIncome,
@@ -53,7 +51,6 @@ export function MonthScreen({
 
   return (
     <ScreenScroll
-      title={title}
       navigator={<MonthNavigator month={month} onChange={onMonth} />}
     >
       <AccumulatedCard month={month} onOpening={onOpening} />

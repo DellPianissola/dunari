@@ -25,7 +25,9 @@ describe('inView', () => {
 describe('useChartTween', () => {
   const reduceMotion = jest.mocked(AccessibilityInfo.isReduceMotionEnabled);
   let top = 900;
+  let measuring: () => void = () => {};
   let scroll = () => {};
+  let resize = () => {};
 
   const measured = (y: () => number, height: number) =>
     ({
@@ -36,18 +38,22 @@ describe('useChartTween', () => {
   function Chart() {
     const { figures, ref } = useChartTween({ size: 80 });
     useEffect(() => {
-      ref.current = measured(() => top, 100);
+      ref.current = measured(() => {
+        measuring();
+        return top;
+      }, 100);
     }, [ref]);
     return <Text>{Math.round(figures.size ?? 0)}</Text>;
   }
 
   function Page() {
     const room = useRef<ViewRef>(null);
-    const { viewport, moved } = useViewport(room);
+    const { viewport, moved, resized } = useViewport(room);
     useEffect(() => {
       room.current = measured(() => 0, 700);
       scroll = moved;
-    }, [room, moved]);
+      resize = resized;
+    }, [room, moved, resized]);
     return (
       <ViewportContext value={viewport}>
         <View>
@@ -87,6 +93,22 @@ describe('useChartTween', () => {
     expect(screen.queryByText('80')).toBeNull();
     await pass(MOTION.duration.count * 2);
     expect(screen.getByText('80')).toBeOnTheScreen();
+  });
+
+  it('measures once when the page stops resizing, not on every frame', async () => {
+    reduceMotion.mockResolvedValue(false);
+    await render(<Page />);
+    await pass(1);
+    let looks = 0;
+    measuring = () => (looks += 1);
+    for (let frame = 0; frame < 20; frame += 1) {
+      resize();
+      await pass(16);
+    }
+    expect(looks).toBe(0);
+    await pass(MOTION.duration.fast);
+    expect(looks).toBe(1);
+    measuring = () => {};
   });
 
   it('is whole from the start when the system asks for less motion', async () => {

@@ -15,7 +15,6 @@ export function SessionGate() {
       return (
         <StatusScreen
           title={ACCOUNT_TEXTS.unreachableTitle}
-          lead={ACCOUNT_TEXTS.unreachableLead}
           action={{ label: ACCOUNT_TEXTS.retry, onPress: retry }}
         />
       );

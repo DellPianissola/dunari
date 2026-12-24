@@ -34,6 +34,7 @@ import {
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { webConfig } from '../runtime';
 import { DeletionForm } from './DeletionForm';
+import { Info } from './Info';
 import { Problem } from './Problem';
 
 type AskKind = 'remove' | 'transfer' | 'leave';
@@ -148,8 +149,10 @@ function Invites({ space }: { space: SpaceView }) {
 
   return (
     <section aria-label={MEMBER_TEXTS.invite}>
-      <p className="dunari-eyebrow">{MEMBER_TEXTS.invite}</p>
-      <p className="dunari-caption">{MEMBER_TEXTS.inviteLead}</p>
+      <div className="dunari-explained">
+        <p className="dunari-eyebrow">{MEMBER_TEXTS.invite}</p>
+        <Info about={MEMBER_TEXTS.invite} text={MEMBER_TEXTS.inviteLead} />
+      </div>
       {created && (
         <>
           <div className="dunari-goal-preview" data-ready>
@@ -237,7 +240,6 @@ function Join({ blocked, onClose }: { blocked: boolean; onClose(): void }) {
       <form className="dunari-form" onSubmit={submit} noValidate>
         <TextInput
           label={MEMBER_TEXTS.code}
-          description={MEMBER_TEXTS.joinLead}
           placeholder={MEMBER_TEXTS.codePlaceholder}
           size="md"
           autoCapitalize="characters"
@@ -302,7 +304,6 @@ function Overview({
         </p>
       )}
       <section aria-label={MEMBER_TEXTS.open}>
-        <p className="dunari-caption">{MEMBER_TEXTS.lead}</p>
         <ul className="dunari-plain-rows" aria-label={MEMBER_TEXTS.open}>
           {memberRows(current, user?.id ?? '').map(
             ({ member, self, caption, manageable }) => (
@@ -408,29 +409,35 @@ export function MembersModal({
     onClose();
   };
 
-  const title = ask ? ASKS[ask.kind].title : MEMBER_TEXTS.open;
+  const step = deleting ? 'delete' : (ask?.kind ?? 'people');
+  const titleOf = () => {
+    if (deleting) return DELETION_TEXTS.space.title;
+    if (ask) return ASKS[ask.kind].title;
+    return (
+      <span className="dunari-explained">
+        {MEMBER_TEXTS.open}
+        <Info about={MEMBER_TEXTS.open} text={MEMBER_TEXTS.lead} />
+      </span>
+    );
+  };
 
   return (
-    <Modal
-      opened={opened}
-      onClose={close}
-      title={deleting ? DELETION_TEXTS.space.title : title}
-      size="lg"
-      centered
-    >
-      {deleting && (
-        <SpaceDeletion onBack={() => setDeleting(false)} onClose={close} />
-      )}
-      {ask && (
-        <Confirmation ask={ask} onBack={() => setAsk(null)} onClose={close} />
-      )}
-      {!deleting && !ask && (
-        <Overview
-          onAsk={setAsk}
-          onDelete={() => setDeleting(true)}
-          onClose={close}
-        />
-      )}
+    <Modal opened={opened} onClose={close} title={titleOf()} size="lg" centered>
+      <div key={step} className="dunari-modal-step">
+        {deleting && (
+          <SpaceDeletion onBack={() => setDeleting(false)} onClose={close} />
+        )}
+        {ask && (
+          <Confirmation ask={ask} onBack={() => setAsk(null)} onClose={close} />
+        )}
+        {!deleting && !ask && (
+          <Overview
+            onAsk={setAsk}
+            onDelete={() => setDeleting(true)}
+            onClose={close}
+          />
+        )}
+      </div>
     </Modal>
   );
 }

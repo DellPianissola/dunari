@@ -176,15 +176,16 @@ export function CategoriesModal({
 
   return (
     <Modal opened={opened} onClose={close} title={titleOf(view)} centered>
-      {view ? (
-        <CategoryForm
-          key={view.category?.id}
-          category={view.category}
-          onDone={() => setView(null)}
-        />
-      ) : (
-        <CategoryList onEdit={(category) => setView({ category })} />
-      )}
+      <div
+        key={view ? (view.category?.id ?? 'new') : 'list'}
+        className="dunari-modal-step"
+      >
+        {view ? (
+          <CategoryForm category={view.category} onDone={() => setView(null)} />
+        ) : (
+          <CategoryList onEdit={(category) => setView({ category })} />
+        )}
+      </div>
     </Modal>
   );
 }

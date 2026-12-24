@@ -10,11 +10,11 @@ import { counted } from './text';
 
 export const MEMBER_TEXTS = {
   open: 'Pessoas',
-  lead: 'Quem divide este espaço. Os lançamentos são do espaço, não de quem lançou.',
+  lead: 'Os lançamentos são do espaço, não de quem lançou.',
   owner: 'Dono',
   you: 'você',
   invite: 'Convidar alguém',
-  inviteLead: `Gere um código e passe para a pessoa. Ele vale por ${counted(INVITE_CODE.validDays, 'dia', 'dias')} e serve uma vez.`,
+  inviteLead: `O código vale por ${counted(INVITE_CODE.validDays, 'dia', 'dias')} e serve uma vez.`,
   newInvite: 'Gerar código',
   inviteCode: 'Código do convite',
   inviteOnce: 'Anote agora: o código não aparece de novo.',
@@ -38,7 +38,6 @@ export const MEMBER_TEXTS = {
   ownerStays: 'Você é o dono. Passe a posse antes de sair.',
   aloneStays: 'Só você está neste espaço: não há para quem passar a posse.',
   join: 'Entrar com um convite',
-  joinLead: 'Digite o código que você recebeu.',
   code: 'Código',
   codePlaceholder: 'Ex.: K7MQ-2XHB',
   redeem: 'Entrar no espaço',

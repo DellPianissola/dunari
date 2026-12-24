@@ -195,8 +195,8 @@ export function GoalsPage({ month, onMonth }: PeriodProps) {
 
       <div className="dunari-grid" data-layout="ledger">
         <Card
-          title={`${GOAL_TEXTS.ofMonth} ${monthLabel(month)}`}
-          info={GOAL_TEXTS.noGoalsLead}
+          title={GOAL_TEXTS.ofMonth}
+          info={GOAL_TEXTS.lead}
           action={
             <span className="dunari-caption">
               {totals.percent}% {GOAL_TEXTS.ofPlanned}

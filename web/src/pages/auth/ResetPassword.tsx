@@ -41,7 +41,7 @@ export function ResetPassword() {
   }
 
   return (
-    <AuthCard title={ACCOUNT_TEXTS.resetTitle} lead={ACCOUNT_TEXTS.resetLead}>
+    <AuthCard title={ACCOUNT_TEXTS.resetTitle}>
       <form className="dunari-auth-form" onSubmit={submit} noValidate>
         <PasswordInput
           label={ACCOUNT_TEXTS.newPassword}

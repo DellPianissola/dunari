@@ -7,6 +7,7 @@ import { choose } from '../../testing/select';
 import { CATEGORIES, spaceValue } from '../../testing/space';
 import {
   Categories,
+  categoriesBack,
   type CategoriesView,
   categoriesTitle,
 } from './CategoriesPanel';
@@ -28,8 +29,14 @@ const old: CategoryView = {
 };
 function Panel() {
   const [view, setView] = useState<CategoriesView>('list');
+  const back = categoriesBack(view);
   return (
-    <Sheet visible title={categoriesTitle(view)} onClose={jest.fn()}>
+    <Sheet
+      visible
+      title={categoriesTitle(view)}
+      onBack={back ? () => setView(back) : undefined}
+      onClose={jest.fn()}
+    >
       <Categories view={view} onView={setView} />
     </Sheet>
   );
@@ -121,7 +128,7 @@ describe('Categories', () => {
     await open();
     await fireEvent.press(button('Adicionar categoria'));
     await fireEvent.changeText(screen.getByLabelText('Nome'), 'Pet');
-    await fireEvent.press(button('Voltar para as categorias'));
+    await fireEvent.press(button('Voltar'));
     await fireEvent.press(button('Adicionar categoria'));
 
     expect(screen.getByLabelText('Nome').props.value).toBe('');

@@ -37,7 +37,7 @@ export function Meter({ label, percent, color }: Props) {
 
 const styles = StyleSheet.create({
   track: {
-    height: SPACING[1],
+    height: SPACING[2],
     borderRadius: PILL_RADIUS,
     overflow: 'hidden',
   },

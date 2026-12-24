@@ -11,7 +11,7 @@ export function AuthCard({ title, lead, children }: Props) {
     <>
       <span aria-hidden className="dunari-auth-card-surface" />
       <h2>{title}</h2>
-      <p className="dunari-auth-lead">{lead}</p>
+      {lead && <p className="dunari-auth-lead">{lead}</p>}
       <div className="dunari-auth-form">{children}</div>
     </>
   );
