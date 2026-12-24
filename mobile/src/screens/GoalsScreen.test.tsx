@@ -11,6 +11,7 @@ import {
   objectiveView,
   spaceValue,
 } from '../../testing/space';
+import { barSunk } from '../components/charts/MonthBars';
 import { GoalsScreen } from './GoalsScreen';
 
 jest.mock('@dunari/core/sync/SpaceContext', () => ({
@@ -185,9 +186,15 @@ describe('GoalsScreen', () => {
     expect(
       screen.getByLabelText('No ano, Planejado, Guardado'),
     ).toBeOnTheScreen();
-    expect(screen.getByTestId('bar-2026-12-0')).toHaveStyle({ height: '100%' });
-    expect(screen.getByTestId('bar-2026-12-1')).toHaveStyle({ height: '26%' });
-    expect(screen.getByTestId('bar-2026-09-0')).toHaveStyle({ height: '0%' });
+    expect(screen.getByTestId('bar-2026-12-0')).toHaveStyle({
+      transform: [{ translateY: barSunk(100) }],
+    });
+    expect(screen.getByTestId('bar-2026-12-1')).toHaveStyle({
+      transform: [{ translateY: barSunk(26) }],
+    });
+    expect(screen.getByTestId('bar-2026-09-0')).toHaveStyle({
+      transform: [{ translateY: barSunk(0) }],
+    });
   });
 
   it('steps to the neighbour months', async () => {

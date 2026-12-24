@@ -32,11 +32,11 @@ import { Cents } from '../../components/Cents';
 import { PairedBars } from '../../components/charts';
 import { GoalModal } from '../../components/GoalModal';
 import { Meter } from '../../components/Meter';
+import { MotionList } from '../../components/MotionList';
 import { StepNav } from '../../components/MonthNav';
 import { Card, PageHeader } from '../../components/PageHeader';
 import { StatCard } from '../../components/StatCard';
 import { useEntryTarget } from '../../components/useEntryModal';
-import { useListMotion } from '../../motion/useListMotion';
 import { ICON_SIZE } from '../../theme';
 import type { PeriodProps } from './MonthHeader';
 import { ObjectivesCard } from './ObjectivesCard';
@@ -140,7 +140,6 @@ function GoalItem({
 export function GoalsPage({ month, onMonth }: PeriodProps) {
   const ledger = useSpace();
   const { target, open, close } = useEntryTarget<GoalView>();
-  const list = useListMotion<HTMLUListElement>();
   const { rows, totals, incomeCents, leftCents } = goalsOfMonth(ledger, month);
   const year = yearGoals(
     ledger.goals,
@@ -172,107 +171,110 @@ export function GoalsPage({ month, onMonth }: PeriodProps) {
         }
       />
 
-      <div className="dunari-grid" data-layout="stats">
-        <StatCard
-          label={GOAL_TEXTS.planned}
-          cents={totals.plannedCents}
-          tone="accent"
-          icon={IconTarget}
-        />
-        <StatCard
-          label={GOAL_TEXTS.done}
-          cents={totals.doneCents}
-          tone="positive"
-          icon={IconPigMoney}
-        />
-        <StatCard
-          label={GOAL_TEXTS.afterGoals}
-          cents={leftCents}
-          tone="balance"
-          icon={IconScale}
-        />
-      </div>
-
-      <div className="dunari-grid" data-layout="ledger">
-        <Card
-          title={GOAL_TEXTS.ofMonth}
-          info={GOAL_TEXTS.lead}
-          action={
-            <span className="dunari-caption">
-              {totals.percent}% {GOAL_TEXTS.ofPlanned}
-            </span>
-          }
-        >
-          {rows.length === 0 && (
-            <p className="dunari-empty">{GOAL_TEXTS.noGoals}</p>
-          )}
-          <ul ref={list} className="dunari-goals">
-            {rows.map((row) => (
-              <GoalItem
-                key={row.goal.id}
-                row={row}
-                month={month}
-                onEdit={open}
-              />
-            ))}
-          </ul>
-          <button type="button" className="dunari-add" onClick={() => open()}>
-            <IconPlus aria-hidden size={ICON_SIZE.sm} />
-            {GOAL_TEXTS.add}
-          </button>
-        </Card>
-
-        <Card
-          title={GOAL_TEXTS.overYear}
-          action={
-            <span className="dunari-key">
-              <i data-kind="planned" /> {GOAL_TEXTS.plannedShort}
-              <i data-kind="done" /> {GOAL_TEXTS.doneShort}
-            </span>
-          }
-        >
-          <PairedBars
-            kinds={['planned', 'done']}
-            rows={year.map((row) => ({
-              label: shortMonth(row.month).charAt(0),
-              first: row.plannedCents,
-              second: row.doneCents,
-            }))}
+      <div className="dunari-page">
+        <div className="dunari-grid" data-layout="stats">
+          <StatCard
+            label={GOAL_TEXTS.planned}
+            cents={totals.plannedCents}
+            tone="accent"
+            icon={IconTarget}
           />
-          <VisuallyHidden>
-            <table>
-              <caption>{GOAL_TEXTS.overYear}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{SCREEN_TEXTS.month}</th>
-                  <th scope="col">{GOAL_TEXTS.plannedShort}</th>
-                  <th scope="col">{GOAL_TEXTS.doneShort}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {year.map((row) => (
-                  <tr key={row.month}>
-                    <th scope="row">{monthName(row.month)}</th>
-                    <td>{formatCents(row.plannedCents)}</td>
-                    <td>{formatCents(row.doneCents)}</td>
+          <StatCard
+            label={GOAL_TEXTS.done}
+            cents={totals.doneCents}
+            tone="positive"
+            icon={IconPigMoney}
+          />
+          <StatCard
+            label={GOAL_TEXTS.afterGoals}
+            cents={leftCents}
+            tone="balance"
+            icon={IconScale}
+          />
+        </div>
+
+        <div className="dunari-grid" data-layout="ledger">
+          <Card
+            title={GOAL_TEXTS.ofMonth}
+            info={GOAL_TEXTS.lead}
+            action={
+              <span className="dunari-caption">
+                {totals.percent}% {GOAL_TEXTS.ofPlanned}
+              </span>
+            }
+          >
+            <MotionList
+              className="dunari-goals"
+              order={month}
+              empty={GOAL_TEXTS.noGoals}
+            >
+              {rows.map((row) => (
+                <GoalItem
+                  key={row.goal.id}
+                  row={row}
+                  month={month}
+                  onEdit={open}
+                />
+              ))}
+            </MotionList>
+            <button type="button" className="dunari-add" onClick={() => open()}>
+              <IconPlus aria-hidden size={ICON_SIZE.sm} />
+              {GOAL_TEXTS.add}
+            </button>
+          </Card>
+
+          <Card
+            title={GOAL_TEXTS.overYear}
+            action={
+              <span className="dunari-key">
+                <i data-kind="planned" /> {GOAL_TEXTS.plannedShort}
+                <i data-kind="done" /> {GOAL_TEXTS.doneShort}
+              </span>
+            }
+          >
+            <PairedBars
+              kinds={['planned', 'done']}
+              rows={year.map((row) => ({
+                label: shortMonth(row.month).charAt(0),
+                first: row.plannedCents,
+                second: row.doneCents,
+              }))}
+            />
+            <VisuallyHidden>
+              <table>
+                <caption>{GOAL_TEXTS.overYear}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{SCREEN_TEXTS.month}</th>
+                    <th scope="col">{GOAL_TEXTS.plannedShort}</th>
+                    <th scope="col">{GOAL_TEXTS.doneShort}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </VisuallyHidden>
-        </Card>
+                </thead>
+                <tbody>
+                  {year.map((row) => (
+                    <tr key={row.month}>
+                      <th scope="row">{monthName(row.month)}</th>
+                      <td>{formatCents(row.plannedCents)}</td>
+                      <td>{formatCents(row.doneCents)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </VisuallyHidden>
+          </Card>
+        </div>
+
+        <ObjectivesCard month={month} />
+
+        <GoalModal
+          opened={target.opened}
+          turn={target.turn}
+          month={month}
+          incomeCents={incomeCents}
+          goal={target.item}
+          onClose={close}
+        />
       </div>
-
-      <ObjectivesCard month={month} />
-
-      <GoalModal
-        opened={target.opened}
-        turn={target.turn}
-        month={month}
-        incomeCents={incomeCents}
-        goal={target.item}
-        onClose={close}
-      />
     </>
   );
 }

@@ -1,6 +1,6 @@
 import { MOTION } from '../theme';
 
-const MOTION_ALLOWED = '(prefers-reduced-motion: no-preference)';
+export const MOTION_ALLOWED = '(prefers-reduced-motion: no-preference)';
 const FALLBACK_EASING = 'ease-out';
 
 export interface Offset {

@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { MOTION } from '../../brand/theme';
 import { Cents } from './components/Cents';
-import { tweened } from './motion';
+import { eachFrame, tweened } from './motion';
 
 describe('tweened', () => {
   it('starts new figures from nothing and drops the ones that left', () => {
@@ -15,6 +15,45 @@ describe('tweened', () => {
 
   it('lands exactly on the target', () => {
     expect(tweened({ a: 1 }, { a: 7 }, 1.2)).toEqual({ a: 7 });
+  });
+});
+
+describe('eachFrame', () => {
+  const frames: FrameRequestCallback[] = [];
+  const next = (now: number) => frames.shift()?.(now);
+  const cancel = jest.fn();
+
+  beforeEach(() => {
+    frames.length = 0;
+    cancel.mockClear();
+    jest
+      .spyOn(globalThis, 'requestAnimationFrame')
+      .mockImplementation((frame) => frames.push(frame));
+    jest.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(cancel);
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  it('beats once a frame for everyone, until each one is done', () => {
+    const short = jest.fn((now: number) => now < 1);
+    const long = jest.fn((now: number) => now < 2);
+    eachFrame(short);
+    eachFrame(long);
+    expect(frames).toHaveLength(1);
+
+    next(1);
+    next(2);
+    expect(short).toHaveBeenCalledTimes(1);
+    expect(long).toHaveBeenCalledTimes(2);
+    expect(frames).toHaveLength(0);
+  });
+
+  it('stops beating only when the last one gives up', () => {
+    const stopFirst = eachFrame(() => true);
+    const stopLast = eachFrame(() => true);
+    stopFirst();
+    expect(cancel).not.toHaveBeenCalled();
+    stopLast();
+    expect(cancel).toHaveBeenCalledTimes(1);
   });
 });
 

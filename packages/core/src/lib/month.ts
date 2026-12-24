@@ -35,6 +35,10 @@ export function addMonths(month: YearMonth, count: number): YearMonth {
   return fromIndex(index(month) + count);
 }
 
+export function inYear(month: YearMonth, year: number): YearMonth {
+  return addMonths(month, (year - yearOf(month)) * 12);
+}
+
 export function monthsBetween(from: YearMonth, to: YearMonth): number {
   return index(to) - index(from);
 }

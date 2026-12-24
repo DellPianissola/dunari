@@ -8,12 +8,16 @@ import {
 } from '@dunari/core/lib/ledger';
 import { emptyText } from '@dunari/core/lib/filters';
 import { formatCents } from '@dunari/core/lib/money';
-import { entryCount, SCREEN_TEXTS, SCREENS } from '@dunari/core/lib/screens';
+import {
+  entryCount,
+  SCREEN_TEXTS,
+  SCREEN_LABELS,
+} from '@dunari/core/lib/screens';
 import { CategoryBadge } from '../../components/CategoryIcon';
 import { Cents } from '../../components/Cents';
+import { MotionList } from '../../components/MotionList';
 import { Card } from '../../components/PageHeader';
 import { useEntryModal } from '../../components/useEntryModal';
-import { useListMotion } from '../../motion/useListMotion';
 import { IncomesCard } from './IncomesCard';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { MonthHeader, type PeriodProps } from './MonthHeader';
@@ -21,7 +25,6 @@ import { MonthHeader, type PeriodProps } from './MonthHeader';
 export function EntriesPage({ month, onMonth }: PeriodProps) {
   const { space, categories, expenses, incomes, filtering, filteringIncomes } =
     useFilteredSpace();
-  const ledger = useListMotion<HTMLUListElement>();
   const { openExpense, openIncome, modal } = useEntryModal(month);
   const entries = monthEntries(expenses, month);
   const summary = monthSummary(expenses, incomes, month);
@@ -29,24 +32,28 @@ export function EntriesPage({ month, onMonth }: PeriodProps) {
   return (
     <>
       <MonthHeader
-        title={SCREENS[1].label}
+        title={SCREEN_LABELS.entries}
         month={month}
         onMonth={onMonth}
         onNewExpense={() => openExpense()}
       />
 
-      <div className="dunari-grid" data-layout="ledger">
-        <Card
-          title={SCREEN_TEXTS.entriesOfMonth}
-          action={
-            <span className="dunari-caption">
-              {entryCount(entries.length)} ·{' '}
-              <Cents value={summary.expenseCents} />
-            </span>
-          }
-        >
-          {entries.length ? (
-            <ul ref={ledger} className="dunari-ledger">
+      <div className="dunari-page">
+        <div className="dunari-grid" data-layout="ledger">
+          <Card
+            title={SCREEN_TEXTS.entriesOfMonth}
+            action={
+              <span className="dunari-caption">
+                {entryCount(entries.length)} ·{' '}
+                <Cents value={summary.expenseCents} />
+              </span>
+            }
+          >
+            <MotionList
+              className="dunari-ledger"
+              order={month}
+              empty={emptyText('expenses', filtering)}
+            >
               {entries.map((entry) => (
                 <li key={entry.expense.id}>
                   <button
@@ -72,20 +79,19 @@ export function EntriesPage({ month, onMonth }: PeriodProps) {
                   </button>
                 </li>
               ))}
-            </ul>
-          ) : (
-            <p className="dunari-empty">{emptyText('expenses', filtering)}</p>
-          )}
-        </Card>
+            </MotionList>
+          </Card>
 
-        <IncomesCard
-          incomes={monthIncomes(incomes, month)}
-          space={space}
-          filtering={filteringIncomes}
-          onOpen={openIncome}
-        />
+          <IncomesCard
+            month={month}
+            incomes={monthIncomes(incomes, month)}
+            space={space}
+            filtering={filteringIncomes}
+            onOpen={openIncome}
+          />
+        </div>
+        {modal}
       </div>
-      {modal}
     </>
   );
 }

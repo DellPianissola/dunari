@@ -16,6 +16,7 @@
   padding: var(--dunari-space-8) var(--dunari-space-6) var(--dunari-space-7);
   border-right: 1px solid var(--dunari-border);
   background: var(--dunari-sidebar);
+  view-transition-name: dunari-nav;
 }
 
 .dunari-sidebar > .dunari-lockup {
@@ -92,8 +93,10 @@
 }
 
 .dunari-sidebar-foot {
+  --notice-gap: var(--dunari-space-5);
+
   display: grid;
-  gap: var(--dunari-space-5);
+  gap: var(--notice-gap);
   margin-top: auto;
 }
 
@@ -184,15 +187,41 @@
 }
 
 .dunari-main {
+  --notice-gap: var(--dunari-space-7);
+
   display: grid;
   align-content: start;
-  gap: var(--dunari-space-7);
+  gap: var(--notice-gap);
   width: 100%;
   max-width: 1320px;
   margin: 0 auto;
   padding: var(--dunari-space-8)
     clamp(var(--dunari-space-6), 2.6vw, var(--dunari-space-9))
     calc(var(--dunari-space-8) * 2);
+}
+
+.dunari-page {
+  display: grid;
+  align-content: start;
+  gap: var(--dunari-space-7);
+  min-width: 0;
+  view-transition-name: dunari-page;
+}
+
+.dunari-notice-slot {
+  position: relative;
+}
+
+.dunari-notice-slot:empty + * {
+  margin-top: calc(var(--notice-gap) * -1);
+}
+
+.dunari-modal-steps {
+  position: relative;
+}
+
+.dunari-modal-steps:has(> [data-leaving]) {
+  overflow-x: clip;
 }
 
 .dunari-page-header {
@@ -1150,6 +1179,10 @@
     display: none;
   }
 
+  .dunari-notice-slot {
+    position: static;
+  }
+
   .dunari-sync {
     position: absolute;
     inset: auto 0 100%;
@@ -1167,9 +1200,11 @@
     flex-direction: column;
     justify-content: center;
     gap: 2px;
+    min-width: 0;
     height: calc(var(--dunari-touch-min) + var(--dunari-space-3));
-    padding: 0 var(--dunari-space-1);
+    padding: 0;
     font-size: var(--dunari-font-size-micro);
+    text-align: center;
   }
 
   .dunari-sidebar nav::before {
@@ -1188,6 +1223,8 @@
   }
 
   .dunari-sidebar-foot {
+    --notice-gap: 0px;
+
     margin: 0;
   }
 
@@ -1220,6 +1257,18 @@
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
   }
 
+  .dunari-stat {
+    container-type: inline-size;
+  }
+
+  .dunari-stat .dunari-figure {
+    font-size: clamp(
+      var(--dunari-font-size-label),
+      12.5cqi,
+      var(--dunari-font-size-figure)
+    );
+  }
+
   .dunari-donut-row {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
@@ -1238,7 +1287,7 @@
 @keyframes dunari-rise {
   from {
     opacity: 0;
-    transform: translateY(var(--dunari-space-3));
+    transform: translateY(var(--dunari-space-8));
   }
 }
 
@@ -1294,22 +1343,15 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .dunari-modal-step,
-  .dunari-main > :not(.dunari-page-header) {
-    animation: dunari-rise var(--dunari-duration-base) var(--dunari-ease-out)
+  .dunari-notice-slot + * {
+    transition:
+      margin-top var(--dunari-duration-slow) var(--dunari-ease-out),
+      background-color var(--dunari-duration-fast) ease;
+  }
+
+  .dunari-main {
+    animation: dunari-rise var(--dunari-duration-slow) var(--dunari-ease-out)
       backwards;
-  }
-
-  .dunari-main > :nth-child(2) {
-    animation-delay: var(--dunari-stagger-short);
-  }
-
-  .dunari-main > :nth-child(3) {
-    animation-delay: calc(var(--dunari-stagger-short) * 2);
-  }
-
-  .dunari-main > :nth-child(n + 4) {
-    animation-delay: calc(var(--dunari-stagger-short) * 3);
   }
 
   .dunari-sidebar nav::before,
@@ -1415,7 +1457,6 @@
     animation: dunari-pop var(--dunari-duration-spring) var(--dunari-spring);
   }
 
-  .dunari-sync,
   .dunari-empty,
   .dunari-form-row > *,
   .dunari-modal-footer > * {
@@ -1425,7 +1466,6 @@
   }
 
   @starting-style {
-    .dunari-sync,
     .dunari-empty {
       opacity: 0;
       transform: translateY(calc(var(--dunari-space-1) * -1));

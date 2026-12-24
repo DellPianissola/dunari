@@ -10,7 +10,7 @@ export function EmailNag() {
   const resend = nag?.resend;
 
   return (
-    <Rows ground="background">
+    <Rows>
       {nag ? (
         <View style={styles.wrap}>
           <Notice

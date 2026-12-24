@@ -1,4 +1,6 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useGlide } from '../motion';
 import {
   BORDER_WIDTH,
   FONT_SIZE,
@@ -17,6 +19,26 @@ interface Props<T extends string> {
   onChange: (value: T) => void;
 }
 
+export const THUMB_ID = 'choice-thumb';
+
+function Thumb({ at, step }: { at: number; step: number }) {
+  const { colors } = useTheme();
+  const place = useGlide(at);
+  return (
+    <Animated.View
+      testID={THUMB_ID}
+      style={[
+        styles.thumb,
+        {
+          width: step,
+          backgroundColor: colors.accent,
+          transform: [{ translateX: Animated.multiply(place, step) }],
+        },
+      ]}
+    />
+  );
+}
+
 export function Choice<T extends string>({
   label,
   options,
@@ -24,6 +46,9 @@ export function Choice<T extends string>({
   onChange,
 }: Props<T>) {
   const { colors } = useTheme();
+  const [width, setWidth] = useState(0);
+  const step = Math.max(0, width - 2 * BORDER_WIDTH) / options.length;
+  const chosen = options.findIndex((option) => option.value === value);
 
   return (
     <View style={styles.field}>
@@ -31,8 +56,13 @@ export function Choice<T extends string>({
       <View
         accessibilityRole="radiogroup"
         accessibilityLabel={label}
-        style={styles.segments}
+        onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+        style={[
+          styles.segments,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
       >
+        {step > 0 && chosen >= 0 ? <Thumb at={chosen} step={step} /> : null}
         {options.map((option) => {
           const checked = option.value === value;
           return (
@@ -42,13 +72,7 @@ export function Choice<T extends string>({
               accessibilityState={{ checked }}
               accessibilityLabel={option.label}
               onPress={() => onChange(option.value)}
-              style={[
-                styles.segment,
-                {
-                  backgroundColor: checked ? colors.accent : colors.surface,
-                  borderColor: checked ? colors.accent : colors.border,
-                },
-              ]}
+              style={styles.segment}
             >
               <Text
                 numberOfLines={1}
@@ -73,14 +97,21 @@ const styles = StyleSheet.create({
   },
   segments: {
     flexDirection: 'row',
-    gap: SPACING[1],
+    borderWidth: BORDER_WIDTH,
+    borderRadius: RADIUS.control,
+    overflow: 'hidden',
+  },
+  thumb: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    borderRadius: RADIUS.control,
   },
   segment: {
     flex: 1,
     minHeight: TOUCH_MIN,
     paddingHorizontal: SPACING[1],
-    borderWidth: BORDER_WIDTH,
-    borderRadius: RADIUS.control,
     alignItems: 'center',
     justifyContent: 'center',
   },

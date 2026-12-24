@@ -12,8 +12,8 @@ import {
   useTheme,
 } from '../theme/theme';
 import { AppVersion } from './AppVersion';
-import { DuneBackdrop } from './brand/DuneBackdrop';
 import { Lockup } from './brand/Lockup';
+import { Grow } from './Grow';
 import { KeyboardAvoider } from './KeyboardAvoider';
 
 interface Props {
@@ -26,40 +26,40 @@ export function AuthFrame({ title, children }: Props) {
   const insets = useSafeAreaInsets();
 
   return (
-    <DuneBackdrop>
-      <KeyboardAvoider style={styles.fill}>
-        <ScrollView
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[
-            styles.content,
-            {
-              paddingTop: insets.top + SPACING[6],
-              paddingBottom: insets.bottom + SPACING[7],
-            },
+    <KeyboardAvoider style={styles.fill}>
+      <ScrollView
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={[
+          styles.content,
+          {
+            paddingTop: insets.top + SPACING[6],
+            paddingBottom: insets.bottom + SPACING[7],
+          },
+        ]}
+      >
+        <Lockup />
+        <Text style={[styles.headline, { color: colors.text }]}>
+          {WELCOME_TEXTS.headline}
+        </Text>
+        <View
+          style={[
+            styles.card,
+            { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
-          <Lockup />
-          <Text style={[styles.headline, { color: colors.text }]}>
-            {WELCOME_TEXTS.headline}
-          </Text>
-          <View
-            style={[
-              styles.card,
-              { backgroundColor: colors.surface, borderColor: colors.border },
-            ]}
+          <Text
+            accessibilityRole="header"
+            style={[styles.title, { color: colors.text }]}
           >
-            <Text
-              accessibilityRole="header"
-              style={[styles.title, { color: colors.text }]}
-            >
-              {title}
-            </Text>
+            {title}
+          </Text>
+          <Grow style={styles.grow} contentStyle={styles.fields}>
             {children}
-            <AppVersion />
-          </View>
-        </ScrollView>
-      </KeyboardAvoider>
-    </DuneBackdrop>
+          </Grow>
+          <AppVersion />
+        </View>
+      </ScrollView>
+    </KeyboardAvoider>
   );
 }
 
@@ -83,6 +83,13 @@ const styles = StyleSheet.create({
     gap: SPACING[5],
     borderWidth: BORDER_WIDTH,
     borderRadius: RADIUS.card,
+  },
+  grow: {
+    marginHorizontal: -SPACING[6],
+  },
+  fields: {
+    paddingHorizontal: SPACING[6],
+    gap: SPACING[5],
   },
   title: {
     fontFamily: FONTS.semibold,

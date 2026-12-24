@@ -16,7 +16,7 @@ testados. Reaproveitar esse caminho vale mais que qualquer ganho marginal de out
 ## Decisão
 
 - **App**: React Native + Expo, um app só para Android e iOS, desenvolvido em development
-  build (nunca Expo Go).
+  build (nunca Expo Go). O React Compiler fica ligado: a memorização é dele, não escrita à mão.
 - **Web**: SPA Vite + React + Mantine. A landing é pré-renderizada no build (ADR 0010).
 - **API**: NestJS + TypeScript, REST, módulos por contexto.
 - **Banco**: PostgreSQL + Prisma, com Row Level Security desde a primeira migration (ADR 0002).

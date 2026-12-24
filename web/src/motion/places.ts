@@ -77,19 +77,24 @@ export function move(
   );
 }
 
-export function enter(element: HTMLElement) {
+export function enter(element: HTMLElement, from = SMALL) {
   play(
     element,
     ENTER,
     [
-      { opacity: 0, transform: SMALL },
+      { opacity: 0, transform: from },
       { opacity: 1, transform: 'none' },
     ],
     ENTERING,
   );
 }
 
-export function leave(root: HTMLElement, element: HTMLElement, place: Place) {
+export function leave(
+  root: HTMLElement,
+  element: HTMLElement,
+  place: Place,
+  to = SMALL,
+) {
   element.setAttribute(GHOST, '');
   element.setAttribute('aria-hidden', 'true');
   element.inert = true;
@@ -106,7 +111,7 @@ export function leave(root: HTMLElement, element: HTMLElement, place: Place) {
   const animation = play(
     element,
     MOVE,
-    [{ opacity: 1 }, { opacity: 0, transform: SMALL }],
+    [{ opacity: 1 }, { opacity: 0, transform: to }],
     LEAVING,
   );
   animation.addEventListener('finish', gone);

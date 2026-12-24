@@ -2,6 +2,7 @@ import {
   createContext,
   use,
   useEffect,
+  useEffectEvent,
   useState,
   useRef,
   useSyncExternalStore,
@@ -10,6 +11,7 @@ import {
   AccessibilityInfo,
   Animated,
   Easing,
+  type EasingFunction,
   LayoutAnimation,
 } from 'react-native';
 import { easeOut } from '../../brand/motion';
@@ -25,11 +27,6 @@ const SETTLE = LayoutAnimation.create(
   LayoutAnimation.Types.easeInEaseOut,
   LayoutAnimation.Properties.opacity,
 );
-
-const RESIZE = {
-  duration: MOTION.duration.slow,
-  update: { type: LayoutAnimation.Types.easeInEaseOut },
-};
 
 let reduced = true;
 let subscription: { remove: () => void } | null = null;
@@ -67,22 +64,88 @@ export function useReducedMotion(): boolean {
   return useSyncExternalStore(subscribe, () => reduced) || atRest;
 }
 
-export function useGlide(to: number): Animated.Value {
+interface Glide {
+  from?: number;
+  seen?: boolean;
+  duration?: number;
+  easing?: EasingFunction;
+  onEnd?: () => void;
+}
+
+export function useGlide(
+  to: number,
+  {
+    from = to,
+    seen = true,
+    duration = MOTION.duration.slow,
+    easing = EASE_OUT,
+    onEnd,
+  }: Glide = {},
+): Animated.Value {
   const still = useReducedMotion();
-  const [at] = useState(() => new Animated.Value(to));
+  const [at] = useState(() => new Animated.Value(still ? to : from));
+  const ended = useEffectEvent(() => onEnd?.());
 
   useEffect(() => {
+    if (still) {
+      at.setValue(to);
+      return;
+    }
+    if (!seen) return;
     const gliding = Animated.timing(at, {
       toValue: to,
-      duration: still ? 0 : MOTION.duration.slow,
-      easing: EASE_OUT,
+      duration,
+      easing,
       useNativeDriver: true,
     });
-    gliding.start();
+    gliding.start(({ finished }) => {
+      if (finished) ended();
+    });
     return () => gliding.stop();
-  }, [at, still, to]);
+  }, [at, still, seen, to, duration, easing]);
 
   return at;
+}
+
+export type Run<T> = T & { progress: Animated.Value };
+
+export function useRuns<T extends object>(easing: EasingFunction) {
+  const [runs, setRuns] = useState<Run<T>[]>([]);
+  const run = (what: T) => {
+    const progress = new Animated.Value(0);
+    setRuns((current) => [...current, { ...what, progress }]);
+    Animated.timing(progress, {
+      toValue: 1,
+      duration: MOTION.duration.slow,
+      easing,
+      useNativeDriver: true,
+    }).start(({ finished }) => {
+      if (!finished) return;
+      setRuns((current) =>
+        current.filter((item) => item.progress !== progress),
+      );
+    });
+  };
+  return [runs, run] as const;
+}
+
+export function usePress() {
+  const [scale] = useState(() => new Animated.Value(1));
+  const still = useReducedMotion();
+  const press = (toValue: number) => {
+    if (still) return;
+    Animated.timing(scale, {
+      toValue,
+      duration: MOTION.duration.fast,
+      easing: EASE_OUT,
+      useNativeDriver: true,
+    }).start();
+  };
+  return {
+    scale,
+    onPressIn: () => press(MOTION.scale.press),
+    onPressOut: () => press(1),
+  };
 }
 
 export function useSettle(): () => void {
@@ -92,10 +155,26 @@ export function useSettle(): () => void {
   };
 }
 
-export function useResize(): () => void {
-  const still = useReducedMotion();
+type Tick = (now: number) => boolean;
+
+const ticks = new Set<Tick>();
+let beating: number | null = null;
+
+function beat(now: number) {
+  ticks.forEach((tick) => {
+    if (!tick(now)) ticks.delete(tick);
+  });
+  beating = ticks.size > 0 ? requestAnimationFrame(beat) : null;
+}
+
+export function eachFrame(tick: Tick): () => void {
+  ticks.add(tick);
+  beating ??= requestAnimationFrame(beat);
   return () => {
-    if (!still) LayoutAnimation.configureNext(RESIZE);
+    ticks.delete(tick);
+    if (ticks.size > 0 || beating === null) return;
+    cancelAnimationFrame(beating);
+    beating = null;
   };
 }
 
@@ -133,14 +212,13 @@ export function useTween(
     const from = current.current;
     const settled = JSON.stringify(from) === goal;
     let started: number | null = null;
-    let frame = requestAnimationFrame(function tick(now) {
-      started ??= now;
+    return eachFrame((now) => {
+      if (started === null) started = now;
       const progress = settled ? 1 : (now - started) / MOTION.duration.count;
       current.current = tweened(from, to, progress);
       setShown(current.current);
-      if (progress < 1) frame = requestAnimationFrame(tick);
+      return progress < 1;
     });
-    return () => cancelAnimationFrame(frame);
   }, [goal, still, seen]);
 
   return still ? target : shown;

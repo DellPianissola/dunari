@@ -35,7 +35,12 @@ interface Props {
 
 export function BulkSheet({ visible, month, onClose }: Props) {
   const typedRef = useRef(false);
+  const settle = useSettle();
   const [leaving, setLeaving] = useState(false);
+  const ask = (asking: boolean) => {
+    settle();
+    setLeaving(asking);
+  };
   const leave = () => {
     setLeaving(false);
     onClose();
@@ -46,13 +51,13 @@ export function BulkSheet({ visible, month, onClose }: Props) {
       visible={visible}
       title={`${BULK_TEXTS.title} · ${monthLabel(month)}`}
       targetId={null}
-      onClose={() => (typedRef.current ? setLeaving(true) : leave())}
+      onClose={() => (typedRef.current ? ask(true) : leave())}
     >
       <BulkForm
         month={month}
         typedRef={typedRef}
         leaving={leaving}
-        onStay={() => setLeaving(false)}
+        onStay={() => ask(false)}
         onLeave={leave}
       />
     </EntrySheet>
@@ -85,6 +90,7 @@ function BulkForm({ month, typedRef, leaving, onStay, onLeave }: FormProps) {
   }, [typedRef, build.filled]);
 
   function show(key: string) {
+    settle();
     setAdded(null);
     setOpen(key);
   }
@@ -96,11 +102,10 @@ function BulkForm({ month, typedRef, leaving, onStay, onLeave }: FormProps) {
 
   function add() {
     const next = addRow(rows, newKey);
-    settle();
     setRows(next);
     const { key } = next[next.length - 1];
+    show(key);
     setAdded(key);
-    setOpen(key);
   }
 
   function remove(key: string) {

@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { CATEGORIES, spaceValue } from '../../testing/fixtures';
-import { renderUi } from '../../testing/render';
+import { renderReopening, renderUi } from '../../testing/render';
 import { CategoriesModal } from './CategoriesModal';
 
 const space = vi.hoisted(() => ({ current: {} as never }));
@@ -169,5 +169,14 @@ describe('CategoriesModal', () => {
 
     expect(button('Adicionar categoria')).toBeInTheDocument();
     expect(saveCategory).not.toHaveBeenCalled();
+  });
+
+  it('opens on the list again after closing on a category', async () => {
+    space.current = spaceValue() as never;
+    const reopen = renderReopening((state) => <CategoriesModal {...state} />);
+    fireEvent.click(button('Adicionar categoria'));
+    expect(screen.getByRole('dialog')).toHaveAccessibleName('Nova categoria');
+
+    expect(await reopen()).toHaveAccessibleName('Categorias');
   });
 });

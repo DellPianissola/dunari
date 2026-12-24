@@ -1,11 +1,13 @@
 import { act, fireEvent, screen } from '@testing-library/react-native';
-import { BackHandler } from 'react-native';
+import { AccessibilityInfo, BackHandler } from 'react-native';
 import {
   SignedUpWithoutSessionError,
   useAuth,
 } from '@dunari/core/auth/AuthContext';
 import { authValue } from '../../testing/auth';
+import { animateInJs } from '../../testing/motion';
 import { renderScreen } from '../../testing/render';
+import { LEAVING_PAGE_ID } from '../components/Turn';
 import { SignedOutScreens } from './SignedOutScreens';
 
 jest.mock('@dunari/core/auth/AuthContext', () => ({
@@ -50,6 +52,18 @@ describe('SignedOutScreens', () => {
     expect(handled).toBe(true);
     expect(header('Entrar')).toBeOnTheScreen();
     expect(remove).toHaveBeenCalledTimes(1);
+  });
+
+  it('slides from the sign-in to the sign-up', async () => {
+    const reduceMotion = jest.mocked(AccessibilityInfo.isReduceMotionEnabled);
+    animateInJs();
+    reduceMotion.mockResolvedValue(false);
+    await renderScreen(<SignedOutScreens />);
+    await openSignUp();
+    expect(
+      screen.getByTestId(LEAVING_PAGE_ID, { includeHiddenElements: true }),
+    ).toHaveTextContent(/Esqueci minha senha/);
+    reduceMotion.mockResolvedValue(true);
   });
 
   it('opens the password recovery and comes back with the back button', async () => {

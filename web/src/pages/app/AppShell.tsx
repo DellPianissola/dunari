@@ -1,4 +1,5 @@
 import { type CSSProperties, useState } from 'react';
+import { flushSync } from 'react-dom';
 import {
   IconCalendarMonth,
   IconChartBar,
@@ -7,7 +8,7 @@ import {
   type Icon,
 } from '@tabler/icons-react';
 import {
-  addMonths,
+  inYear,
   monthOf,
   type YearMonth,
   yearOf,
@@ -17,12 +18,14 @@ import {
   type ScreenKey,
   SCREENS,
 } from '@dunari/core/lib/screens';
+import { useAuth } from '@dunari/core/auth/AuthContext';
+import { IMPORT_TEXTS } from '@dunari/core/lib/sheetImport';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { BrandLockup } from '../../components/brand/BrandMark';
 import { CategoriesModal } from '../../components/CategoriesModal';
-import { ImportModal } from '../../components/ImportModal';
 import { MembersModal } from '../../components/MembersModal';
 import { isPlainClick, navigate, SCREEN_PATHS, screenAt } from '../../routes';
+import { webConfig } from '../../runtime';
 import { ICON_SIZE } from '../../theme';
 import { AccountMenu } from './AccountMenu';
 import { EmailNag } from './EmailNag';
@@ -33,8 +36,9 @@ import { MonthPage } from './MonthPage';
 import { SyncNotice } from './SyncNotice';
 import { useLeaveGuard } from './useLeaveGuard';
 import { YearPage } from './YearPage';
-import './app.css';
-import './tools.css';
+
+type ImportModalType =
+  typeof import('../../components/ImportModal').ImportModal;
 
 const ICONS: Record<ScreenKey, Icon> = {
   month: IconCalendarMonth,
@@ -43,17 +47,28 @@ const ICONS: Record<ScreenKey, Icon> = {
   goals: IconTarget,
 };
 const ICON_STROKE = 1.6;
-const MONTHS_IN_YEAR = 12;
 
 export function AppShell({ path }: { path: string }) {
+  const { user } = useAuth();
   const { space, status, pending } = useSpace();
   const screen = screenAt(path);
   const [month, setMonth] = useState<YearMonth>(() => monthOf(new Date()));
   const year = yearOf(month);
   const [importing, setImporting] = useState(false);
+  const [ImportModal, setImportModal] = useState<ImportModalType | null>(null);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [membersOpen, setMembersOpen] = useState(false);
   useLeaveGuard(pending > 0);
+
+  async function openImport() {
+    try {
+      const loaded = await import('../../components/ImportModal');
+      flushSync(() => setImportModal(() => loaded.ImportModal));
+      setImporting(true);
+    } catch {
+      webConfig.notify(IMPORT_TEXTS.title, SCREEN_TEXTS.openFailed);
+    }
+  }
 
   return (
     <div className="dunari-app">
@@ -96,7 +111,7 @@ export function AppShell({ path }: { path: string }) {
           <AccountMenu
             spaceName={space.name}
             pending={pending}
-            onImport={() => setImporting(true)}
+            onImport={() => void openImport()}
             onCategories={() => setCategoriesOpen(true)}
             onMembers={() => setMembersOpen(true)}
           />
@@ -112,9 +127,7 @@ export function AppShell({ path }: { path: string }) {
           {screen === 'year' && (
             <YearPage
               year={year}
-              onYear={(next) =>
-                setMonth(addMonths(month, (next - year) * MONTHS_IN_YEAR))
-              }
+              onYear={(next) => setMonth(inYear(month, next))}
               onOpenMonth={(next) => {
                 setMonth(next);
                 navigate(SCREEN_PATHS.month);
@@ -124,7 +137,9 @@ export function AppShell({ path }: { path: string }) {
           {screen === 'goals' && <GoalsPage month={month} onMonth={setMonth} />}
         </LedgerFilterProvider>
       </main>
-      <ImportModal opened={importing} onClose={() => setImporting(false)} />
+      {user?.canImportSheets && ImportModal && (
+        <ImportModal opened={importing} onClose={() => setImporting(false)} />
+      )}
       <CategoriesModal
         opened={categoriesOpen}
         onClose={() => setCategoriesOpen(false)}

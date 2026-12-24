@@ -1,6 +1,7 @@
 import {
   entryCount,
   entryCountIn,
+  SCREEN_LABELS,
   SCREEN_TEXTS,
   SCREENS,
   syncNotice,
@@ -16,6 +17,12 @@ describe('screens', () => {
       'goals',
     ]);
     expect(SCREENS.every((screen) => screen.label.length > 0)).toBe(true);
+  });
+
+  it('names each screen by its key', () => {
+    for (const { key, label } of SCREENS) {
+      expect(SCREEN_LABELS[key]).toBe(label);
+    }
   });
 
   it('count entries in the singular and in the plural', () => {

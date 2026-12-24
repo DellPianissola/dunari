@@ -4,7 +4,7 @@ import type { SpaceView } from '@dunari/contracts/spaces';
 import { ApiError } from '@dunari/core/api/client';
 import type { SpacesValue } from '@dunari/core/sync/SpaceContext';
 import { PAUL, SHARED, SOLO, spaceValue } from '../../testing/fixtures';
-import { renderUi } from '../../testing/render';
+import { renderReopening, renderUi } from '../../testing/render';
 import { MembersModal } from './MembersModal';
 
 const context = vi.hoisted(() => ({
@@ -195,6 +195,18 @@ describe('MembersModal', () => {
 
     fireEvent.click(button('Remover do espaço: Chani'));
     expect(step()).not.toBe(list);
+  });
+
+  it('opens on the people again after closing on a removal', async () => {
+    context.space = spaceValue({ space: SHARED }) as never;
+    context.spaces = { spaces: [SHARED], current: SHARED } as never;
+    context.user = PAUL as never;
+    const reopen = renderReopening((state) => <MembersModal {...state} />);
+    fireEvent.click(button('Remover do espaço: Chani'));
+    expect(screen.queryByRole('list', { name: 'Pessoas' })).toBeNull();
+
+    await reopen();
+    expect(screen.getByRole('list', { name: 'Pessoas' })).toBeVisible();
   });
 
   it('gives up a removal on cancel', () => {

@@ -1,9 +1,9 @@
-import { type ReactNode, useEffect } from 'react';
+import { lazy, type ReactNode, Suspense, useEffect } from 'react';
 import { AuthProvider, useAuth } from '@dunari/core/auth/AuthContext';
 import { ACCOUNT_TEXTS } from '@dunari/core/lib/account';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { SpaceProvider } from '@dunari/core/sync/SpaceContext';
-import { AppShell } from './pages/app/AppShell';
+import { ScreenBoundary } from './components/ScreenBoundary';
 import { AuthForm } from './pages/auth/AuthForm';
 import { AuthLayout } from './pages/auth/AuthLayout';
 import { ConfirmEmail } from './pages/auth/ConfirmEmail';
@@ -12,6 +12,12 @@ import { ResetPassword } from './pages/auth/ResetPassword';
 import { Splash, Unreachable } from './pages/StatusPage';
 import { PATHS, useRoute } from './routes';
 import { rememberSession } from './sessionHint';
+// Before Mantine's sheet: loaded with the lazy shell it would win the cascade.
+import './pages/app/app.css';
+import './pages/app/tools.css';
+
+const loadShell = () => import('./pages/app/AppShell');
+const AppShell = lazy(async () => ({ default: (await loadShell()).AppShell }));
 
 const OPEN_PAGES: Record<string, () => ReactNode> = {
   [PATHS.forgotPassword]: ForgotPassword,
@@ -27,6 +33,10 @@ function Session() {
   useEffect(() => {
     if (settled) rememberSession(status === 'signedIn');
   }, [settled, status]);
+
+  useEffect(() => {
+    void loadShell().catch(() => undefined);
+  }, []);
 
   if (status === 'loading') return <Splash />;
   if (status === 'unreachable') {
@@ -66,7 +76,18 @@ function Session() {
         )
       }
     >
-      <AppShell path={route} />
+      <ScreenBoundary
+        fallback={
+          <Unreachable
+            title={SCREEN_TEXTS.openFailed}
+            onRetry={() => window.location.reload()}
+          />
+        }
+      >
+        <Suspense fallback={<Splash />}>
+          <AppShell path={route} />
+        </Suspense>
+      </ScreenBoundary>
     </SpaceProvider>
   );
 }

@@ -1,5 +1,14 @@
-import { type ReactNode, useMemo, useRef, useState } from 'react';
 import {
+  type ReactNode,
+  useEffectEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import {
+  Animated,
+  type LayoutChangeEvent,
   Modal,
   Pressable,
   ScrollView,
@@ -9,6 +18,8 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SCENES } from '../../../brand/scene';
+import { MOTION } from '../../../brand/theme';
+import { EASE_OUT, useGlide, useReducedMotion, useRuns } from '../motion';
 import { APP_TEXTS } from '../texts';
 import {
   BORDER_WIDTH,
@@ -25,9 +36,82 @@ import {
 import { Icon } from './Icon';
 import { KeyboardAvoider } from './KeyboardAvoider';
 import { type Layer, LayerContext, type ViewRef } from './layer';
+import { placeOf } from './rowPlaces';
 import { Turn } from './Turn';
 
 const MAX_HEIGHT = '90%';
+
+export const SHEET_CARD_ID = 'sheet-card';
+export const SHEET_GAP_ID = 'sheet-gap';
+
+function useRise(visible: boolean) {
+  const still = useReducedMotion();
+  const [mounted, setMounted] = useState(visible);
+  const [height, setHeight] = useState(0);
+  const laid = height > 0;
+  if (visible && !mounted) setMounted(true);
+  if (!visible && mounted && still) setMounted(false);
+  if (!mounted && laid) setHeight(0);
+
+  const progress = useGlide(visible ? 1 : 0, {
+    from: 0,
+    seen: laid || !visible,
+    duration: visible ? MOTION.duration.slow : MOTION.duration.base,
+    onEnd: () => {
+      if (!visible) setMounted(false);
+    },
+  });
+
+  return {
+    mounted,
+    height,
+    onLayout: (event: LayoutChangeEvent) =>
+      setHeight(event.nativeEvent.layout.height),
+    scrim: {
+      opacity: progress.interpolate({
+        inputRange: [0, 1],
+        outputRange: [0, OPACITY.scrim],
+      }),
+    },
+    card: {
+      opacity: laid || still ? 1 : 0,
+      transform: [
+        {
+          translateY: progress.interpolate({
+            inputRange: [0, 1],
+            outputRange: [height, 0],
+          }),
+        },
+      ],
+    },
+  };
+}
+
+function useResizing(step: string, height: number) {
+  const still = useReducedMotion();
+  const card = useRef<ViewRef>(null);
+  const [runs, run] = useRuns<{ by: number }>(EASE_OUT);
+
+  const follow = useEffectEvent(() => {
+    if (still || height === 0 || !card.current) return;
+    const by = placeOf(card.current).height - height;
+    if (by !== 0) run({ by });
+  });
+  useLayoutEffect(() => {
+    follow();
+  }, [step]);
+
+  return {
+    card,
+    shifts: runs.map(({ progress, by }) => ({
+      translateY: progress.interpolate({
+        inputRange: [0, 1],
+        outputRange: [by, 0],
+      }),
+    })),
+    gap: runs.reduce((total, { by }) => total + Math.max(0, -by), 0),
+  };
+}
 
 interface Props {
   visible: boolean;
@@ -39,55 +123,97 @@ interface Props {
   children: ReactNode;
 }
 
-export function Sheet({
-  visible,
-  title,
-  step = '',
-  aside,
-  onBack,
-  onClose,
-  children,
-}: Props) {
+type Content = Pick<Props, 'title' | 'step' | 'aside' | 'onBack' | 'children'>;
+
+function useHeld(visible: boolean, content: Content): Content {
+  const [held, setHeld] = useState(content);
+  const { title, step, aside, onBack, children } = content;
+  const changed =
+    held.title !== title ||
+    held.step !== step ||
+    held.aside !== aside ||
+    held.onBack !== onBack ||
+    held.children !== children;
+  if (visible && changed) setHeld(content);
+  return visible ? content : held;
+}
+
+export function Sheet({ visible, onClose, ...content }: Props) {
+  const {
+    title,
+    step = '',
+    aside,
+    onBack,
+    children,
+  } = useHeld(visible, content);
   const { name, colors } = useTheme();
+  const rise = useRise(visible);
+  const { card, shifts, gap } = useResizing(step, rise.height);
   const room = useRef<ViewRef>(null);
   const [layer, setLayer] = useState<Layer | null>(null);
+  const dismiss = layer?.onDismiss ?? onBack ?? onClose;
   const host = useMemo(() => ({ room, show: setLayer }), []);
 
   return (
     <Modal
-      visible={visible}
+      visible={rise.mounted}
       transparent
-      animationType="slide"
+      animationType="none"
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={layer?.onDismiss ?? onBack ?? onClose}
+      onRequestClose={visible ? dismiss : undefined}
     >
       <LayerContext value={host}>
-        <View ref={room} collapsable={false} style={styles.room}>
+        <View
+          ref={room}
+          collapsable={false}
+          pointerEvents={visible ? 'auto' : 'none'}
+          style={styles.room}
+        >
           <KeyboardAvoider
             style={styles.screen}
             accessibilityElementsHidden={layer !== null}
             importantForAccessibility={layer ? 'no-hide-descendants' : 'auto'}
           >
-            <Pressable
-              accessible={false}
-              importantForAccessibility="no"
-              onPress={onClose}
+            <Animated.View
               style={[
-                styles.scrim,
+                StyleSheet.absoluteFill,
                 { backgroundColor: SCENES[name].duneNearShade },
+                rise.scrim,
               ]}
-            />
-            <View
+            >
+              <Pressable
+                accessible={false}
+                importantForAccessibility="no"
+                onPress={onClose}
+                style={styles.scrim}
+              />
+            </Animated.View>
+            <Animated.View
+              ref={card}
+              testID={SHEET_CARD_ID}
+              collapsable={false}
               accessibilityViewIsModal
+              onLayout={rise.onLayout}
               style={[
                 styles.card,
                 {
                   backgroundColor: colors.background,
                   borderColor: colors.border,
                 },
+                rise.card,
+                { transform: [...rise.card.transform, ...shifts] },
               ]}
             >
+              {gap > 0 ? (
+                <View
+                  testID={SHEET_GAP_ID}
+                  style={[
+                    styles.gap,
+                    { height: gap, backgroundColor: colors.background },
+                  ]}
+                />
+              ) : null}
               <View style={styles.header}>
                 <Turn order={step} style={styles.heading}>
                   {onBack ? (
@@ -124,10 +250,10 @@ export function Sheet({
                   <Icon name="close" size={ICON_SIZE.lg} color={colors.text} />
                 </Pressable>
               </View>
-              <Turn order={step} style={styles.content}>
+              <Turn whole order={step} style={styles.content}>
                 {children}
               </Turn>
-            </View>
+            </Animated.View>
           </KeyboardAvoider>
           {layer?.node}
         </View>
@@ -178,14 +304,19 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   scrim: {
-    ...StyleSheet.absoluteFill,
-    opacity: OPACITY.scrim,
+    flex: 1,
   },
   card: {
     maxHeight: MAX_HEIGHT,
     borderTopWidth: BORDER_WIDTH,
     borderTopLeftRadius: RADIUS.card,
     borderTopRightRadius: RADIUS.card,
+  },
+  gap: {
+    position: 'absolute',
+    top: '100%',
+    left: 0,
+    right: 0,
   },
   header: {
     flexDirection: 'row',
@@ -210,6 +341,7 @@ const styles = StyleSheet.create({
   },
   content: {
     flexShrink: 1,
+    overflow: 'hidden',
   },
   title: {
     flexShrink: 1,

@@ -20,7 +20,7 @@ export function SyncNotice() {
   const notice = syncNotice({ status, pending });
 
   return (
-    <Rows ground="background">
+    <Rows>
       {notice ? (
         <View style={styles.wrap}>
           <Notice text={notice.text} {...LOOKS[notice.kind]} />

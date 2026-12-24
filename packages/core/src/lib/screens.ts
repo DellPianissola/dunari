@@ -12,6 +12,10 @@ export const SCREENS = [
 
 export type ScreenKey = (typeof SCREENS)[number]['key'];
 
+export const SCREEN_LABELS = Object.fromEntries(
+  SCREENS.map(({ key, label }) => [key, label]),
+) as Record<ScreenKey, string>;
+
 export const SCREEN_TEXTS = {
   accumulated: 'Saldo acumulado',
   incomes: 'Entradas',
@@ -43,6 +47,7 @@ export const SCREEN_TEXTS = {
   syncOffline: 'Sem conexão. As mudanças serão enviadas quando ela voltar.',
   syncFailed: 'Não foi possível sincronizar.',
   loadFailed: 'Não foi possível carregar seus dados.',
+  openFailed: 'Não foi possível abrir. Tente de novo.',
   loadOffline: 'Sem conexão. Não foi possível carregar seus dados.',
   info: 'Informação',
   mainNav: 'Principal',

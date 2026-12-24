@@ -2,6 +2,7 @@ import {
   createContext,
   type ReactNode,
   useContext,
+  useDeferredValue,
   useMemo,
   useState,
 } from 'react';
@@ -23,14 +24,13 @@ interface FilteredSpace extends SpaceValue {
 interface FilterValue {
   filter: LedgerFilter;
   setFilter(filter: LedgerFilter): void;
-  filtered: FilteredSpace | null;
 }
 
 const FilterContext = createContext<FilterValue>({
   filter: NO_FILTER,
   setFilter: () => undefined,
-  filtered: null,
 });
+const FilteredContext = createContext<FilteredSpace | null>(null);
 
 export function LedgerFilterProvider({ children }: { children: ReactNode }) {
   const space = useSpace();
@@ -41,30 +41,32 @@ export function LedgerFilterProvider({ children }: { children: ReactNode }) {
     () => prunedFilter(picked, categories, members),
     [picked, categories, members],
   );
-  const value = useMemo(
+  const value = useMemo(() => ({ filter, setFilter }), [filter]);
+  const applied = useDeferredValue(filter);
+  const filtered = useMemo(
     () => ({
-      filter,
-      setFilter,
-      filtered: {
-        ...filterLedger(space, filter, members),
-        filtering: isFiltering(filter),
-        filteringIncomes: reachesIncomes(filter),
-      },
+      ...filterLedger(space, applied, members),
+      filtering: isFiltering(applied),
+      filteringIncomes: reachesIncomes(applied),
     }),
-    [space, filter, members],
+    [space, applied, members],
   );
   return (
-    <FilterContext.Provider value={value}>{children}</FilterContext.Provider>
+    <FilterContext.Provider value={value}>
+      <FilteredContext.Provider value={filtered}>
+        {children}
+      </FilteredContext.Provider>
+    </FilterContext.Provider>
   );
 }
 
-export function useLedgerFilter(): Pick<FilterValue, 'filter' | 'setFilter'> {
+export function useLedgerFilter(): FilterValue {
   return useContext(FilterContext);
 }
 
 export function useFilteredSpace(): FilteredSpace {
   const space = useSpace();
-  const { filtered } = useContext(FilterContext);
+  const filtered = useContext(FilteredContext);
   return useMemo(
     () => filtered ?? { ...space, filtering: false, filteringIncomes: false },
     [filtered, space],

@@ -11,6 +11,7 @@ import {
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { Cents } from '../../components/Cents';
 import { DepositModal } from '../../components/DepositModal';
+import { MotionList } from '../../components/MotionList';
 import { Meter } from '../../components/Meter';
 import { ObjectiveModal } from '../../components/ObjectiveModal';
 import { Card } from '../../components/PageHeader';
@@ -82,20 +83,16 @@ export function ObjectivesCard({ month }: { month: YearMonth }) {
 
   return (
     <Card title={OBJECTIVE_TEXTS.section} info={OBJECTIVE_TEXTS.lead}>
-      {rows.length === 0 ? (
-        <p className="dunari-empty">{OBJECTIVE_TEXTS.none}</p>
-      ) : (
-        <ul className="dunari-goals">
-          {rows.map((row) => (
-            <ObjectiveItem
-              key={row.objective.id}
-              row={row}
-              onEdit={editing.open}
-              onDeposit={depositing.open}
-            />
-          ))}
-        </ul>
-      )}
+      <MotionList className="dunari-goals" empty={OBJECTIVE_TEXTS.none}>
+        {rows.map((row) => (
+          <ObjectiveItem
+            key={row.objective.id}
+            row={row}
+            onEdit={editing.open}
+            onDeposit={depositing.open}
+          />
+        ))}
+      </MotionList>
       <button
         type="button"
         className="dunari-add"

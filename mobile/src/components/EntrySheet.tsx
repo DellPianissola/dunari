@@ -40,7 +40,7 @@ export function EntrySheet({
 
   return (
     <Sheet visible={visible} title={title} onClose={onClose}>
-      {/* iOS keeps Modal children mounted until dismiss: no key, stale form. */}
+      {/* Sheet keeps its content until it has left: no key, stale form. */}
       <Fragment key={`${opening}:${targetId ?? NEW_TARGET}`}>
         {children}
       </Fragment>

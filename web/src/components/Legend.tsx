@@ -1,5 +1,5 @@
 import { formatCents } from '@dunari/core/lib/money';
-import { useListMotion } from '../motion/useListMotion';
+import { MotionList } from './MotionList';
 
 export interface LegendRow {
   key: string;
@@ -10,9 +10,8 @@ export interface LegendRow {
 }
 
 export function Legend({ rows }: { rows: LegendRow[] }) {
-  const list = useListMotion<HTMLUListElement>();
   return (
-    <ul ref={list} className="dunari-legend">
+    <MotionList className="dunari-legend">
       {rows.map((row) => (
         <li key={row.key}>
           <i style={{ background: row.color }} />
@@ -21,6 +20,6 @@ export function Legend({ rows }: { rows: LegendRow[] }) {
           <small>{row.percent}%</small>
         </li>
       ))}
-    </ul>
+    </MotionList>
   );
 }

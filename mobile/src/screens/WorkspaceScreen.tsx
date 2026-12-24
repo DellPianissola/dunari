@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { GoalView, ObjectiveView } from '@dunari/contracts/ledger';
 import type { ExpenseView, IncomeView } from '@dunari/core/api/spaces';
-import { addMonths, monthOf, yearOf } from '@dunari/core/lib/month';
+import { inYear, monthOf, yearOf } from '@dunari/core/lib/month';
 import { SCREENS, type ScreenKey } from '@dunari/core/lib/screens';
 import { LedgerFilterProvider } from '@dunari/core/sync/ledgerFilter';
 import { AccountSheet } from '../components/AccountSheet';
@@ -26,8 +26,6 @@ import { GoalsScreen } from './GoalsScreen';
 import { MonthScreen } from './MonthScreen';
 import { YearScreen } from './YearScreen';
 
-const MONTHS_IN_YEAR = 12;
-
 export function WorkspaceScreen() {
   const { colors } = useTheme();
   const [screen, setScreen] = useState<ScreenKey>('month');
@@ -50,6 +48,7 @@ export function WorkspaceScreen() {
       </Grow>
       <LedgerFilterProvider>
         <Turn
+          whole
           order={String(SCREENS.findIndex((item) => item.key === screen))}
           style={styles.body}
         >
@@ -76,11 +75,7 @@ export function WorkspaceScreen() {
           {screen === 'year' ? (
             <YearScreen
               year={yearOf(month)}
-              onYear={(year) =>
-                setMonth(
-                  addMonths(month, (year - yearOf(month)) * MONTHS_IN_YEAR),
-                )
-              }
+              onYear={(year) => setMonth(inYear(month, year))}
             />
           ) : null}
           {screen === 'goals' ? (

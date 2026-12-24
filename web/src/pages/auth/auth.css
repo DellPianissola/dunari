@@ -7,6 +7,7 @@
 }
 
 .dunari-auth-card {
+  view-transition-name: dunari-page;
   position: relative;
   isolation: isolate;
   margin-top: clamp(40px, 9svh, 104px);

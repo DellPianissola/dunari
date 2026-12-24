@@ -57,6 +57,22 @@ describe('ledger filter', () => {
     });
   });
 
+  it('shows the pick at once and filters the lists right after', () => {
+    const seen: string[] = [];
+    const { result } = renderHook(
+      () => {
+        const { filter, setFilter } = useLedgerFilter();
+        const { expenses } = useFilteredSpace();
+        seen.push(`${filter.name}:${expenses.length}`);
+        return setFilter;
+      },
+      { wrapper },
+    );
+    act(() => result.current({ ...NO_FILTER, name: 'alu' }));
+
+    expect(seen).toEqual([':2', 'alu:2', 'alu:1']);
+  });
+
   it('drops a picked category that is no longer offered', () => {
     const { result } = mount();
     act(() =>

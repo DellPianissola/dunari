@@ -1,6 +1,7 @@
 import {
   addMonths,
   dayIn,
+  inYear,
   monthLabel,
   monthOf,
   monthsBetween,
@@ -16,6 +17,12 @@ describe('month', () => {
     expect(addMonths('2026-03', 22)).toBe('2028-01');
     expect(monthsBetween('2026-11', '2027-02')).toBe(3);
     expect(monthsBetween('2027-02', '2026-11')).toBe(-3);
+  });
+
+  it('takes the same month to another year', () => {
+    expect(inYear('2026-12', 2027)).toBe('2027-12');
+    expect(inYear('2026-01', 2024)).toBe('2024-01');
+    expect(inYear('2026-05', 2026)).toBe('2026-05');
   });
 
   it('reads the month of a local date', () => {
