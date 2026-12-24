@@ -1,4 +1,6 @@
 import { readTheme, watchTheme } from '../theme';
+import { cellAt } from './figures';
+import { freshTrail } from './footprints';
 import { lightAt } from './palette';
 import { paintScene, sizeCanvas } from './picture';
 import { planRoute, type Route, type StopKey } from './route';
@@ -41,7 +43,12 @@ export function hangPostcards(): void {
         light: lightAt(route, scroll, theme),
         theme,
         time: 1,
-        gait: { pace: 1, facing: 1 },
+        gait: {
+          pace: 1,
+          facing: 1,
+          trail: freshTrail(cellAt(route, scroll), 1),
+          wormHeading: 1,
+        },
       });
     }
     document.documentElement.dataset.postcards = '';

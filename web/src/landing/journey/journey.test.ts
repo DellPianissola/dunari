@@ -30,6 +30,44 @@ function open({ still = false, pen = fakePen() as unknown } = {}): void {
   startJourney();
 }
 
+function spyPen(method: string) {
+  const calls = vi.fn();
+  const pen = new Proxy(fakePen(), {
+    get: (target, name) =>
+      name === method
+        ? (...args: unknown[]) => {
+            calls(...args);
+            return { addColorStop: () => undefined };
+          }
+        : Reflect.get(target, name),
+  });
+  return { pen, calls };
+}
+
+function openPlaying(pen: CanvasRenderingContext2D) {
+  let next: FrameRequestCallback = () => undefined;
+  let see: (entries: { isIntersecting: boolean }[]) => void = () => undefined;
+  vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => {
+    next = run;
+    return 1;
+  });
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(notify: typeof see) {
+        see = notify;
+      }
+      observe() {}
+    },
+  );
+  open({ pen });
+  see([{ isIntersecting: true }]);
+  let now = 1000;
+  return (frames: number) => {
+    for (let frame = 0; frame < frames; frame += 1) next((now += 1000 / 60));
+  };
+}
+
 describe('startJourney', () => {
   beforeEach(() => {
     document.body.innerHTML = renderPage('/index.html', null, {}).body;
@@ -50,6 +88,7 @@ describe('startJourney', () => {
   });
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     scrollTo.mockClear();
     scrollBy.mockClear();
     delete root.dataset.journey;
@@ -82,42 +121,37 @@ describe('startJourney', () => {
   });
 
   it('draws every frame while walking and half of them at rest', () => {
-    let next: FrameRequestCallback = () => undefined;
-    let see: (entries: { isIntersecting: boolean }[]) => void = () => undefined;
-    vi.stubGlobal('requestAnimationFrame', (run: FrameRequestCallback) => {
-      next = run;
-      return 1;
-    });
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(notify: typeof see) {
-          see = notify;
-        }
-        observe() {}
-      },
-    );
-    const clear = vi.fn();
-    const pen = new Proxy(fakePen(), {
-      get: (target, name) =>
-        name === 'createLinearGradient'
-          ? () => {
-              clear();
-              return { addColorStop: () => undefined };
-            }
-          : Reflect.get(target, name),
-    });
-    open({ pen });
-    see([{ isIntersecting: true }]);
-    let now = 1000;
+    const { pen, calls } = spyPen('createLinearGradient');
+    const play = openPlaying(pen);
     const drawn = (frames: number) => {
-      clear.mockClear();
-      for (let frame = 0; frame < frames; frame += 1) next((now += 1000 / 60));
-      return clear.mock.calls.length;
+      calls.mockClear();
+      play(frames);
+      return calls.mock.calls.length;
     };
     expect(drawn(60)).toBe(30);
     vi.stubGlobal('scrollY', 2000);
     expect(drawn(20)).toBe(20);
+  });
+
+  it('brings the worm back turned around, and backing up while in sight', () => {
+    const { pen, calls } = spyPen('scale');
+    const play = openPlaying(pen);
+    const { from, to } = route.leap;
+    const headingAt = (scroll: number) => {
+      vi.stubGlobal('scrollY', scroll);
+      play(200);
+      calls.mockClear();
+      play(4);
+      return calls.mock.calls.find(
+        ([x, y]) => Math.abs(x) === 1 && y === 1,
+      )?.[0];
+    };
+    const middle = (from + to) / 2;
+    expect(headingAt(middle)).toBe(1);
+    expect(headingAt(middle - 100)).toBe(1);
+    expect(headingAt(to + 300)).toBeUndefined();
+    expect(headingAt(middle)).toBe(-1);
+    expect(headingAt(middle + 100)).toBe(-1);
   });
 
   it('travels to the chapter of a link', () => {

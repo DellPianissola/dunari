@@ -11,7 +11,7 @@ export interface Point {
   y: number;
 }
 
-interface Knot extends Point {
+export interface Knot extends Point {
   scroll: number;
 }
 
@@ -36,7 +36,7 @@ const COMPACT_WIDTH = 760;
 const GROUND = { wide: 0.76, compact: 0.9 };
 const DEPTH = 1.3;
 
-function glide(knots: Knot[]): (scroll: number) => Point {
+export function glide(knots: Knot[]): (scroll: number) => Point {
   const legs = knots.slice(1).map((knot, index) => {
     const from = knots[index];
     const length = knot.scroll - from.scroll;

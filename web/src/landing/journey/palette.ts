@@ -1,6 +1,6 @@
 import { SCENES } from '../../../../brand/scene';
 import { PALETTE, THEMES, type ThemeName } from '../../../../brand/theme';
-import { between, mix, smooth } from './math';
+import { around, mix, remember } from './math';
 import type { Route } from './route';
 import type { TravelerTones } from './traveler';
 import type { WormTones } from './worm';
@@ -73,30 +73,71 @@ const DUSK: Hour = {
   nearShade: dark.duneNearShade,
 };
 
+const GOLDEN: Hour = {
+  skyTop: blend(light.skyTop, light.sun, 0.3),
+  skyMiddle: blend(light.skyBottom, light.sun, 0.25),
+  skyBottom: blend(light.skyBottom, light.sun, 0.5),
+  sun: light.sun,
+  moon: light.moon,
+  far: blend(light.duneFar, light.duneShade, 0.45),
+  middle: blend(light.duneMid, light.duneShade, 0.65),
+  lit: blend(light.duneLit, light.duneShade, 0.45),
+  shade: blend(light.duneShade, dark.duneShade, 0.45),
+  near: light.duneNear,
+  nearShade: light.duneNearShade,
+};
+
+const blendHours = (from: Hour, to: Hour, t: number) =>
+  Object.fromEntries(
+    (Object.keys(from) as (keyof Hour)[]).map((tone) => [
+      tone,
+      blend(from[tone], to[tone], t),
+    ]),
+  ) as Hour;
+
+const TWILIGHT = blendHours(DUSK, CAMPFIRE, 0.5);
+
 export interface Light {
   hour: Hour;
   night: number;
   dusk: number;
 }
 
+interface Moment extends Light {
+  scroll: number;
+}
+
+const MORNING = blendHours(DAY, GOLDEN, 0.25);
+
+const momentsOf = remember(
+  ({ stops, leap, view }: Route): Record<ThemeName, Moment[]> => {
+    const { hero, month, year, together } = stops;
+    const camp = { scroll: together.scroll, hour: CAMPFIRE, night: 1, dusk: 0 };
+    return {
+      dark: [{ scroll: hero.scroll, hour: NIGHT, night: 1, dusk: 0 }, camp],
+      light: [
+        { scroll: hero.scroll, hour: DAY, night: 0, dusk: 0 },
+        { scroll: month.scroll, hour: MORNING, night: 0, dusk: 0 },
+        {
+          scroll: month.scroll + view.width * 0.7,
+          hour: GOLDEN,
+          night: 0,
+          dusk: 0.3,
+        },
+        { scroll: leap.from, hour: DUSK, night: 0, dusk: 1 },
+        { scroll: year.scroll, hour: TWILIGHT, night: 0.45, dusk: 0.55 },
+        camp,
+      ],
+    };
+  },
+);
+
 export function lightAt(route: Route, scroll: number, theme: ThemeName): Light {
-  const { installments, together } = route.stops;
-  const w = route.view.width;
-  const dusk = smooth(between(scroll, installments.scroll, route.burrow.to));
-  const nightfall = smooth(
-    between(scroll, together.scroll - w * 1.3, together.scroll - w * 0.2),
-  );
-  const start = theme === 'dark' ? NIGHT : DAY;
-  const hour = Object.fromEntries(
-    (Object.keys(NIGHT) as (keyof Hour)[]).map((tone) => [
-      tone,
-      blend(blend(start[tone], DUSK[tone], dusk), CAMPFIRE[tone], nightfall),
-    ]),
-  ) as Hour;
+  const [from, to, t] = around(momentsOf(route)[theme], scroll);
   return {
-    hour,
-    night: Math.max(nightfall, theme === 'dark' ? 1 - dusk : 0),
-    dusk: dusk * (1 - nightfall),
+    hour: blendHours(from.hour, to.hour, t),
+    night: mix(from.night, to.night, t),
+    dusk: mix(from.dusk, to.dusk, t),
   };
 }
 

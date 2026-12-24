@@ -1,8 +1,9 @@
-import { mix, scatter, smooth, TURN } from './math';
+import { clamp, type Heading, mix, scatter, smooth, TURN } from './math';
 import type { Point } from './route';
 
 const SPACING = 0.07;
 const RING = 0.36;
+const SQUEEZE = 1.5;
 const TEETH = [
   { count: 30, from: 0.8, reach: 0.34 },
   { count: 24, from: 0.58, reach: 0.28 },
@@ -22,23 +23,36 @@ export interface WormTones {
 
 type Pen = CanvasRenderingContext2D;
 
+interface WormPose {
+  girth: number;
+  length: number;
+  heading: Heading;
+  travelled: number;
+  time: number;
+  gape: number;
+  tones: WormTones;
+}
+
 interface Slice extends Point {
   nx: number;
   ny: number;
   radius: number;
-  back: number;
 }
 
 function slices(
   spot: (behind: number) => Point,
-  girth: number,
-  length: number,
+  { girth, length, heading, travelled, time }: WormPose,
 ): Slice[] {
   const step = girth * SPACING;
   const count = Math.ceil(length / step);
-  const points = Array.from({ length: count + 1 }, (_, index) =>
-    spot(index * step),
-  );
+  const crawl = (travelled / girth) * 0.5 + time * 1.3;
+  const wave = (back: number) => back / (girth * SQUEEZE) - crawl;
+  const points = Array.from({ length: count + 1 }, (_, index) => {
+    const back = index * step;
+    const squeeze = Math.sin(wave(back)) * Math.min(1, back / (girth * 3));
+    const { x, y } = spot(back + squeeze * girth * 0.3);
+    return { x: x * heading, y };
+  });
   return points.map((point, index) => {
     const ahead = points[Math.max(0, index - 2)];
     const behind = points[Math.min(count, index + 2)];
@@ -47,15 +61,22 @@ function slices(
     const size = Math.hypot(dx, dy) || 1;
     const back = index * step;
     const tail = smooth(Math.min(1, (length - back) / (length * 0.6)));
+    const tip = Math.sqrt(clamp((length - back) / (girth * 0.5)));
     const near = Math.min(1, back / (girth * 2.6));
     const neck = 0.86 + 0.14 * near + 0.16 * Math.sin(near * Math.PI);
+    const swell = 1 - Math.cos(wave(back)) * 0.06 * near;
     const ring = Math.abs(Math.sin((back / (girth * RING)) * (Math.PI / 2)));
     return {
       ...point,
       nx: -dy / size,
       ny: dx / size,
-      back,
-      radius: girth * mix(0.12, 1, tail) * neck * (0.965 + 0.035 * ring),
+      radius:
+        girth *
+        mix(0.12, 1, tail) *
+        tip *
+        neck *
+        swell *
+        (0.965 + 0.035 * ring),
     };
   });
 }
@@ -86,15 +107,10 @@ function band(pen: Pen, slice: Slice, bulge: number): void {
   );
 }
 
-function maw(
-  pen: Pen,
-  front: Slice,
-  girth: number,
-  tones: WormTones,
-  time: number,
-): void {
-  const open = 1 + Math.sin(time * 1.7) * 0.03;
-  const depth = 0.5;
+function maw(pen: Pen, front: Slice, { girth, gape, tones }: WormPose): void {
+  const open = 0.94 + gape * 0.12;
+  const depth = 0.44 + gape * 0.1;
+  const bite = 1.25 - gape * 0.45;
   pen.save();
   pen.translate(front.x, front.y);
   pen.rotate(Math.atan2(-front.nx, front.ny));
@@ -123,7 +139,7 @@ function maw(
     pen.beginPath();
     for (let tooth = 0; tooth < count; tooth += 1) {
       const angle = ((tooth + row * 0.5) / count) * TURN;
-      const length = reach * (0.8 + scatter(tooth, 40 + row) * 0.3);
+      const length = reach * bite * (0.8 + scatter(tooth, 40 + row) * 0.3);
       const width = (TURN / count) * 0.36;
       const spot = (radius: number, turn: number) =>
         [
@@ -150,13 +166,12 @@ function maw(
 export function paintWormBody(
   pen: Pen,
   spot: (behind: number) => Point,
-  girth: number,
-  length: number,
-  tones: WormTones,
-  time: number,
+  pose: WormPose,
 ): void {
-  const body = slices(spot, girth, length);
+  const { girth, heading, tones } = pose;
+  const body = slices(spot, pose);
   pen.save();
+  pen.scale(heading, 1);
   pen.lineCap = 'butt';
   pen.lineJoin = 'round';
   pen.fillStyle = tones.hide;
@@ -196,6 +211,6 @@ export function paintWormBody(
   }
   pen.stroke();
   pen.restore();
-  maw(pen, body[0], girth, tones, time);
+  maw(pen, body[0], pose);
   pen.restore();
 }

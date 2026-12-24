@@ -1,4 +1,4 @@
-import { TURN } from './math';
+import { type Heading, TURN } from './math';
 import type { Point } from './route';
 
 const HEIGHT = 104;
@@ -21,7 +21,7 @@ export interface TravelerTones {
 interface Pose {
   walked: number;
   pace: number;
-  facing: number;
+  facing: Heading;
   time: number;
   ground: (ahead: number) => number;
 }

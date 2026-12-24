@@ -1,4 +1,5 @@
-import { between, clamp, mix, scatter, TURN } from './math';
+import { wear } from './footprints';
+import { between, clamp, scatter, TURN } from './math';
 import {
   blend,
   travelerTones,
@@ -7,16 +8,11 @@ import {
   GLOW,
   PAPER,
   SAND,
-  WORM,
 } from './palette';
-import type { Point, Route } from './route';
+import type { Route } from './route';
 import { disc, type Frame } from './scenery';
 import { heightAt } from './terrain';
 import { paintSitting, paintTraveler } from './traveler';
-import { paintWormBody } from './worm';
-
-const GRAINS = 60;
-const FOOTPRINTS = 14;
 
 const figureSize = ({ compact, view }: Route) =>
   compact
@@ -37,6 +33,11 @@ export function walkerAt(route: Route, scroll: number): number {
   );
 }
 
+const strideOf = (route: Route) => figureSize(route) * 0.26;
+
+export const cellAt = (route: Route, scroll: number) =>
+  Math.round(walkerAt(route, scroll) / strideOf(route));
+
 export function paintWalker(frame: Frame): void {
   const { pen, route, terrain, camera, scroll, light, time, gait } = frame;
   const walker = walkerAt(route, scroll);
@@ -44,15 +45,15 @@ export function paintWalker(frame: Frame): void {
   const surface = (x: number) => heightAt(terrain.walk, x);
 
   pen.fillStyle = light.hour.nearShade;
-  const step = size * 0.26;
-  const latest = Math.floor(walker / step);
-  for (let index = 1; index <= FOOTPRINTS; index += 1) {
-    const at = (latest - index) * step;
-    pen.globalAlpha = 0.32 * (1 - index / FOOTPRINTS);
+  const stride = strideOf(route);
+  const { prints } = gait.trail;
+  prints.forEach((print, index) => {
+    const at = print * stride;
+    pen.globalAlpha = 0.32 * wear(prints.length - 1 - index);
     pen.beginPath();
     pen.ellipse(
       at - camera.x,
-      surface(at) - camera.y + ((latest - index) % 2 ? 4 : 9),
+      surface(at) - camera.y + (print % 2 ? 4 : 9),
       size * 0.05,
       size * 0.018,
       Math.atan((surface(at + 4) - surface(at - 4)) / 8),
@@ -60,7 +61,7 @@ export function paintWalker(frame: Frame): void {
       TURN,
     );
     pen.fill();
-  }
+  });
   pen.globalAlpha = 1;
 
   const foot = surface(walker);
@@ -179,117 +180,4 @@ export function paintCamp(frame: Frame): void {
     );
   }
   pen.globalAlpha = 1;
-}
-
-const girthOf = ({ compact, view }: Route) =>
-  compact
-    ? Math.min(view.width * 0.13, view.height * 0.075)
-    : view.height * 0.1;
-
-export function paintBurrow(frame: Frame): void {
-  const { pen, route, camera, scroll, time } = frame;
-  const { width: w, height: h } = route.view;
-  const { from, to } = route.burrow;
-  const t = between(scroll, from, to + w * 0.3);
-  if (t <= 0 || t >= 1 || camera.y < h * 0.4) return;
-  const girth = girthOf(route);
-  const length = girth * 17;
-  const lane = route.depth + h * (route.compact ? 0.86 : 0.8);
-  const origin = route.stops.installments.at.x;
-  const head = origin + mix(-w * 0.1, w * 1.05 + length * 0.55, t);
-  paintWormBody(
-    pen,
-    (behind) => {
-      const x = head - behind;
-      return {
-        x: x - camera.x,
-        y:
-          lane -
-          camera.y +
-          Math.sin(x / (girth * 2.7)) * girth * 0.42 +
-          Math.sin(time * 1.6 + x / (girth * 1.9)) * girth * 0.05,
-      };
-    },
-    girth,
-    length,
-    WORM,
-    time,
-  );
-}
-
-function leapPath(route: Route): { length: number; at(d: number): Point } {
-  const { leap, ground, view, compact } = route;
-  const drop = view.height * 0.5;
-  const top = view.height * (compact ? 0.4 : 0.36);
-  const points: (Point & { far: number })[] = [];
-  let far = 0;
-  const add = (x: number, y: number) => {
-    const last = points[points.length - 1];
-    if (last) far += Math.hypot(x - last.x, y - last.y);
-    points.push({ x, y, far });
-  };
-  const base = ground + drop;
-  for (let step = 0; step <= 80; step += 1) {
-    const angle = (step / 80) * Math.PI;
-    add(
-      leap.x - Math.cos(angle) * leap.half,
-      base - Math.sin(angle) ** 0.8 * (base - top),
-    );
-  }
-  return {
-    length: far,
-    at(distance) {
-      const last = points.length - 1;
-      if (distance <= 0) return { x: points[0].x, y: points[0].y - distance };
-      if (distance >= far)
-        return { x: points[last].x, y: points[last].y + distance - far };
-      const index = points.findIndex((point) => point.far >= distance);
-      const [a, b] = [points[index - 1], points[index]];
-      const t = (distance - a.far) / (b.far - a.far);
-      return { x: mix(a.x, b.x, t), y: mix(a.y, b.y, t) };
-    },
-  };
-}
-
-const paths = new WeakMap<Route, ReturnType<typeof leapPath>>();
-
-export function paintLeap(frame: Frame): void {
-  const { pen, route, camera, scroll, light, time } = frame;
-  const { from, to, x, half } = route.leap;
-  const t = between(scroll, from, to);
-  if (t <= 0 || t >= 1) return;
-  const path = paths.get(route) ?? leapPath(route);
-  paths.set(route, path);
-  const girth = girthOf(route) * 0.95;
-  const length = girth * 11;
-  const head = mix(route.view.height * 0.2, path.length + length, t);
-  paintWormBody(
-    pen,
-    (behind) => {
-      const point = path.at(head - behind);
-      return { x: point.x - camera.x, y: point.y - camera.y };
-    },
-    girth,
-    length,
-    WORM,
-    time,
-  );
-
-  const spray = (at: number, since: number) => {
-    if (since <= 0 || since >= 1) return;
-    pen.fillStyle = light.hour.lit;
-    for (let index = 0; index < GRAINS; index += 1) {
-      const push = (scatter(index, 21) - 0.5) * girth * 6;
-      const height = girth * (1 + scatter(index, 22) * 3.2);
-      disc(
-        pen,
-        at - camera.x + (scatter(index, 24) - 0.5) * girth * 2 + push * since,
-        route.ground - camera.y - height * 4 * since * (1 - since) + 8,
-        girth * (0.03 + scatter(index, 23) * 0.13) * (1 - since * 0.5),
-      );
-    }
-  };
-  const reach = path.length + length;
-  spray(x - half, between(t, 0.12, 0.42));
-  spray(x + half, between(t, (path.length * 0.76) / reach, 0.95));
 }

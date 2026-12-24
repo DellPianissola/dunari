@@ -76,7 +76,7 @@ export function pageOf({ stage, world, bar }: Elements): Page {
         'site-night',
         overNight &&
           dawn < 0.5 &&
-          scroll > route.stops.installments.scroll - height * 0.5,
+          scroll > route.stops.installments.scroll - height * 0.7,
       );
       for (const { element, key } of chapters) {
         const away =

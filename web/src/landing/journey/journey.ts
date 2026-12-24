@@ -1,12 +1,14 @@
 import { readTheme, watchTheme } from '../theme';
 import { wireControls } from './controls';
-import { walkerAt } from './figures';
-import { clamp } from './math';
+import { cellAt, walkerAt } from './figures';
+import { freshTrail, tread } from './footprints';
+import { clamp, type Heading, headingOf } from './math';
 import { type Elements, findElements, pageOf } from './page';
 import { lightAt } from './palette';
 import { paintScene, sizeCanvas } from './picture';
 import { hangPostcards } from './postcards';
 import { planRoute, type StopKey, type View } from './route';
+import { turnWorm } from './sandworm';
 import { shapeTerrain } from './terrain';
 
 const CATCH_UP = 7;
@@ -45,7 +47,8 @@ function travel(elements: Elements): void {
   let route = planRoute(viewOf(stage));
   let terrain = shapeTerrain(route);
   let theme = readTheme();
-  let facing = 1;
+  let facing: Heading = 1;
+  let wormHeading: Heading = 1;
   let pace = 0;
   let previous = 0;
 
@@ -65,6 +68,7 @@ function travel(elements: Elements): void {
   const arrival = page.stopFor(window.location.hash);
   if (arrival) travelTo(arrival, 'instant');
   let shown = wanted();
+  let trail = freshTrail(cellAt(route, shown), facing);
 
   const resize = () => {
     const view = viewOf(stage);
@@ -76,6 +80,7 @@ function travel(elements: Elements): void {
     settle();
     window.scrollTo(0, track.offsetTop + progress * route.length);
     shown = wanted();
+    trail = freshTrail(cellAt(route, shown), facing);
   };
 
   const tick = (now: number) => {
@@ -85,11 +90,13 @@ function travel(elements: Elements): void {
     const elapsed = Math.min((now - previous) / 1000, LONGEST_FRAME);
     previous = now;
     const move = (goal - shown) * (1 - Math.exp(-elapsed * CATCH_UP));
-    if (Math.abs(move) > 0.4) facing = Math.sign(move);
+    if (Math.abs(move) > 0.4) facing = headingOf(move);
+    wormHeading = turnWorm(route, shown, wormHeading, facing);
     const speed = walkerAt(route, shown + move) - walkerAt(route, shown);
     const wish = clamp(Math.abs(speed) / 1.2);
     pace += (wish - pace) * (1 - Math.exp(-elapsed * SETTLE));
     shown = Math.abs(goal - shown) < 0.2 ? goal : shown + move;
+    trail = tread(trail, cellAt(route, shown));
     paintScene({
       pen,
       route,
@@ -99,7 +106,7 @@ function travel(elements: Elements): void {
       light: lightAt(route, shown, theme),
       theme,
       time: now / 1000,
-      gait: { pace, facing },
+      gait: { pace, facing, trail, wormHeading },
     });
     page.follow(route, shown);
   };

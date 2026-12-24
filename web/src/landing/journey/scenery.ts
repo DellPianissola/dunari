@@ -6,10 +6,27 @@ import {
   markFills,
 } from '../../../../brand/mark';
 import type { ThemeName } from '../../../../brand/theme';
-import { between, clamp, mix, scatter, smooth, TURN } from './math';
+import type { Trail } from './footprints';
+import { heavensOf } from './heavens';
+import {
+  between,
+  clamp,
+  type Heading,
+  mix,
+  scatter,
+  smooth,
+  TURN,
+} from './math';
 import { type Light, markDeep, pageColor, SAND, SOIL, PAPER } from './palette';
 import type { Point, Route } from './route';
 import type { Ridge, Terrain } from './terrain';
+
+export interface Gait {
+  pace: number;
+  facing: Heading;
+  trail: Trail;
+  wormHeading: Heading;
+}
 
 export interface Frame {
   pen: CanvasRenderingContext2D;
@@ -20,7 +37,7 @@ export interface Frame {
   light: Light;
   theme: ThemeName;
   time: number;
-  gait: { pace: number; facing: number };
+  gait: Gait;
 }
 
 export const FLOODED = 0.24;
@@ -39,7 +56,15 @@ export function disc(
   pen.fill();
 }
 
-export function paintSky({ pen, route, camera, light, time }: Frame): void {
+export function paintSky({
+  pen,
+  route,
+  scroll,
+  camera,
+  light,
+  theme,
+  time,
+}: Frame): void {
   const { width: w, height: h } = route.view;
   const { hour, night: dark, dusk } = light;
   const sky = pen.createLinearGradient(0, 0, 0, h * 0.76);
@@ -54,7 +79,7 @@ export function paintSky({ pen, route, camera, light, time }: Frame): void {
     pen.fillStyle = PAPER;
     for (let index = 0; index < STARS; index += 1) {
       const span = w * 1.1;
-      const drift = scatter(index, 1) * span - camera.x * 0.02;
+      const drift = scatter(index, 1) * span - camera.x * 0.04;
       const x = ((drift % span) + span) % span;
       const y = scatter(index, 2) * h * 1.7 - h * 0.9;
       if (y < 0 || y > h) continue;
@@ -66,28 +91,16 @@ export function paintSky({ pen, route, camera, light, time }: Frame): void {
   }
 
   const unit = Math.min(w, h);
-  const { month, together } = route.stops;
-  const { compact } = route;
-  const surface = route.leap.x - w * 0.8;
-  const x = camera.x;
-  const climb = smooth(between(x, w * 0.4, month.at.x + w * 0.8));
-  const low = x > surface;
-  const turn = between(x, together.at.x - w * 1.1, together.at.x - w * 0.05);
-  const night = turn > 0.5;
-  const set = smooth(clamp(turn * 2));
-  const rise = smooth(clamp(turn * 2 - 1));
-  const sunX = night ? (compact ? 0.86 : 0.47) : low ? 0.6 : 0.8;
-  const sunY = night
-    ? mix(1, compact ? 0.66 : 0.52, rise)
-    : low
-      ? mix(0.6, 1, set)
-      : mix(0.58, 0.5, climb);
-  const radius = unit * (night ? 0.065 : low ? 0.22 : 0.15);
-
-  pen.fillStyle = hour.moon;
-  disc(pen, w * sunX + radius * 1.6, h * sunY - radius * 0.85, radius * 0.32);
-  pen.fillStyle = hour.sun;
-  disc(pen, w * sunX, h * sunY, radius);
+  const { sun, moon } = heavensOf(route, theme);
+  for (const orb of [sun(scroll), moon(scroll)]) {
+    if (!orb) continue;
+    const { x, y } = orb;
+    const radius = orb.radius * unit;
+    pen.fillStyle = hour.moon;
+    disc(pen, w * x + radius * 1.6, h * y - radius * 0.85, radius * 0.32);
+    pen.fillStyle = hour.sun;
+    disc(pen, w * x, h * y, radius);
+  }
 }
 
 function trace(

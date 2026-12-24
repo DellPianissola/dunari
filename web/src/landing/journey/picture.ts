@@ -1,6 +1,7 @@
-import { paintBurrow, paintCamp, paintLeap, paintWalker } from './figures';
+import { paintCamp, paintWalker } from './figures';
 import { between } from './math';
 import type { View } from './route';
+import { paintBurrow, paintLeap } from './sandworm';
 import {
   FLOODED,
   type Frame,

@@ -55,6 +55,10 @@ Recomendação: **C agora, com a porta pronta para B**.
 - A landing é uma **travessia pelas dunas**: a rolagem leva a câmera para o lado, para baixo da
   areia e de volta à superfície, até a paisagem virar a marca. Um viajante de manto
   atravessa o cenário e um verme da areia faz o papel da parcela, que anda por baixo e reaparece.
+- O **dia passa com a rolagem**: no tema claro, manhã, tarde, pôr do sol e noite. O sol começa no alto e
+  só desce; a lua nasce depois que ele se põe. No tema escuro é uma noite só, com a lua descendo.
+- O verme **só vira fora da tela**. À vista, quem volta o vê dar ré; fora dela, ele passa a acompanhar
+  o sentido do viajante.
 - A paisagem conta a história e não carrega dado. Os números ficam em cartões de HTML com a cara do
   app (o mês, as parcelas, o ano, os gastos da casa), um por parada, ao lado do texto.
 - O texto continua em HTML e na ordem de leitura; a paisagem é um canvas desenhado por
