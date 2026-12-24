@@ -1,7 +1,6 @@
 import type { ExpenseView } from '@dunari/core/api/spaces';
 import {
   buildExpense,
-  emptyExpenseForm,
   ENTRY_TEXTS,
   expenseFormOf,
 } from '@dunari/core/lib/entryForms';
@@ -21,26 +20,30 @@ export function ExpenseSheet({ visible, expense, month, onClose }: Props) {
   return (
     <EntrySheet
       visible={visible}
-      title={expense ? ENTRY_TEXTS.editExpense : ENTRY_TEXTS.newExpense}
+      title={ENTRY_TEXTS.editExpense}
       targetId={expense?.id ?? null}
       onClose={onClose}
     >
-      <ExpenseForm expense={expense} month={month} onClose={onClose} />
+      {expense ? (
+        <ExpenseForm expense={expense} month={month} onClose={onClose} />
+      ) : null}
     </EntrySheet>
   );
 }
 
-function ExpenseForm({ expense, month, onClose }: Omit<Props, 'visible'>) {
+interface FormProps extends Omit<Props, 'visible'> {
+  expense: ExpenseView;
+}
+
+function ExpenseForm({ expense, month, onClose }: FormProps) {
   const { saveExpense, removeExpense } = useSpace();
-  const { values, set } = useFormValues(() =>
-    expense ? expenseFormOf(expense) : emptyExpenseForm(),
-  );
+  const { values, set } = useFormValues(() => expenseFormOf(expense));
 
   return (
     <EntryForm
       built={buildExpense(values, month, expense)}
       onSave={(fields) => saveExpense(expense, fields, month)}
-      onRemove={expense ? () => removeExpense(expense.id) : undefined}
+      onRemove={() => removeExpense(expense.id)}
       onClose={onClose}
     >
       <ExpenseFields values={values} set={set} expense={expense} />

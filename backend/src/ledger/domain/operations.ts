@@ -5,6 +5,7 @@ import {
   CATEGORY_COLORS,
   CATEGORY_ICONS,
   CATEGORY_NAME_MAX_LENGTH,
+  CUSTOM_COLOR,
 } from '../../spaces/domain/default-categories';
 
 export const LEDGER_LIMITS = {
@@ -202,10 +203,14 @@ export function incomeViolation(data: Raw): string | null {
 const oneOf = (list: readonly string[], value: unknown): value is string =>
   typeof value === 'string' && list.includes(value);
 
+const isCategoryColor = (value: unknown): boolean =>
+  oneOf(CATEGORY_COLORS, value) ||
+  (typeof value === 'string' && CUSTOM_COLOR.test(value));
+
 export function categoryViolation(data: Raw): string | null {
   return (
     nameViolation(data.name, CATEGORY_NAME_MAX_LENGTH) ??
-    (oneOf(CATEGORY_COLORS, data.color) ? null : 'Cor inválida.') ??
+    (isCategoryColor(data.color) ? null : 'Cor inválida.') ??
     (oneOf(CATEGORY_ICONS, data.icon) ? null : 'Ícone inválido.') ??
     (data.archived === undefined || typeof data.archived === 'boolean'
       ? null

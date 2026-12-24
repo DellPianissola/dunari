@@ -1,5 +1,5 @@
 import { type CSSProperties, type ReactNode, useId, useState } from 'react';
-import { Button, TextInput } from '@mantine/core';
+import { Button, TextInput, VisuallyHidden } from '@mantine/core';
 import type { SpaceView } from '@dunari/contracts/spaces';
 import { ACCOUNT_TEXTS } from '@dunari/core/lib/account';
 import { ENTRY_TEXTS, NAME_MAX_LENGTH } from '@dunari/core/lib/entryForms';
@@ -17,13 +17,23 @@ interface ChoiceProps {
   name: string;
   option: ChoiceOption;
   checked: boolean;
+  compact?: boolean;
   onChange(): void;
 }
 
-export function Choice({ type, name, option, checked, onChange }: ChoiceProps) {
+export function Choice({
+  type,
+  name,
+  option,
+  checked,
+  compact = false,
+  onChange,
+}: ChoiceProps) {
   return (
     <label
       className="dunari-choice"
+      data-compact={compact ? '' : undefined}
+      title={compact ? option.label : undefined}
       style={
         option.tone
           ? ({ '--choice-tone': option.tone } as CSSProperties)
@@ -32,7 +42,7 @@ export function Choice({ type, name, option, checked, onChange }: ChoiceProps) {
     >
       <input type={type} name={name} checked={checked} onChange={onChange} />
       {option.icon}
-      {option.label}
+      {compact ? <VisuallyHidden>{option.label}</VisuallyHidden> : option.label}
     </label>
   );
 }
@@ -41,6 +51,7 @@ interface ChoiceGroupProps {
   legend: string;
   options: ChoiceOption[];
   value: string | null;
+  compact?: boolean;
   onChange(value: string): void;
 }
 
@@ -48,6 +59,7 @@ export function ChoiceGroup({
   legend,
   options,
   value,
+  compact,
   onChange,
 }: ChoiceGroupProps) {
   const name = useId();
@@ -55,11 +67,12 @@ export function ChoiceGroup({
   return (
     <fieldset role="radiogroup" aria-labelledby={legendId}>
       <legend id={legendId}>{legend}</legend>
-      <div className="dunari-choices">
+      <div className="dunari-choices" data-compact={compact ? '' : undefined}>
         {options.map((option) => (
           <Choice
             key={option.value}
             type="radio"
+            compact={compact}
             name={name}
             option={option}
             checked={value === option.value}

@@ -50,6 +50,12 @@ describe('OpeningModal', () => {
     });
   });
 
+  it('names the dialog by its title alone', () => {
+    open();
+    expect(screen.getByRole('dialog', { name: 'Saldo inicial' })).toBeVisible();
+    expect(button('Informação: Saldo inicial')).toBeVisible();
+  });
+
   it('keeps the month of the one already saved when the amount changes', () => {
     const { saveOpening } = open({ openingBalances: [SAVED] });
 

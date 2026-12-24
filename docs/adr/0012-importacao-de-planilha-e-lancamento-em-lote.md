@@ -65,9 +65,10 @@ por gasto.
   nome e o dia são reconhecidos em qualquer ordem de coluna. O único número da linha é o
   valor, mesmo parecendo dia; data (`15/03/2026`) vira o dia; `3/10` vira parcelado.
 - A grade leva até 200 linhas por vez, o teto de um lote de sincronização.
-- No app, "Lançar vários" em Lançamentos abre a mesma regra em outro desenho: um gasto aberto
-  por vez, os demais recolhidos numa linha com nome e valor. Não há colar da planilha nem a
-  escrita `3/10`: a parcela inicial tem campo próprio. "Novo gasto" segue abrindo um gasto só.
+- No app, "Novo gasto" abre a mesma regra em outro desenho (2026-12-24): um gasto aberto por vez,
+  em três linhas de campos, e os demais recolhidos numa linha com nome e valor. "Outro" abre o
+  próximo. Não há fluxo separado para lançar vários. Não há colar da planilha nem a escrita
+  `3/10`: a parcela inicial tem campo próprio.
 
 **Quem vê a importação** (2026-12-23)
 

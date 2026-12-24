@@ -35,23 +35,25 @@ export function ObjectiveRow({ row, onEdit, onDeposit }: Props) {
         onPress={() => onEdit(objective)}
       />
       <Meter label={objective.name} percent={row.percent} color={tone} />
-      <Text
-        style={[
-          styles.state,
-          { color: row.reached ? colors.positive : colors.muted },
-        ]}
-      >
-        {row.reached
-          ? OBJECTIVE_TEXTS.reached
-          : `${OBJECTIVE_TEXTS.left} ${formatCents(row.leftCents)}`}
-      </Text>
-      <Button
-        label={OBJECTIVE_TEXTS.deposit}
-        accessibilityLabel={`${OBJECTIVE_TEXTS.deposit}: ${objective.name}`}
-        onPress={() => onDeposit(objective)}
-        variant="quiet"
-        icon="plus"
-      />
+      <View style={styles.foot}>
+        <Text
+          style={[
+            styles.state,
+            { color: row.reached ? colors.positive : colors.muted },
+          ]}
+        >
+          {row.reached
+            ? OBJECTIVE_TEXTS.reached
+            : `${OBJECTIVE_TEXTS.left} ${formatCents(row.leftCents)}`}
+        </Text>
+        <Button
+          label={OBJECTIVE_TEXTS.deposit}
+          accessibilityLabel={`${OBJECTIVE_TEXTS.deposit}: ${objective.name}`}
+          onPress={() => onDeposit(objective)}
+          variant="quiet"
+          icon="plus"
+        />
+      </View>
     </View>
   );
 }
@@ -60,7 +62,13 @@ const styles = StyleSheet.create({
   objective: {
     gap: SPACING[3],
   },
+  foot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING[3],
+  },
   state: {
+    flex: 1,
     fontFamily: FONTS.medium,
     fontSize: FONT_SIZE.small,
   },

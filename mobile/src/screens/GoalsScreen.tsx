@@ -76,11 +76,12 @@ export function GoalsScreen({
       </TileStack>
       <Card
         title={`${GOAL_TEXTS.ofMonth} ${monthLabel(month)}`}
+        info={GOAL_TEXTS.noGoalsLead}
         aside={
           rows.length ? `${totals.percent}% ${GOAL_TEXTS.ofPlanned}` : undefined
         }
       >
-        {rows.length === 0 ? <MutedLine text={GOAL_TEXTS.noGoalsLead} /> : null}
+        {rows.length === 0 ? <MutedLine text={GOAL_TEXTS.noGoals} /> : null}
         {rows.map((row) => (
           <GoalRow
             key={row.goal.id}
@@ -114,8 +115,7 @@ export function GoalsScreen({
           }))}
         />
       </Card>
-      <Card title={OBJECTIVE_TEXTS.section}>
-        <MutedLine text={OBJECTIVE_TEXTS.lead} />
+      <Card title={OBJECTIVE_TEXTS.section} info={OBJECTIVE_TEXTS.lead}>
         {objectives.length === 0 ? (
           <MutedLine text={OBJECTIVE_TEXTS.none} />
         ) : null}

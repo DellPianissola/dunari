@@ -1,19 +1,9 @@
-import type { ReactNode } from 'react';
-import {
-  KeyboardAvoidingView,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
+import { KeyboardAvoidingView, type ViewProps } from 'react-native';
 
-interface Props {
-  children: ReactNode;
-  style?: StyleProp<ViewStyle>;
-}
-
-export function KeyboardAvoider({ children, style }: Props) {
+export function KeyboardAvoider({ children, ...view }: ViewProps) {
   return (
     // Edge-to-edge Android never resizes the window: `height` hides the fields.
-    <KeyboardAvoidingView behavior="padding" style={style}>
+    <KeyboardAvoidingView behavior="padding" {...view}>
       {children}
     </KeyboardAvoidingView>
   );

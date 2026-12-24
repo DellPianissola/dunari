@@ -6,7 +6,7 @@ import type {
   OpeningBalanceFields,
 } from '@dunari/contracts/ledger';
 import type { SpaceMemberView, SpaceView } from '@dunari/contracts/spaces';
-import { type CategoryColor, categoryOf } from './categories';
+import { categoryOf, type PaletteColor } from './categories';
 import { percents } from './money';
 import {
   addMonths,
@@ -64,7 +64,7 @@ export const SPENDER_COLORS = [
   'teal',
   'plum',
   'sky',
-] as const satisfies readonly CategoryColor[];
+] as const satisfies readonly PaletteColor[];
 
 export const LEDGER_TEXTS = {
   both: 'Os dois',
@@ -186,6 +186,20 @@ function shares<T>(
   return rows.map((row, index) => ({ ...row, percent: parts[index] }));
 }
 
+export function inPlace<T extends { id: string }>(
+  items: T[],
+  shares: Share<T>[],
+): Share<T>[] {
+  return items.map(
+    (item) =>
+      shares.find((share) => share.item.id === item.id) ?? {
+        item,
+        cents: 0,
+        percent: 0,
+      },
+  );
+}
+
 export function byCategory(
   entries: MonthEntry[],
   categories: CategoryView[],
@@ -203,7 +217,7 @@ export interface Spender {
 }
 
 export interface ColoredSpender extends Spender {
-  color: CategoryColor;
+  color: PaletteColor;
 }
 
 export interface SpenderOption {
@@ -265,16 +279,20 @@ export function spenderName(
   );
 }
 
+export function coloredSpenders(members: SpaceMemberView[]): ColoredSpender[] {
+  return creditedSpenders(members).map((spender, index) => ({
+    ...spender,
+    color: SPENDER_COLORS[index % SPENDER_COLORS.length],
+  }));
+}
+
 export function byMember(
   entries: MonthEntry[],
   members: SpaceMemberView[],
 ): Share<ColoredSpender>[] {
   return shares(
     entries,
-    creditedSpenders(members).map((spender, index) => ({
-      ...spender,
-      color: SPENDER_COLORS[index % SPENDER_COLORS.length],
-    })),
+    coloredSpenders(members),
     (spender, entry) =>
       spenderIdOf(members, entry.expense.spentById) === spender.id,
   );

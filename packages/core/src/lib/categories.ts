@@ -1,4 +1,7 @@
 import type { CategoryView } from '@dunari/contracts/ledger';
+import type { CustomColor } from '../../../../brand/theme';
+
+export type { CustomColor };
 
 export const CATEGORY_COLORS = [
   'copper',
@@ -15,26 +18,91 @@ export const CATEGORY_COLORS = [
 
 export const CATEGORY_ICONS = [
   'home',
+  'building',
+  'key',
+  'sofa',
+  'bed',
+  'tools',
+  'plant',
   'cart',
-  'car',
-  'receipt',
-  'ticket',
-  'utensils',
-  'heart',
-  'repeat',
   'bag',
+  'package',
+  'utensils',
+  'coffee',
+  'pizza',
+  'beer',
+  'apple',
+  'cake',
+  'car',
+  'fuel',
+  'parking',
+  'bus',
+  'bike',
+  'plane',
+  'beach',
+  'map',
+  'receipt',
+  'bolt',
+  'droplet',
+  'flame',
+  'wifi',
+  'phone',
+  'laptop',
+  'tv',
+  'repeat',
+  'ticket',
+  'movie',
+  'music',
+  'gamepad',
+  'camera',
+  'ball',
+  'barbell',
+  'heart',
+  'pill',
+  'stethoscope',
+  'tooth',
+  'scissors',
+  'sparkles',
+  'shirt',
+  'diamond',
+  'baby',
+  'paw',
+  'people',
+  'gift',
+  'church',
+  'book',
+  'school',
+  'briefcase',
+  'card',
+  'bank',
+  'coins',
+  'piggy',
+  'chart',
+  'shield',
+  'umbrella',
+  'star',
   'dots',
 ] as const;
 
 export const CATEGORY_NAME_MAX_LENGTH = 40;
 
-export type CategoryColor = (typeof CATEGORY_COLORS)[number];
+export type PaletteColor = (typeof CATEGORY_COLORS)[number];
+export type CategoryColor = PaletteColor | CustomColor;
 export type CategoryIcon = (typeof CATEGORY_ICONS)[number];
 
+const isPaletteColor = (color: string): color is PaletteColor =>
+  (CATEGORY_COLORS as readonly string[]).includes(color);
+
+export const isCustomColor = (color: string): color is CustomColor =>
+  /^#[0-9a-f]{6}$/i.test(color);
+
+export function customColorOf(typed: string): CustomColor | null {
+  const color = `#${typed.trim().replace(/^#/, '').toUpperCase()}`;
+  return isCustomColor(color) ? color : null;
+}
+
 export function categoryColorKey(color: string): CategoryColor {
-  return (CATEGORY_COLORS as readonly string[]).includes(color)
-    ? (color as CategoryColor)
-    : 'slate';
+  return isPaletteColor(color) || isCustomColor(color) ? color : 'slate';
 }
 
 export function categoryIconKey(icon: string): CategoryIcon {
@@ -51,15 +119,16 @@ export function archivedCategories(categories: CategoryView[]): CategoryView[] {
   return listedCategories(categories).filter((category) => category.archived);
 }
 
-export function colorPicker(categories: CategoryView[]): () => CategoryColor {
-  const used = new Map<CategoryColor, number>(
+export function colorPicker(categories: CategoryView[]): () => PaletteColor {
+  const used = new Map<PaletteColor, number>(
     CATEGORY_COLORS.map((color) => [color, 0]),
   );
-  const take = (color: CategoryColor) =>
+  const take = (color: PaletteColor) =>
     used.set(color, (used.get(color) ?? 0) + 1);
-  activeCategories(categories).forEach((category) =>
-    take(categoryColorKey(category.color)),
-  );
+  activeCategories(categories)
+    .map((category) => categoryColorKey(category.color))
+    .filter(isPaletteColor)
+    .forEach(take);
   return () => {
     const [color] = [...used].sort((a, b) => a[1] - b[1])[0];
     take(color);

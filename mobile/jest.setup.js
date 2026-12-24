@@ -20,4 +20,7 @@ jest.mock('expo-network', () => ({
     isInternetReachable: true,
   })),
 }));
+require('react-native').AccessibilityInfo.isReduceMotionEnabled.mockResolvedValue(
+  true,
+);
 process.env.EXPO_PUBLIC_WEB_URL = 'https://dunari.test';

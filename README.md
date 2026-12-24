@@ -51,7 +51,14 @@ npm install
 cd mobile && npx expo start
 ```
 
-O app roda num development build (`eas build --profile development`), não no Expo Go.
+O app roda num development build, não no Expo Go. Gere o APK uma vez e instale no celular; ele fica
+ao lado do app da loja, como "Dunari (dev)":
+
+```sh
+cd mobile && npx eas-cli@28 build --profile development --platform android
+```
+
+Refaça só quando entrar um módulo nativo ou mudar o `app.config.ts`.
 
 ## Checagens
 

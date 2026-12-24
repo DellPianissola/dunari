@@ -92,25 +92,27 @@ export function GoalRow({ row, month, onEdit }: Props) {
         color={row.met ? colors.positive : colors.accent}
       />
       <DoneField key={month} row={row} month={month} />
-      <Text
-        style={[
-          styles.state,
-          { color: row.met ? colors.positive : colors.muted },
-        ]}
-      >
-        {row.met
-          ? GOAL_TEXTS.met
-          : `${GOAL_TEXTS.remaining} ${formatCents(row.remainingCents)}`}
-      </Text>
-      {!row.met && row.targetCents > 0 ? (
-        <Button
-          label={GOAL_TEXTS.markDone}
-          accessibilityLabel={`${GOAL_TEXTS.markDone}: ${goal.name}`}
-          onPress={() => setGoalDone(goal.id, month, row.targetCents)}
-          variant="quiet"
-          icon="check"
-        />
-      ) : null}
+      <View style={styles.foot}>
+        <Text
+          style={[
+            styles.state,
+            { color: row.met ? colors.positive : colors.muted },
+          ]}
+        >
+          {row.met
+            ? GOAL_TEXTS.met
+            : `${GOAL_TEXTS.remaining} ${formatCents(row.remainingCents)}`}
+        </Text>
+        {!row.met && row.targetCents > 0 ? (
+          <Button
+            label={GOAL_TEXTS.markDone}
+            accessibilityLabel={`${GOAL_TEXTS.markDone}: ${goal.name}`}
+            onPress={() => setGoalDone(goal.id, month, row.targetCents)}
+            variant="quiet"
+            icon="check"
+          />
+        ) : null}
+      </View>
     </View>
   );
 }
@@ -119,7 +121,13 @@ const styles = StyleSheet.create({
   goal: {
     gap: SPACING[3],
   },
+  foot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING[3],
+  },
   state: {
+    flex: 1,
     fontFamily: FONTS.medium,
     fontSize: FONT_SIZE.small,
   },

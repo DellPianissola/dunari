@@ -1,3 +1,4 @@
+import { contrastRatio, mixed } from './contrast';
 import tokens from './tokens.json';
 
 export type ThemeName = 'light' | 'dark';
@@ -19,8 +20,35 @@ export const SIZE = tokens.size;
 
 export type CategoryColorKey = keyof typeof tokens.category;
 
-export function categoryHex(key: CategoryColorKey, theme: ThemeName): string {
-  return tokens.category[key][theme];
+export type CustomColor = `#${string}`;
+
+const isPalette = (
+  color: CategoryColorKey | CustomColor,
+): color is CategoryColorKey => color in tokens.category;
+
+const GRAPHIC_CONTRAST = 3;
+const INK_STEP = 0.05;
+
+function readable(color: CustomColor, theme: ThemeName): string {
+  const { surface, surfaceRaised, background, text } = THEMES[theme];
+  for (let ink = 0; ink < 1; ink += INK_STEP) {
+    const hex = mixed(text, color, ink);
+    const tinted = mixed(hex, surface, tokens.opacity.categoryTint);
+    const clear = [surface, surfaceRaised, background, tinted].every(
+      (backdrop) => contrastRatio(hex, backdrop) >= GRAPHIC_CONTRAST,
+    );
+    if (clear) return hex.toUpperCase();
+  }
+  return text;
+}
+
+export function categoryHex(
+  color: CategoryColorKey | CustomColor,
+  theme: ThemeName,
+): string {
+  return isPalette(color)
+    ? tokens.category[color][theme]
+    : readable(color, theme);
 }
 
 export const FONT_SIZE = tokens.fontSize;

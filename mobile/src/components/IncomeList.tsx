@@ -9,6 +9,7 @@ import { useTheme } from '../theme/theme';
 import { Button } from './Button';
 import { Card, MutedLine } from './Card';
 import { ListRow } from './ListRow';
+import { Turn } from './Turn';
 
 interface Props {
   month: YearMonth;
@@ -23,22 +24,24 @@ export function IncomeList({ month, onAdd, onEdit }: Props) {
 
   return (
     <Card title={SCREEN_TEXTS.monthIncomes}>
-      {rows.length === 0 ? (
-        <MutedLine text={emptyText('incomes', filteringIncomes)} />
-      ) : (
-        <View>
-          {rows.map((income) => (
-            <ListRow
-              key={income.id}
-              name={income.name}
-              caption={incomeCaption(income, space)}
-              cents={income.amountCents}
-              amountColor={colors.positive}
-              onPress={() => onEdit(income)}
-            />
-          ))}
-        </View>
-      )}
+      <Turn order={month}>
+        {rows.length === 0 ? (
+          <MutedLine text={emptyText('incomes', filteringIncomes)} />
+        ) : (
+          <View>
+            {rows.map((income) => (
+              <ListRow
+                key={income.id}
+                name={income.name}
+                caption={incomeCaption(income, space)}
+                cents={income.amountCents}
+                amountColor={colors.positive}
+                onPress={() => onEdit(income)}
+              />
+            ))}
+          </View>
+        )}
+      </Turn>
       <Button
         label={SCREEN_TEXTS.addIncome}
         onPress={onAdd}

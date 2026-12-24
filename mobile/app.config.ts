@@ -27,6 +27,10 @@ const SPLASH_MARK_WIDTH = 140;
 const config: ExpoConfig = {
   name: isDevelopment ? `${identity.name} (dev)` : identity.name,
   slug: 'dunari',
+  owner: 'dellpianissola',
+  extra: {
+    eas: { projectId: '904c6c9a-de0b-4e6a-9509-e1654e65ca88' },
+  },
   scheme: isDevelopment ? `${identity.scheme}-dev` : identity.scheme,
   version,
   orientation: 'portrait',

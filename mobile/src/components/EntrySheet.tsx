@@ -1,5 +1,4 @@
 import { Fragment, type ReactNode, useState } from 'react';
-import type { KeyboardTypeOptions } from 'react-native';
 import {
   type Built,
   ENTRY_TEXTS,
@@ -8,7 +7,7 @@ import {
 import { Button } from './Button';
 import { RemoveButton, type RemoveLabels } from './RemoveButton';
 import { Sheet, SheetBody, SheetFooter } from './Sheet';
-import { TextField } from './TextField';
+import { TextField, type TextFieldProps } from './TextField';
 
 const NEW_TARGET = 'new';
 
@@ -109,16 +108,13 @@ export function EntryForm<F>({
   );
 }
 
-interface FieldProps {
-  value: string;
-  onChangeText: (text: string) => void;
-}
+type FieldProps = Omit<TextFieldProps, 'label'>;
 
 export function AmountField({
   label,
   keyboardType = 'decimal-pad',
   ...input
-}: FieldProps & { label: string; keyboardType?: KeyboardTypeOptions }) {
+}: TextFieldProps) {
   return (
     <TextField
       label={label}
@@ -130,10 +126,7 @@ export function AmountField({
   );
 }
 
-export function NameField({
-  placeholder,
-  ...input
-}: FieldProps & { placeholder: string }) {
+export function NameField({ placeholder, ...input }: FieldProps) {
   return (
     <TextField
       label={ENTRY_TEXTS.name}

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import {
   addRow,
@@ -15,11 +15,13 @@ import {
 import { formatCents, parseCents } from '@dunari/core/lib/money';
 import { monthLabel, type YearMonth } from '@dunari/core/lib/month';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { useSettle } from '../motion';
 import { BORDER_WIDTH, RADIUS, SPACING, useTheme } from '../theme/theme';
 import { Button } from './Button';
 import { MutedLine } from './Card';
 import { EntrySheet } from './EntrySheet';
 import { ExpenseFields } from './ExpenseFields';
+import { FieldCell, FieldRow } from './FieldRow';
 import { ListRow } from './ListRow';
 import { SheetBody, SheetFooter } from './Sheet';
 
@@ -32,28 +34,60 @@ interface Props {
 }
 
 export function BulkSheet({ visible, month, onClose }: Props) {
+  const typedRef = useRef(false);
+  const [leaving, setLeaving] = useState(false);
+  const leave = () => {
+    setLeaving(false);
+    onClose();
+  };
+
   return (
     <EntrySheet
       visible={visible}
       title={`${BULK_TEXTS.title} · ${monthLabel(month)}`}
       targetId={null}
-      onClose={onClose}
+      onClose={() => (typedRef.current ? setLeaving(true) : leave())}
     >
-      <BulkForm month={month} onClose={onClose} />
+      <BulkForm
+        month={month}
+        typedRef={typedRef}
+        leaving={leaving}
+        onStay={() => setLeaving(false)}
+        onLeave={leave}
+      />
     </EntrySheet>
   );
 }
 
-function BulkForm({ month, onClose }: Omit<Props, 'visible'>) {
+interface FormProps {
+  month: YearMonth;
+  typedRef: RefObject<boolean>;
+  leaving: boolean;
+  onStay: () => void;
+  onLeave: () => void;
+}
+
+function BulkForm({ month, typedRef, leaving, onStay, onLeave }: FormProps) {
   const { colors } = useTheme();
   const { addExpenses } = useSpace();
+  const settle = useSettle();
   const keys = useRef(0);
   const newKey = () => `row-${(keys.current += 1)}`;
   const [rows, setRows] = useState<BulkRow[]>(() => [emptyBulkRow(FIRST_KEY)]);
   const [open, setOpen] = useState(FIRST_KEY);
+  const [added, setAdded] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const build = buildBulk(rows, month);
   const status = bulkStatus(build);
+
+  useEffect(() => {
+    typedRef.current = build.filled > 0;
+  }, [typedRef, build.filled]);
+
+  function show(key: string) {
+    setAdded(null);
+    setOpen(key);
+  }
 
   const change = (key: string, patch: Partial<BulkRow>) =>
     setRows((current) =>
@@ -62,31 +96,33 @@ function BulkForm({ month, onClose }: Omit<Props, 'visible'>) {
 
   function add() {
     const next = addRow(rows, newKey);
+    settle();
     setRows(next);
-    setOpen(next[next.length - 1].key);
+    const { key } = next[next.length - 1];
+    setAdded(key);
+    setOpen(key);
   }
 
   function remove(key: string) {
     const next = removeRow(rows, key, newKey);
     setRows(next);
-    setOpen(next[next.length - 1].key);
+    show(next[next.length - 1].key);
   }
 
   function submit() {
     if (status) {
       setTried(true);
       const wrong = rows.find((row) => build.missing[row.key]);
-      if (wrong) setOpen(wrong.key);
+      if (wrong) show(wrong.key);
       return;
     }
     addExpenses(build.entries);
-    onClose();
+    onLeave();
   }
 
   return (
     <>
       <SheetBody>
-        <MutedLine text={BULK_TEXTS.leadTouch} />
         {rows.map((row, index) => {
           const line = BULK_TEXTS.row(index + 1);
           const missing = tried ? build.missing[row.key] : undefined;
@@ -97,7 +133,7 @@ function BulkForm({ month, onClose }: Omit<Props, 'visible'>) {
                 name={row.name.trim() || line}
                 caption={missing}
                 cents={parseCents(row.amount) ?? 0}
-                onPress={() => setOpen(row.key)}
+                onPress={() => show(row.key)}
               />
             );
           }
@@ -110,9 +146,10 @@ function BulkForm({ month, onClose }: Omit<Props, 'visible'>) {
                 values={row}
                 set={(patch) => change(row.key, patch)}
                 expense={null}
+                autoFocus={row.key === added}
               />
               {missing ? <MutedLine text={missing} /> : null}
-              {rows.length > 1 || !isBlankRow(row) ? (
+              {rows.length > 1 ? (
                 <Button
                   label={BULK_TEXTS.removeRow}
                   accessibilityLabel={`${BULK_TEXTS.removeRow}, ${line}`}
@@ -124,29 +161,54 @@ function BulkForm({ month, onClose }: Omit<Props, 'visible'>) {
             </View>
           );
         })}
-        <Button
-          label={BULK_TEXTS.addRow}
-          onPress={add}
-          disabled={isFull(rows)}
-          variant="quiet"
-          icon="plus"
-        />
         {isFull(rows) ? <MutedLine text={BULK_TEXTS.full} /> : null}
       </SheetBody>
-      <SheetFooter>
-        <MutedLine
-          text={`${bulkSummary(build.filled)} · ${formatCents(build.totalCents)}`}
-        />
-        <Button
-          label={
-            tried && status
-              ? status
-              : `${BULK_TEXTS.save} ${bulkSummary(build.filled)}`
-          }
-          onPress={submit}
-          disabled={build.filled === 0}
-        />
-      </SheetFooter>
+      {leaving ? (
+        <SheetFooter>
+          <MutedLine text={BULK_TEXTS.leaveHint} />
+          <FieldRow>
+            <FieldCell>
+              <Button
+                label={BULK_TEXTS.leave}
+                onPress={onLeave}
+                variant="danger"
+              />
+            </FieldCell>
+            <FieldCell>
+              <Button label={BULK_TEXTS.stay} onPress={onStay} />
+            </FieldCell>
+          </FieldRow>
+        </SheetFooter>
+      ) : (
+        <SheetFooter>
+          {rows.length > 1 ? (
+            <MutedLine
+              text={`${bulkSummary(build.filled)} · ${formatCents(build.totalCents)}`}
+            />
+          ) : null}
+          <FieldRow>
+            <Button
+              label={BULK_TEXTS.addShort}
+              accessibilityLabel={BULK_TEXTS.addRow}
+              onPress={add}
+              disabled={isFull(rows) || rows.some(isBlankRow)}
+              variant="quiet"
+              icon="plus"
+            />
+            <FieldCell>
+              <Button
+                label={
+                  tried && status
+                    ? status
+                    : `${BULK_TEXTS.save} ${bulkSummary(build.filled)}`
+                }
+                onPress={submit}
+                disabled={build.filled === 0}
+              />
+            </FieldCell>
+          </FieldRow>
+        </SheetFooter>
+      )}
     </>
   );
 }

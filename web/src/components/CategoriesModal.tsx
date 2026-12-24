@@ -5,7 +5,6 @@ import type { CategoryView } from '@dunari/contracts/ledger';
 import {
   activeCategories,
   archivedCategories,
-  CATEGORY_COLORS,
   CATEGORY_ICONS,
   CATEGORY_NAME_MAX_LENGTH,
 } from '@dunari/core/lib/categories';
@@ -16,7 +15,6 @@ import {
   type CategoryFormValues,
   categoryFormOf,
   categoryWrite,
-  COLOR_LABELS,
   emptyCategoryForm,
   ICON_LABELS,
   restoreRefusal,
@@ -24,14 +22,8 @@ import {
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { categoryColor, ICON_SIZE } from '../theme';
 import { CategoryBadge, CategoryIcon } from './CategoryIcon';
+import { ColorField } from './ColorField';
 import { ChoiceGroup, EntryFooter } from './EntryFormParts';
-
-const COLOR_OPTIONS = CATEGORY_COLORS.map((color) => ({
-  value: color,
-  label: COLOR_LABELS[color],
-  tone: categoryColor(color),
-  icon: <i aria-hidden className="dunari-swatch" />,
-}));
 
 interface FormProps {
   category: CategoryView | null;
@@ -70,15 +62,9 @@ function CategoryForm({ category, onDone }: FormProps) {
         value={values.name}
         onChange={(event) => set({ name: event.currentTarget.value })}
       />
+      <ColorField value={values.color} onChange={(color) => set({ color })} />
       <ChoiceGroup
-        legend={CATEGORY_TEXTS.color}
-        options={COLOR_OPTIONS}
-        value={values.color}
-        onChange={(color) =>
-          set({ color: color as CategoryFormValues['color'] })
-        }
-      />
-      <ChoiceGroup
+        compact
         legend={CATEGORY_TEXTS.icon}
         options={CATEGORY_ICONS.map((icon) => ({
           value: icon,

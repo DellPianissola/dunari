@@ -313,13 +313,26 @@ describe('categoryViolation', () => {
   it.each([
     { name: '' },
     { name: 'x'.repeat(categories.nameMaxLength + 1) },
-    { color: '#ff0000' },
+    { color: 'neon' },
+    { color: 7 },
     { icon: 'rocket' },
     { archived: 'true' },
     { archived: 1 },
     { archived: null },
   ])('refuses %p', (over) => {
     expect(categoryViolation({ ...categoryFields(), ...over })).not.toBeNull();
+  });
+});
+
+describe('custom category colour', () => {
+  it.each(categories.customColor.valid)('accepts %j', (color) => {
+    expect(categoryViolation({ ...categoryFields(), color })).toBeNull();
+  });
+
+  it.each(categories.customColor.invalid)('refuses %j', (color) => {
+    expect(categoryViolation({ ...categoryFields(), color })).toBe(
+      'Cor inválida.',
+    );
   });
 });
 

@@ -1,6 +1,11 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { barPercent } from '@dunari/core/lib/chart';
-import { shortMonth, type YearMonth } from '@dunari/core/lib/month';
+import {
+  monthNumber,
+  shortMonth,
+  type YearMonth,
+} from '@dunari/core/lib/month';
+import { useChartTween } from '../../viewport';
 import {
   BORDER_WIDTH,
   FONT_SIZE,
@@ -26,12 +31,29 @@ interface Props {
   rows: { month: YearMonth; cents: [number, number] }[];
 }
 
+const barKey = (month: YearMonth, index: number): string =>
+  `${monthNumber(month)}-${index}`;
+
 export function MonthBars({ title, series, rows }: Props) {
   const { colors } = useTheme();
   const peak = Math.max(...rows.flatMap((row) => row.cents));
+  const {
+    figures: heights,
+    ref,
+    look,
+  } = useChartTween(
+    Object.fromEntries(
+      rows.flatMap((row) =>
+        row.cents.map((cents, index) => [
+          barKey(row.month, index),
+          barPercent(cents, peak),
+        ]),
+      ),
+    ),
+  );
 
   return (
-    <View style={styles.chart}>
+    <View ref={ref} onLayout={look} style={styles.chart}>
       <View style={styles.legend}>
         {series.map((item) => (
           <View key={item.label} style={styles.legendItem}>
@@ -53,14 +75,14 @@ export function MonthBars({ title, series, rows }: Props) {
         {rows.map((row) => (
           <View key={row.month} style={styles.column}>
             <View style={[styles.bars, { borderColor: colors.border }]}>
-              {row.cents.map((cents, index) => (
+              {row.cents.map((_cents, index) => (
                 <View
                   key={series[index].label}
                   testID={`bar-${row.month}-${index}`}
                   style={[
                     styles.bar,
                     {
-                      height: `${barPercent(cents, peak)}%`,
+                      height: `${heights[barKey(row.month, index)] ?? 0}%`,
                       backgroundColor: series[index].color,
                     },
                   ]}

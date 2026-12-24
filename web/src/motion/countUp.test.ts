@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bezierEase, countAt } from './countUp';
+import { bezierEase, countAt } from '../../../brand/motion';
 
 describe('bezierEase', () => {
   const linear = bezierEase([0, 0, 1, 1]);

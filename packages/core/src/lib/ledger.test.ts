@@ -10,6 +10,8 @@ import {
   biggestEntries,
   byCategory,
   byMember,
+  coloredSpenders,
+  inPlace,
   carriedOver,
   dueCaption,
   dueLabel,
@@ -271,6 +273,20 @@ describe('shares', () => {
     expect(colorOf(entries, 'chani')).toBe('sand');
     expect(colorOf(reversed, 'chani')).toBe('sand');
     expect(colorOf(entries, EVERYONE)).toBe('teal');
+  });
+
+  it('keeps every item in its place, whoever spent more or nothing', () => {
+    const spenders = coloredSpenders(members);
+    const result = inPlace(spenders, byMember(entries, members));
+    expect(result.map((share) => share.item.id)).toEqual(
+      spenders.map((spender) => spender.id),
+    );
+    expect(result.find((share) => share.item.id === 'chani')?.cents).toBe(3000);
+    expect(result.find((share) => share.item.id === FORMER_MEMBER)).toEqual({
+      item: spenders.find((spender) => spender.id === FORMER_MEMBER),
+      cents: 0,
+      percent: 0,
+    });
   });
 
   it('rounds a set of shares so it sums to 100', () => {

@@ -11,6 +11,7 @@ export function MonthNavigator({ month, onChange }: Props) {
   return (
     <PeriodNavigator
       label={monthLabel(month)}
+      order={month}
       previousLabel={SCREEN_TEXTS.previousMonth}
       nextLabel={SCREEN_TEXTS.nextMonth}
       onPrevious={() => onChange(addMonths(month, -1))}

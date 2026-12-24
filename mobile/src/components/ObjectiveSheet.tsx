@@ -69,7 +69,6 @@ function ObjectiveForm({ objective, onClose }: Omit<Props, 'visible'>) {
       />
       <Choice
         label={OBJECTIVE_TEXTS.featured}
-        layout="segments"
         options={FEATURED_OPTIONS}
         value={values.featured ? FEATURED : PLAIN}
         onChange={(choice) => set({ featured: choice === FEATURED })}

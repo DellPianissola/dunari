@@ -1,7 +1,35 @@
-.dunari-goal-lead {
-  max-width: 46ch;
-  margin: 0;
+.dunari-explained {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dunari-info {
+  display: inline-grid;
+  place-items: center;
+  width: var(--dunari-touch-min);
+  height: var(--dunari-touch-min);
+  margin: calc(var(--dunari-space-5) * -1) 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
   color: var(--dunari-muted);
+  cursor: pointer;
+}
+
+.dunari-info:hover,
+.dunari-info[aria-expanded='true'] {
+  color: var(--dunari-accent);
+}
+
+.dunari-info:focus-visible {
+  outline: 2px solid var(--dunari-accent);
+  outline-offset: calc(var(--dunari-space-2) * -1);
+}
+
+.dunari-info-text {
+  margin: 0;
+  color: var(--dunari-text);
+  font-size: var(--dunari-font-size-label);
 }
 
 .dunari-import h3 {
@@ -588,6 +616,23 @@
 
 .dunari-choice:has(input:checked) .dunari-swatch {
   outline: 2px solid var(--dunari-background);
+}
+
+.dunari-choices[data-compact] {
+  overflow-y: auto;
+  max-height: calc(var(--dunari-touch-min) * 4);
+  gap: var(--dunari-space-2);
+}
+
+.dunari-choice[data-compact] {
+  justify-content: center;
+  width: var(--dunari-touch-min);
+  padding: 0;
+}
+
+.dunari-choice[data-compact] .dunari-swatch {
+  width: var(--dunari-space-7);
+  height: var(--dunari-space-7);
 }
 
 .dunari-hero-head {

@@ -1,9 +1,10 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { AccessibilityInfo, LayoutAnimation } from 'react-native';
 import { LedgerFilterProvider } from '@dunari/core/sync/ledgerFilter';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { freezeToday, THIS_MONTH } from '../../testing/clock';
 import { renderScreen } from '../../testing/render';
+import { field } from '../../testing/select';
 import {
   expenseView,
   incomeView,
@@ -50,8 +51,26 @@ const show = async (patch: Parameters<typeof spaceValue>[0] = {}) => {
 
 const search = () => screen.getByLabelText('Buscar por nome');
 const openFilters = () => fireEvent.press(screen.getByLabelText(/^Filtros/));
-const pick = (name: string) =>
-  fireEvent.press(screen.getByRole('checkbox', { name }));
+const GROUPS: Record<string, string> = {
+  Mercado: 'Categoria',
+  Moradia: 'Categoria',
+  'Todo mês': 'Pagamento',
+  Bia: 'Pessoa',
+};
+const back = () =>
+  act(async () => {
+    screen.container
+      .queryAll(
+        (node) => node.props.visible && 'onRequestClose' in node.props,
+      )[0]
+      .props.onRequestClose();
+  });
+const pick = async (name: string) => {
+  await fireEvent.press(field(GROUPS[name]));
+  await fireEvent.press(screen.getByRole('checkbox', { name }));
+  expect(screen.getByRole('checkbox', { name })).toBeChecked();
+  await back();
+};
 
 describe('FilterBar', () => {
   it('filters expenses and incomes by name, ignoring accents', async () => {
@@ -76,12 +95,19 @@ describe('FilterBar', () => {
     expect(screen.getByText('Aluguel')).toBeOnTheScreen();
   });
 
+  it('says each group takes everything until something is picked', async () => {
+    await show();
+    await openFilters();
+    expect(field('Pagamento')).toHaveAccessibleName('Pagamento: Todos');
+    expect(field('Categoria')).toHaveAccessibleName('Categoria: Todas');
+    expect(field('Pessoa')).toHaveAccessibleName('Pessoa: Todas');
+  });
+
   it('filters by category and counts what is picked', async () => {
     await show();
     await openFilters();
     await pick('Mercado');
 
-    expect(screen.getByRole('checkbox', { name: 'Mercado' })).toBeChecked();
     expect(screen.queryByText('Aluguel')).toBeNull();
     expect(screen.getByText('Feira')).toBeOnTheScreen();
     expect(screen.getByText('Salário')).toBeOnTheScreen();
@@ -172,7 +198,7 @@ describe('FilterBar', () => {
     await show({ space: SOLO_SPACE });
     await openFilters();
 
-    expect(screen.getByRole('checkbox', { name: 'Moradia' })).toBeOnTheScreen();
-    expect(screen.queryByRole('checkbox', { name: 'Ana' })).toBeNull();
+    expect(field('Categoria')).toBeOnTheScreen();
+    expect(screen.queryByRole('combobox', { name: /^Pessoa/ })).toBeNull();
   });
 });

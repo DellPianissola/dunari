@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { renderScreen } from '../../testing/render';
+import { choose } from '../../testing/select';
 import { expenseView, spaceValue } from '../../testing/space';
 import { ExpenseSheet } from './ExpenseSheet';
 
@@ -21,57 +22,36 @@ beforeEach(() => {
 describe('ExpenseSheet', () => {
   it('names what is missing on the disabled button and saves in cents', async () => {
     const onClose = jest.fn();
+    const expense = expenseView({ kind: 'ONE_OFF' });
     await renderScreen(
-      <ExpenseSheet visible expense={null} month={MONTH} onClose={onClose} />,
+      <ExpenseSheet
+        visible
+        expense={expense}
+        month={MONTH}
+        onClose={onClose}
+      />,
     );
+    await fireEvent.changeText(screen.getByLabelText('Valor'), '');
     expect(button('Informe o valor')).toBeDisabled();
 
     await fireEvent.changeText(screen.getByLabelText('Valor'), '1.200,50');
+    await fireEvent.changeText(screen.getByLabelText('Nome'), '');
     expect(button('Informe o nome')).toBeDisabled();
 
     await fireEvent.changeText(screen.getByLabelText('Nome'), 'Móveis');
-    expect(button('Escolha a categoria')).toBeDisabled();
-
-    await fireEvent.press(screen.getByRole('radio', { name: 'Moradia' }));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Ana' }));
+    await choose('Quem gastou', 'Ana');
     await fireEvent.press(button('Salvar'));
 
     expect(space.saveExpense).toHaveBeenCalledWith(
-      null,
-      {
+      expense,
+      expect.objectContaining({
         name: 'Móveis',
-        categoryId: 'home',
         spentById: 'ana',
-        startMonth: MONTH,
-        day: null,
-        kind: 'ONE_OFF',
         totalCents: 120050,
-        installments: null,
-        firstInstallment: null,
-        endMonth: null,
-      },
+      }),
       MONTH,
     );
     expect(onClose).toHaveBeenCalled();
-  });
-
-  it('limits the name to the length the API accepts', async () => {
-    await renderScreen(
-      <ExpenseSheet visible expense={null} month={MONTH} onClose={jest.fn()} />,
-    );
-    expect(screen.getByLabelText('Nome').props.maxLength).toBe(80);
-  });
-
-  it('asks for the installments only when the expense is paid in installments', async () => {
-    await renderScreen(
-      <ExpenseSheet visible expense={null} month={MONTH} onClose={jest.fn()} />,
-    );
-    expect(screen.queryByLabelText('Parcelas')).toBeNull();
-
-    await fireEvent.press(screen.getByRole('radio', { name: 'Parcelado' }));
-    expect(screen.getByLabelText('Parcelas')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Parcela deste mês')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Valor total')).toBeOnTheScreen();
   });
 
   it('does not ask again for the first installment of an expense already in installments', async () => {

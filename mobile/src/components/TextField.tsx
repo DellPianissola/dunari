@@ -15,6 +15,7 @@ import {
   TOUCH_MIN,
   useTheme,
 } from '../theme/theme';
+import { FieldLabel } from './FieldLabel';
 
 export type TextFieldRef = ComponentRef<typeof TextInput>;
 
@@ -22,7 +23,7 @@ export interface TextFieldInput extends TextInputProps {
   ref?: Ref<TextFieldRef>;
 }
 
-interface Props extends TextFieldInput {
+export interface TextFieldProps extends TextFieldInput {
   label: string;
   prefix?: string;
   next?: RefObject<TextFieldRef | null>;
@@ -36,12 +37,12 @@ export function TextField({
   trailing,
   style,
   ...input
-}: Props) {
+}: TextFieldProps) {
   const { colors } = useTheme();
 
   return (
     <View style={styles.field}>
-      <Text style={[styles.label, { color: colors.muted }]}>{label}</Text>
+      <FieldLabel text={label} />
       <View
         style={[
           styles.box,
@@ -74,10 +75,6 @@ export function TextField({
 const styles = StyleSheet.create({
   field: {
     gap: SPACING[1],
-  },
-  label: {
-    fontFamily: FONTS.medium,
-    fontSize: FONT_SIZE.label,
   },
   box: {
     minHeight: TOUCH_MIN + SPACING[0],

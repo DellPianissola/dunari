@@ -81,8 +81,7 @@ export function ObjectivesCard({ month }: { month: YearMonth }) {
   const rows = objectiveRows(objectives, deposits);
 
   return (
-    <Card title={OBJECTIVE_TEXTS.section}>
-      <p className="dunari-goal-lead">{OBJECTIVE_TEXTS.lead}</p>
+    <Card title={OBJECTIVE_TEXTS.section} info={OBJECTIVE_TEXTS.lead}>
       {rows.length === 0 ? (
         <p className="dunari-empty">{OBJECTIVE_TEXTS.none}</p>
       ) : (

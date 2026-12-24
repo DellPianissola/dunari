@@ -1,4 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { useChartTween } from '../../viewport';
 import { FONT_SIZE, FONTS, RADIUS, SPACING, useTheme } from '../../theme/theme';
 
 const HEIGHT = SPACING[7] + SPACING[0];
@@ -7,25 +8,43 @@ const LABEL_FROM_PERCENT = 14;
 export interface BarSegment {
   key: string;
   color: string;
-  weight: number;
   percent: number;
 }
 
 export function StackedBar({ segments }: { segments: BarSegment[] }) {
   const { colors } = useTheme();
+  const {
+    figures: widths,
+    ref,
+    look,
+  } = useChartTween(
+    Object.fromEntries(
+      segments.map((segment) => [segment.key, segment.percent]),
+    ),
+  );
 
   return (
-    <View style={[styles.bar, { backgroundColor: colors.surfaceRaised }]}>
+    <View
+      ref={ref}
+      onLayout={look}
+      style={[styles.bar, { backgroundColor: colors.surfaceRaised }]}
+    >
       {segments.map((segment) => (
         <View
           key={segment.key}
           style={[
             styles.segment,
-            { flex: segment.weight, backgroundColor: segment.color },
+            {
+              width: `${widths[segment.key] ?? 0}%`,
+              backgroundColor: segment.color,
+            },
           ]}
         >
           {segment.percent >= LABEL_FROM_PERCENT ? (
-            <Text style={[styles.label, { color: colors.onAccent }]}>
+            <Text
+              numberOfLines={1}
+              style={[styles.label, { color: colors.onAccent }]}
+            >
               {segment.percent}%
             </Text>
           ) : null}

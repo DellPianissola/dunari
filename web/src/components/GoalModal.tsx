@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from 'react';
+import { type FormEvent, useId, useState } from 'react';
 import { Modal, TextInput } from '@mantine/core';
 import type { GoalView } from '@dunari/contracts/ledger';
 import { ENTRY_TEXTS, NAME_MAX_LENGTH } from '@dunari/core/lib/entryForms';
@@ -16,6 +16,7 @@ import { monthLabel, type YearMonth } from '@dunari/core/lib/month';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { Cents } from './Cents';
 import { EntryFooter } from './EntryFormParts';
+import { Info } from './Info';
 
 interface FormProps {
   month: YearMonth;
@@ -31,6 +32,7 @@ function GoalForm({ month, incomeCents, goal, onClose }: FormProps) {
   );
   const set = (patch: Partial<GoalFormValues>) =>
     setValues((current) => ({ ...current, ...patch }));
+  const ruleId = useId();
   const built = buildGoal(values, month, goal);
   const fields = 'fields' in built ? built.fields : null;
 
@@ -53,8 +55,13 @@ function GoalForm({ month, incomeCents, goal, onClose }: FormProps) {
         onChange={(event) => set({ name: event.currentTarget.value })}
       />
 
-      <fieldset>
-        <legend>{GOAL_TEXTS.rule}</legend>
+      <div role="group" aria-labelledby={ruleId}>
+        <div className="dunari-explained">
+          <span id={ruleId} className="dunari-form-label">
+            {GOAL_TEXTS.rule}
+          </span>
+          <Info about={GOAL_TEXTS.rule} text={GOAL_TEXTS.ruleHint} />
+        </div>
         <div className="dunari-form-row">
           <TextInput
             aria-label={GOAL_TEXTS.fixed}
@@ -77,8 +84,7 @@ function GoalForm({ month, incomeCents, goal, onClose }: FormProps) {
             onChange={(event) => set({ percent: event.currentTarget.value })}
           />
         </div>
-        <p className="dunari-caption dunari-form-hint">{GOAL_TEXTS.ruleHint}</p>
-      </fieldset>
+      </div>
 
       <div className="dunari-goal-preview" data-ready={fields ? '' : undefined}>
         <span>

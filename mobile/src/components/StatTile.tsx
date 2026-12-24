@@ -10,6 +10,7 @@ import {
   SPACING,
   useTheme,
 } from '../theme/theme';
+import { Cents } from './Cents';
 import { Icon, type IconName } from './Icon';
 
 interface Props {
@@ -38,13 +39,12 @@ export function StatTile({ label, cents, color, icon }: Props) {
           {label}
         </Text>
       </View>
-      <Text
+      <Cents
+        value={cents}
         numberOfLines={1}
         adjustsFontSizeToFit
         style={[styles.value, { color }]}
-      >
-        {amount}
-      </Text>
+      />
     </View>
   );
 }

@@ -73,6 +73,24 @@ describe('CategoriesModal', () => {
     expect(button('Adicionar categoria')).toBeInTheDocument();
   });
 
+  it('takes any colour typed, and keeps the last good one while typing', () => {
+    const { saveCategory } = open();
+    fireEvent.click(button('Moradia'));
+
+    const field = screen.getByLabelText('Outra cor');
+    fireEvent.change(field, { target: { value: '#12ab9f' } });
+    fireEvent.change(field, { target: { value: '#12' } });
+    fireEvent.click(screen.getByRole('radio', { name: 'Pet' }));
+    fireEvent.click(button('Salvar categoria'));
+
+    expect(saveCategory).toHaveBeenCalledWith(home, {
+      name: 'Moradia',
+      color: '#12AB9F',
+      icon: 'paw',
+      archived: false,
+    });
+  });
+
   it('edits a category under its own name', () => {
     const { saveCategory } = open();
     fireEvent.click(button('Mercado'));

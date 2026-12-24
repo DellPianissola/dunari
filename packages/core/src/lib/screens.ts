@@ -44,6 +44,7 @@ export const SCREEN_TEXTS = {
   syncFailed: 'Não foi possível sincronizar.',
   loadFailed: 'Não foi possível carregar seus dados.',
   loadOffline: 'Sem conexão. Não foi possível carregar seus dados.',
+  info: 'Informação',
   mainNav: 'Principal',
   theme: 'Tema',
   themeLight: 'Claro',

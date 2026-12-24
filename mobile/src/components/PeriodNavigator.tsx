@@ -10,9 +10,11 @@ import {
   useTheme,
 } from '../theme/theme';
 import { Icon, type IconName } from './Icon';
+import { Turn } from './Turn';
 
 interface Props {
   label: string;
+  order: string;
   previousLabel: string;
   nextLabel: string;
   onPrevious: () => void;
@@ -21,6 +23,7 @@ interface Props {
 
 export function PeriodNavigator({
   label,
+  order,
   previousLabel,
   nextLabel,
   onPrevious,
@@ -46,12 +49,14 @@ export function PeriodNavigator({
       ]}
     >
       {step('chevron-left', previousLabel, onPrevious)}
-      <Text
-        accessibilityLiveRegion="polite"
-        style={[styles.label, { color: colors.text }]}
-      >
-        {label}
-      </Text>
+      <Turn order={order}>
+        <Text
+          accessibilityLiveRegion="polite"
+          style={[styles.label, { color: colors.text }]}
+        >
+          {label}
+        </Text>
+      </Turn>
       {step('chevron-right', nextLabel, onNext)}
     </View>
   );

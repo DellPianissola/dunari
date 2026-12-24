@@ -17,6 +17,7 @@ import { ObjectiveSheet } from '../components/ObjectiveSheet';
 import { OpeningSheet } from '../components/OpeningSheet';
 import { SyncNotice } from '../components/SyncNotice';
 import { TabBar } from '../components/TabBar';
+import { Turn } from '../components/Turn';
 import { useTheme } from '../theme/theme';
 import { useEditing } from '../components/useEditing';
 import { EntriesScreen } from './EntriesScreen';
@@ -47,7 +48,10 @@ export function WorkspaceScreen() {
       <SyncNotice />
       <EmailNag />
       <LedgerFilterProvider>
-        <View style={styles.body}>
+        <Turn
+          order={String(SCREENS.findIndex((item) => item.key === screen))}
+          style={styles.body}
+        >
           {screen === 'month' ? (
             <MonthScreen
               title={title}
@@ -64,8 +68,7 @@ export function WorkspaceScreen() {
               title={title}
               month={month}
               onMonth={setMonth}
-              onAddExpense={() => expense.edit(null)}
-              onAddExpenses={() => bulk.edit(null)}
+              onAddExpense={() => bulk.edit(null)}
               onEditExpense={expense.edit}
               onAddIncome={() => income.edit(null)}
               onEditIncome={income.edit}
@@ -94,7 +97,7 @@ export function WorkspaceScreen() {
               onDeposit={deposit.edit}
             />
           ) : null}
-        </View>
+        </Turn>
       </LedgerFilterProvider>
       <TabBar active={screen} onSelect={setScreen} />
       <ExpenseSheet

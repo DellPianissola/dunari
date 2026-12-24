@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { formatCents } from '@dunari/core/lib/money';
 import { FONT_SIZE, FONTS, SPACING, TOUCH_MIN, useTheme } from '../theme/theme';
+import { Cents } from './Cents';
 import { ColorDot } from './ColorDot';
 
 interface Props {
@@ -19,9 +19,7 @@ export function ShareRow({ color, name, cents, percent }: Props) {
       <Text numberOfLines={1} style={[styles.name, { color: colors.text }]}>
         {name}
       </Text>
-      <Text style={[styles.amount, { color: colors.text }]}>
-        {formatCents(cents)}
-      </Text>
+      <Cents value={cents} style={[styles.amount, { color: colors.text }]} />
       {percent === undefined ? null : (
         <Text style={[styles.percent, { color: colors.muted }]}>
           {percent}%

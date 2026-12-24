@@ -10,6 +10,7 @@ import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { Card, MutedLine } from './Card';
 import { ExpenseRow } from './ExpenseRow';
+import { Turn } from './Turn';
 
 interface Props {
   month: YearMonth;
@@ -22,20 +23,22 @@ export function BiggestExpenses({ month, onEdit }: Props) {
 
   return (
     <Card title={SCREEN_TEXTS.biggest}>
-      {entries.length === 0 ? (
-        <MutedLine text={SCREEN_TEXTS.noExpenses} />
-      ) : (
-        <View>
-          {entries.map((entry) => (
-            <ExpenseRow
-              key={entry.expense.id}
-              entry={entry}
-              caption={entryCaption(entry)}
-              onEdit={onEdit}
-            />
-          ))}
-        </View>
-      )}
+      <Turn order={month}>
+        {entries.length === 0 ? (
+          <MutedLine text={SCREEN_TEXTS.noExpenses} />
+        ) : (
+          <View>
+            {entries.map((entry) => (
+              <ExpenseRow
+                key={entry.expense.id}
+                entry={entry}
+                caption={entryCaption(entry)}
+                onEdit={onEdit}
+              />
+            ))}
+          </View>
+        )}
+      </Turn>
     </Card>
   );
 }

@@ -12,6 +12,7 @@ import {
   SPACING,
   THEMES,
   type CategoryColorKey,
+  type CustomColor,
   categoryHex,
   type ColorToken,
   type ThemeName,
@@ -82,8 +83,10 @@ export function fontSize(key: keyof typeof FONT_SIZE): string {
   return `var(--dunari-font-size-${kebab(key)})`;
 }
 
-export function categoryColor(key: CategoryColorKey): string {
-  return `var(--dunari-category-${key})`;
+export function categoryColor(key: CategoryColorKey | CustomColor): string {
+  return key.startsWith('#')
+    ? `light-dark(${categoryHex(key, 'light')}, ${categoryHex(key, 'dark')})`
+    : `var(--dunari-category-${key})`;
 }
 
 export function categoryVariables(scheme: ThemeName): Record<string, string> {

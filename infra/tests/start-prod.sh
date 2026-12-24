@@ -23,6 +23,7 @@ APP_DB_PASSWORD=real
 WEB_PUBLIC_URL=https://dunari.test
 TRUST_PROXY_HOPS=1
 MAIL_TRANSPORT=smtp
+MAIL_FROM="Dunari <nao-responda@dunari.test>"
 SMTP_HOST=smtp.dunari.test
 SMTP_USER=dunari
 SMTP_PASSWORD=real
@@ -52,7 +53,8 @@ out=$(start BACKUP_DISABLED=yes BACKUP_S3_BUCKET=) || fail "starts without backu
 grep -q "WARNING: BACKUP_DISABLED" <<<"$out" || fail "warns about the missing backup" "$out"
 if grep -q "profiles=backup" <<<"$out"; then fail "leaves the backup out" "$out"; fi
 
-for broken in MAIL_TRANSPORT=memory MAIL_FROM= SMTP_HOST= SMTP_USER= SMTP_PASSWORD= \
+for broken in MAIL_TRANSPORT=memory MAIL_FROM= 'MAIL_FROM="Dunari <nao-responda@example.com>"' \
+  SMTP_HOST= SMTP_USER= SMTP_PASSWORD= \
   LEGAL_CONTROLLER_NAME= LEGAL_CONTACT_EMAIL= WEB_PUBLIC_URL=http://dunari.test \
   TRUST_PROXY_HOPS=0 WEB_BIND=0.0.0.0:80 APP_DB_PASSWORD=changemeapp JWT_SECRET=short \
   BACKUP_AGE_RECIPIENT= BACKUP_HEARTBEAT_URL= BACKUP_S3_ENDPOINT= BACKUP_S3_BUCKET= \

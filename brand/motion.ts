@@ -1,4 +1,4 @@
-import { MOTION } from '../theme';
+import { MOTION } from './theme';
 
 const SOLVER_STEPS = 20;
 
@@ -20,7 +20,7 @@ export function bezierEase(points: number[]): (progress: number) => number {
   };
 }
 
-const easeOut = bezierEase(MOTION.easeOutPoints);
+export const easeOut = bezierEase(MOTION.easeOutPoints);
 
 export function countAt(from: number, to: number, progress: number): number {
   if (progress >= 1) return to;

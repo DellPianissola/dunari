@@ -15,6 +15,9 @@ import {
   categoryColorKey,
   categoryIconKey,
   categoryOf,
+  colorPicker,
+  customColorOf,
+  isCustomColor,
   listedCategories,
   offeredCategories,
 } from './categories';
@@ -54,6 +57,27 @@ describe('categories', () => {
     expect(categoryColorKey('teal')).toBe('teal');
   });
 
+  it.each(shared.customColor.valid)('take %j as a free colour', (color) => {
+    expect(isCustomColor(color)).toBe(true);
+    expect(categoryColorKey(color)).toBe(color);
+  });
+
+  it.each(shared.customColor.invalid)('do not take %j as one', (color) => {
+    expect(isCustomColor(color)).toBe(false);
+    expect(categoryColorKey(color)).toBe('slate');
+  });
+
+  it('read a typed colour with or without the hash', () => {
+    expect(customColorOf(' d4813a ')).toBe('#D4813A');
+    expect(customColorOf('#d4813a')).toBe('#D4813A');
+    expect(customColorOf('#d48')).toBeNull();
+  });
+
+  it('suggest a colour of the palette, never a free one', () => {
+    const free = category({ color: '#00FF7F' });
+    expect(colorPicker([free])()).toBe('copper');
+  });
+
   it('offer what is in use, in order, plus the one already chosen', () => {
     const list = [
       category({ id: 'c', position: 2 }),
@@ -87,7 +111,10 @@ describe('categories', () => {
   describe.each(THEME_NAMES)('colors in the %s theme', (theme) => {
     const { surface, surfaceRaised, background, onAccent } = THEMES[theme];
 
-    it.each(CATEGORY_COLORS)('draw %s as an icon, a dot or a slice', (key) => {
+    it.each([
+      ...CATEGORY_COLORS,
+      ...(['#FFFF00', '#FFFFFF', '#000000', '#00FF7F', '#0000FF'] as const),
+    ])('draw %s as an icon, a dot or a slice', (key) => {
       const hex = categoryHex(key, theme);
       const backdrops = [
         surface,

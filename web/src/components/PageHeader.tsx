@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Info } from './Info';
 import { slot, slotMotion } from '../motion/slotMotion';
 
 const useHeaderMotion = slotMotion();
@@ -34,11 +35,13 @@ export function PageHeader({ title, nav, tools, action }: Props) {
 
 export function Card({
   title,
+  info,
   action,
   children,
   className,
 }: {
   title?: string;
+  info?: string;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
@@ -47,7 +50,14 @@ export function Card({
     <section className={`dunari-card ${className ?? ''}`.trim()}>
       {title && (
         <header>
-          <h2>{title}</h2>
+          {info ? (
+            <div className="dunari-explained">
+              <h2>{title}</h2>
+              <Info about={title} text={info} />
+            </div>
+          ) : (
+            <h2>{title}</h2>
+          )}
           {action}
         </header>
       )}

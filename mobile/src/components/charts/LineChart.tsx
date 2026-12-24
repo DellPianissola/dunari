@@ -1,7 +1,13 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { areaPath, linePath, linePoints } from '@dunari/core/lib/chart';
+import {
+  areaPath,
+  linePath,
+  linePoints,
+  pointAt,
+} from '@dunari/core/lib/chart';
+import { useChartTween } from '../../viewport';
 import {
   FONT_SIZE,
   FONTS,
@@ -14,6 +20,7 @@ import {
 const HEIGHT = 96;
 const INSET = SPACING[2];
 const LINE_WIDTH = 2.5;
+const MARKER = 'marker';
 const MARKER_RADIUS = 5;
 const MARKER_BORDER = 2;
 const LABEL_WIDTH = TOUCH_MIN;
@@ -29,16 +36,34 @@ interface Props {
 export function LineChart({ label, values, labels, highlight }: Props) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
-  const points = width > 0 ? linePoints(values, width, HEIGHT, INSET) : [];
-  const marked = points[highlight];
+  const settled = width > 0 ? linePoints(values, width, HEIGHT, INSET) : [];
+  const { figures, ref, look } = useChartTween(
+    settled.length > 0
+      ? {
+          ...Object.fromEntries(
+            settled.map((point, index) => [index, HEIGHT - point.y]),
+          ),
+          [MARKER]: highlight,
+        }
+      : {},
+  );
+  const points = settled.map((point, index) => ({
+    x: point.x,
+    y: HEIGHT - (figures[index] ?? 0),
+  }));
+  const marked = pointAt(points, figures[MARKER] ?? 0);
 
   return (
     <View
+      ref={ref}
       accessible
       accessibilityRole="image"
       accessibilityLabel={label}
       style={styles.chart}
-      onLayout={(event) => setWidth(event.nativeEvent.layout.width)}
+      onLayout={(event) => {
+        setWidth(event.nativeEvent.layout.width);
+        look();
+      }}
     >
       <Svg width={width} height={HEIGHT}>
         <Path

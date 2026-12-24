@@ -10,6 +10,7 @@ import {
 } from '@dunari/core/lib/objectives';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { EntryFooter } from './EntryFormParts';
+import { Info } from './Info';
 
 interface FormProps {
   month: YearMonth;
@@ -34,7 +35,6 @@ function OpeningForm({ month, onClose }: FormProps) {
     <form className="dunari-form" onSubmit={submit} noValidate>
       <TextInput
         label={OPENING_TEXTS.amount}
-        description={`${OPENING_TEXTS.from} ${monthLabel(from)}`}
         inputMode="text"
         placeholder={ENTRY_TEXTS.amountPlaceholder}
         leftSection={ENTRY_TEXTS.currency}
@@ -43,7 +43,12 @@ function OpeningForm({ month, onClose }: FormProps) {
         value={values.amount}
         onChange={(event) => setValues({ amount: event.currentTarget.value })}
       />
-      <p className="dunari-caption dunari-form-hint">{OPENING_TEXTS.hint}</p>
+      <div className="dunari-explained">
+        <p className="dunari-caption">
+          {OPENING_TEXTS.from} {monthLabel(from)}
+        </p>
+        <Info about={OPENING_TEXTS.open} text={OPENING_TEXTS.hint} />
+      </div>
       <EntryFooter
         missing={'missing' in built ? built.missing : null}
         labels={OPENING_TEXTS}

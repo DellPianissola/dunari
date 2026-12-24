@@ -20,7 +20,6 @@ import {
   SPACING,
   useTheme,
 } from '../theme/theme';
-import { MutedLine } from './Card';
 import {
   AmountField,
   EntryForm,
@@ -28,6 +27,8 @@ import {
   NameField,
   useFormValues,
 } from './EntrySheet';
+import { Explained } from './Explained';
+import { FieldCell, FieldRow } from './FieldRow';
 import { TextField } from './TextField';
 
 interface Props {
@@ -74,19 +75,25 @@ function GoalForm({ goal, month, onClose }: Omit<Props, 'visible'>) {
         onChangeText={(name) => set({ name })}
         placeholder={GOAL_TEXTS.namePlaceholder}
       />
-      <AmountField
-        label={GOAL_TEXTS.fixed}
-        value={values.fixed}
-        onChangeText={(fixed) => set({ fixed })}
-      />
-      <TextField
-        label={`${GOAL_TEXTS.percent} (${GOAL_TEXTS.percentSuffix})`}
-        placeholder={GOAL_TEXTS.percentPlaceholder}
-        keyboardType="decimal-pad"
-        value={values.percent}
-        onChangeText={(percent) => set({ percent })}
-      />
-      <MutedLine text={GOAL_TEXTS.ruleHint} />
+      <Explained label={GOAL_TEXTS.rule} text={GOAL_TEXTS.ruleHint} />
+      <FieldRow>
+        <FieldCell>
+          <AmountField
+            label={GOAL_TEXTS.fixed}
+            value={values.fixed}
+            onChangeText={(fixed) => set({ fixed })}
+          />
+        </FieldCell>
+        <FieldCell>
+          <TextField
+            label={`${GOAL_TEXTS.percent} (${GOAL_TEXTS.percentSuffix})`}
+            placeholder={GOAL_TEXTS.percentPlaceholder}
+            keyboardType="decimal-pad"
+            value={values.percent}
+            onChangeText={(percent) => set({ percent })}
+          />
+        </FieldCell>
+      </FieldRow>
       <View
         style={[
           styles.preview,

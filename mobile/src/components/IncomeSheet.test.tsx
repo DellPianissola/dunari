@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { renderScreen } from '../../testing/render';
+import { choose, field } from '../../testing/select';
 import { incomeView, spaceValue } from '../../testing/space';
 import { IncomeSheet } from './IncomeSheet';
 
@@ -31,7 +32,7 @@ describe('IncomeSheet', () => {
     expect(button('Informe o nome')).toBeDisabled();
 
     await fireEvent.changeText(screen.getByLabelText('Nome'), ' Salário ');
-    await fireEvent.press(screen.getByRole('radio', { name: 'Bia' }));
+    await choose('De quem', 'Bia');
     await fireEvent.press(button('Salvar'));
 
     expect(space.saveIncome).toHaveBeenCalledWith(null, {
@@ -50,7 +51,7 @@ describe('IncomeSheet', () => {
     );
     expect(screen.getByText('Editar entrada')).toBeOnTheScreen();
     expect(screen.getByLabelText('Valor').props.value).toBe('6.500,00');
-    expect(screen.getByRole('radio', { name: 'Os dois' })).toBeChecked();
+    expect(field('De quem')).toHaveAccessibleName('De quem: Os dois');
 
     await fireEvent.press(button('Salvar'));
     expect(space.saveIncome).toHaveBeenCalledWith(income.id, {

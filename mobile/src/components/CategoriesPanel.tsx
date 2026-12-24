@@ -3,7 +3,6 @@ import type { CategoryView } from '@dunari/contracts/ledger';
 import {
   activeCategories,
   archivedCategories,
-  CATEGORY_COLORS,
   CATEGORY_ICONS,
   CATEGORY_NAME_MAX_LENGTH,
 } from '@dunari/core/lib/categories';
@@ -13,7 +12,6 @@ import {
   CATEGORY_TEXTS,
   categoryFormOf,
   categoryWrite,
-  COLOR_LABELS,
   emptyCategoryForm,
   ICON_LABELS,
   restoreRefusal,
@@ -33,9 +31,10 @@ import { Button } from './Button';
 import { MutedLine } from './Card';
 import { CategoryBadge } from './CategoryBadge';
 import { CATEGORY_ICON_NAMES } from './categoryIcons';
-import { Choice } from './Choice';
+import { ColorField } from './ColorField';
 import { EntryForm, useFormValues } from './EntrySheet';
 import { Icon } from './Icon';
+import { Select } from './Select';
 import { SheetBody, SheetFooter } from './Sheet';
 import { TextField } from './TextField';
 
@@ -78,18 +77,9 @@ function CategoryForm({ category, onDone }: FormProps) {
         value={values.name}
         onChangeText={(name) => set({ name })}
       />
-      <Choice
-        label={CATEGORY_TEXTS.color}
-        options={CATEGORY_COLORS.map((color) => ({
-          value: color,
-          label: COLOR_LABELS[color],
-          icon: 'circle',
-          tone: categoryHex(color, theme),
-        }))}
-        value={values.color}
-        onChange={(color) => set({ color })}
-      />
-      <Choice
+      <ColorField value={values.color} onChange={(color) => set({ color })} />
+      <Select
+        grid
         label={CATEGORY_TEXTS.icon}
         options={CATEGORY_ICONS.map((icon) => ({
           value: icon,

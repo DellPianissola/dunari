@@ -1,6 +1,5 @@
 import { StyleSheet, Text } from 'react-native';
 import { accumulatedUntil, yearRows } from '@dunari/core/lib/ledger';
-import { formatCents } from '@dunari/core/lib/money';
 import {
   monthNumber,
   shortMonth,
@@ -13,6 +12,7 @@ import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { FONT_SIZE, FONTS, SPACING, useTheme } from '../theme/theme';
 import { Button } from './Button';
 import { Card } from './Card';
+import { Cents } from './Cents';
 import { LineChart } from './charts/LineChart';
 
 const LABEL_EVERY = 2;
@@ -35,16 +35,15 @@ export function AccumulatedCard({ month, onOpening }: Props) {
       <Text style={[styles.label, { color: colors.muted }]}>
         {SCREEN_TEXTS.accumulated}
       </Text>
-      <Text
+      <Cents
+        value={cents}
         numberOfLines={1}
         adjustsFontSizeToFit
         style={[
           styles.value,
           { color: cents < 0 ? colors.negative : colors.text },
         ]}
-      >
-        {formatCents(cents)}
-      </Text>
+      />
       <LineChart
         label={`${SCREEN_TEXTS.accumulated}, ${SCREEN_TEXTS.monthByMonth}`}
         values={rows.map((row) => row.accumulatedCents)}

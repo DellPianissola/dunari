@@ -3,6 +3,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import type { CategoryView } from '@dunari/contracts/ledger';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { renderScreen } from '../../testing/render';
+import { choose } from '../../testing/select';
 import { CATEGORIES, spaceValue } from '../../testing/space';
 import {
   Categories,
@@ -69,7 +70,7 @@ describe('Categories', () => {
 
     await fireEvent.changeText(screen.getByLabelText('Nome'), ' Pet ');
     await fireEvent.press(screen.getByRole('radio', { name: 'Ameixa' }));
-    await fireEvent.press(screen.getByRole('radio', { name: 'Coração' }));
+    await choose('Ícone', 'Coração');
     await fireEvent.press(button('Salvar categoria'));
 
     expect(space.saveCategory).toHaveBeenCalledWith(null, {
@@ -79,6 +80,41 @@ describe('Categories', () => {
       archived: false,
     });
     expect(button('Adicionar categoria')).toBeOnTheScreen();
+  });
+
+  it('takes any colour, typed or dragged, and puts a half typed one back', async () => {
+    const space = await open();
+    await fireEvent.press(button('Moradia'));
+    expect(screen.queryByLabelText('Código da cor')).toBeNull();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Outra cor' }));
+    const code = () => screen.getByLabelText('Código da cor');
+    await fireEvent.changeText(code(), '#00ff00');
+    await fireEvent.changeText(code(), '#12');
+    await fireEvent(code(), 'blur');
+    expect(code().props.value).toBe('#00FF00');
+
+    await fireEvent(screen.getByLabelText('Tom'), 'layout', {
+      nativeEvent: { layout: { width: 360 } },
+    });
+    await fireEvent(screen.getByLabelText('Matiz'), 'responderMove', {
+      nativeEvent: { locationX: 240, locationY: 0 },
+    });
+    expect(code().props.value).toBe('#0000FF');
+    await fireEvent(screen.getByLabelText('Tom'), 'responderMove', {
+      nativeEvent: { locationX: 0, locationY: -20 },
+    });
+    expect(code().props.value).toBe('#FFFFFF');
+    await fireEvent(screen.getByLabelText('Tom'), 'responderMove', {
+      nativeEvent: { locationX: 400, locationY: 0 },
+    });
+    expect(code().props.value).toBe('#0000FF');
+
+    await fireEvent.press(button('Salvar categoria'));
+    expect(space.saveCategory).toHaveBeenCalledWith(
+      home,
+      expect.objectContaining({ color: '#0000FF' }),
+    );
   });
 
   it('starts a clean form each time a new category is asked for', async () => {

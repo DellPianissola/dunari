@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useMemo, useRef, useState } from 'react';
 import {
   Modal,
   Pressable,
@@ -24,6 +24,7 @@ import {
 } from '../theme/theme';
 import { Icon } from './Icon';
 import { KeyboardAvoider } from './KeyboardAvoider';
+import { type Layer, LayerContext, type ViewRef } from './layer';
 
 const MAX_HEIGHT = '90%';
 
@@ -36,6 +37,9 @@ interface Props {
 
 export function Sheet({ visible, title, onClose, children }: Props) {
   const { name, colors } = useTheme();
+  const room = useRef<ViewRef>(null);
+  const [layer, setLayer] = useState<Layer | null>(null);
+  const host = useMemo(() => ({ room, show: setLayer }), []);
 
   return (
     <Modal
@@ -44,44 +48,59 @@ export function Sheet({ visible, title, onClose, children }: Props) {
       animationType="slide"
       statusBarTranslucent
       navigationBarTranslucent
-      onRequestClose={onClose}
+      onRequestClose={layer?.onDismiss ?? onClose}
     >
-      <KeyboardAvoider style={styles.screen}>
-        <Pressable
-          accessible={false}
-          importantForAccessibility="no"
-          onPress={onClose}
-          style={[
-            styles.scrim,
-            { backgroundColor: SCENES[name].duneNearShade },
-          ]}
-        />
-        <View
-          accessibilityViewIsModal
-          style={[
-            styles.card,
-            { backgroundColor: colors.background, borderColor: colors.border },
-          ]}
-        >
-          <View style={styles.header}>
-            <Text
-              accessibilityRole="header"
-              style={[styles.title, { color: colors.text }]}
-            >
-              {title}
-            </Text>
+      <LayerContext value={host}>
+        <View ref={room} collapsable={false} style={styles.room}>
+          <KeyboardAvoider
+            style={styles.screen}
+            accessibilityElementsHidden={layer !== null}
+            importantForAccessibility={layer ? 'no-hide-descendants' : 'auto'}
+          >
             <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={APP_TEXTS.close}
+              accessible={false}
+              importantForAccessibility="no"
               onPress={onClose}
-              style={[styles.close, { backgroundColor: colors.surfaceRaised }]}
+              style={[
+                styles.scrim,
+                { backgroundColor: SCENES[name].duneNearShade },
+              ]}
+            />
+            <View
+              accessibilityViewIsModal
+              style={[
+                styles.card,
+                {
+                  backgroundColor: colors.background,
+                  borderColor: colors.border,
+                },
+              ]}
             >
-              <Icon name="close" size={ICON_SIZE.lg} color={colors.text} />
-            </Pressable>
-          </View>
-          {children}
+              <View style={styles.header}>
+                <Text
+                  accessibilityRole="header"
+                  style={[styles.title, { color: colors.text }]}
+                >
+                  {title}
+                </Text>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={APP_TEXTS.close}
+                  onPress={onClose}
+                  style={[
+                    styles.close,
+                    { backgroundColor: colors.surfaceRaised },
+                  ]}
+                >
+                  <Icon name="close" size={ICON_SIZE.lg} color={colors.text} />
+                </Pressable>
+              </View>
+              {children}
+            </View>
+          </KeyboardAvoider>
+          {layer?.node}
         </View>
-      </KeyboardAvoider>
+      </LayerContext>
     </Modal>
   );
 }
@@ -110,6 +129,9 @@ export function SheetFooter({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
+  room: {
+    flex: 1,
+  },
   screen: {
     flex: 1,
     justifyContent: 'flex-end',

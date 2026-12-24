@@ -6,11 +6,13 @@ import { StatusBar } from 'expo-status-bar';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useReducedMotion } from '../src/motion';
 import { useFontsSettled } from '../src/theme/fonts';
 import { useTheme } from '../src/theme/theme';
 
 export default function RootLayout() {
   const theme = useTheme();
+  useReducedMotion();
   const fontsSettled = useFontsSettled();
 
   if (!fontsSettled) return null;

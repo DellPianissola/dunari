@@ -255,6 +255,23 @@ describe('changes', () => {
     expect((await pull()).expenses).toHaveLength(limits.maxOperations);
   });
 
+  it('takes a full batch with the longest names', async () => {
+    const results = await push(
+      Array.from({ length: limits.maxOperations }, () =>
+        expense(randomUUID(), {
+          name: 'ç'.repeat(limits.nameMaxLength),
+          spentById: user.id,
+          kind: 'INSTALLMENT',
+          totalCents: limits.maxCents,
+          installments: limits.installments.max,
+          firstInstallment: 1,
+        }),
+      ),
+    );
+    expect(results).toHaveLength(limits.maxOperations);
+    expect(results.every(({ status }) => status === 'applied')).toBe(true);
+  });
+
   it('refuses a batch above the ceiling', async () => {
     const response = await request(server())
       .post(`/spaces/${user.spaceId}/changes`)

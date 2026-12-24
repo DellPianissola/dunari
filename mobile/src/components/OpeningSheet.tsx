@@ -6,13 +6,13 @@ import {
   openingOf,
 } from '@dunari/core/lib/objectives';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
-import { MutedLine } from './Card';
 import {
   AmountField,
   EntryForm,
   EntrySheet,
   useFormValues,
 } from './EntrySheet';
+import { Explained } from './Explained';
 
 interface Props {
   visible: boolean;
@@ -53,8 +53,10 @@ function OpeningForm({ month, onClose }: Omit<Props, 'visible'>) {
         value={values.amount}
         onChangeText={(amount) => set({ amount })}
       />
-      <MutedLine text={`${OPENING_TEXTS.from} ${monthLabel(from)}`} />
-      <MutedLine text={OPENING_TEXTS.hint} />
+      <Explained
+        label={`${OPENING_TEXTS.from} ${monthLabel(from)}`}
+        text={OPENING_TEXTS.hint}
+      />
     </EntryForm>
   );
 }

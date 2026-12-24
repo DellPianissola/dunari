@@ -1,6 +1,10 @@
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { categoryIconKey, listedCategories } from '@dunari/core/lib/categories';
+import {
+  categoryColorKey,
+  categoryIconKey,
+  listedCategories,
+} from '@dunari/core/lib/categories';
 import { KIND_OPTIONS, NAME_MAX_LENGTH } from '@dunari/core/lib/entryForms';
 import {
   FILTER_TEXTS,
@@ -14,8 +18,10 @@ import { isShared, spenderOptions } from '@dunari/core/lib/ledger';
 import { useLedgerFilter } from '@dunari/core/sync/ledgerFilter';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { useSettle } from '../motion';
+import { APP_TEXTS } from '../texts';
 import {
   BORDER_WIDTH,
+  categoryHex,
   FONT_SIZE,
   FONTS,
   ICON_SIZE,
@@ -26,12 +32,12 @@ import {
 } from '../theme/theme';
 import { Button } from './Button';
 import { CATEGORY_ICON_NAMES } from './categoryIcons';
-import { Choices } from './Choice';
 import { Icon } from './Icon';
+import { SelectMany } from './Select';
 import { Sheet, SheetBody, SheetFooter } from './Sheet';
 
 export function FilterBar() {
-  const { colors } = useTheme();
+  const { name, colors } = useTheme();
   const { categories, space } = useSpace();
   const { filter, setFilter } = useLedgerFilter();
   const [open, setOpen] = useState(false);
@@ -63,7 +69,7 @@ export function FilterBar() {
           autoCorrect={false}
           returnKeyType="search"
           value={filter.name}
-          onChangeText={(name) => setFilter({ ...filter, name })}
+          onChangeText={(text) => setFilter({ ...filter, name: text })}
           style={[styles.input, { color: colors.text }]}
         />
         {filter.name ? (
@@ -106,25 +112,29 @@ export function FilterBar() {
         onClose={() => setOpen(false)}
       >
         <SheetBody>
-          <Choices
+          <SelectMany
             label={FILTER_TEXTS.kind}
+            placeholder={APP_TEXTS.any}
             options={KIND_OPTIONS}
             values={filter.kinds}
             onChange={(kinds) => pick({ ...filter, kinds })}
           />
-          <Choices
+          <SelectMany
             label={FILTER_TEXTS.category}
+            placeholder={APP_TEXTS.anyFeminine}
             options={listedCategories(categories).map((category) => ({
               value: category.id,
               label: category.name,
               icon: CATEGORY_ICON_NAMES[categoryIconKey(category.icon)],
+              tone: categoryHex(categoryColorKey(category.color), name),
             }))}
             values={filter.categoryIds}
             onChange={(categoryIds) => pick({ ...filter, categoryIds })}
           />
           {isShared(space) ? (
-            <Choices
+            <SelectMany
               label={FILTER_TEXTS.spender}
+              placeholder={APP_TEXTS.anyFeminine}
               options={spenderOptions(space.members)}
               values={filter.spenderIds}
               onChange={(spenderIds) => pick({ ...filter, spenderIds })}

@@ -1,0 +1,85 @@
+import {
+  createContext,
+  type RefObject,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
+import type { ViewRef } from './components/layer';
+import { type Figures, useTween } from './motion';
+
+const ENOUGH = 0.3;
+
+export interface Frame {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+export const frameOf = (target: RefObject<ViewRef | null>): Promise<Frame> =>
+  new Promise((resolve) =>
+    target.current?.measureInWindow((x, y, width, height) =>
+      resolve({ x, y, width, height }),
+    ),
+  );
+
+export function inView(item: Frame, room: Frame): boolean {
+  const margin = item.height * ENOUGH;
+  return (
+    item.y + margin < room.y + room.height &&
+    item.y + item.height - margin > room.y
+  );
+}
+
+export interface Viewport {
+  measure: () => Promise<Frame>;
+  watch: (listener: () => void) => () => void;
+}
+
+export const ViewportContext = createContext<Viewport | null>(null);
+
+export function useViewport(room: RefObject<ViewRef | null>): {
+  viewport: Viewport;
+  moved: () => void;
+} {
+  const [host] = useState(() => {
+    const listeners = new Set<() => void>();
+    return {
+      viewport: {
+        measure: () => frameOf(room),
+        watch: (listener: () => void) => {
+          listeners.add(listener);
+          return () => {
+            listeners.delete(listener);
+          };
+        },
+      },
+      moved: () => listeners.forEach((listener) => listener()),
+    };
+  });
+  return host;
+}
+
+export function useSeen() {
+  const viewport = useContext(ViewportContext);
+  const ref = useRef<ViewRef>(null);
+  const [seen, setSeen] = useState(viewport === null);
+
+  const look = useCallback(() => {
+    if (!viewport) return;
+    void Promise.all([frameOf(ref), viewport.measure()]).then(([item, room]) =>
+      setSeen(inView(item, room)),
+    );
+  }, [viewport]);
+  useEffect(() => viewport?.watch(look), [viewport, look]);
+
+  return { seen, ref, look };
+}
+
+export function useChartTween(target: Figures) {
+  const { seen, ref, look } = useSeen();
+  return { figures: useTween(target, seen), ref, look };
+}

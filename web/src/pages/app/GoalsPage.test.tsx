@@ -134,6 +134,12 @@ describe('GoalsPage', () => {
   it('invites to the first goal when there is none', () => {
     show({ goals: [], contributions: [] });
 
+    expect(screen.queryByText(/Diga quanto quer investir/)).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: /^Informação: Metas de/ }),
+    );
+
     expect(screen.getByText(/Diga quanto quer investir/)).toBeVisible();
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
@@ -143,6 +149,9 @@ describe('GoalsPage', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar meta' }));
     const dialog = within(await screen.findByRole('dialog'));
+    expect(
+      dialog.getByRole('group', { name: 'Quanto por mês' }),
+    ).toBeInTheDocument();
     expect(
       dialog.getByRole('button', { name: 'Informe o nome' }),
     ).toBeDisabled();

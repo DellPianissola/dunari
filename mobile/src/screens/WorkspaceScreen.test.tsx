@@ -124,6 +124,18 @@ describe('WorkspaceScreen', () => {
     expect(screen.getByText('Neste mês · Janeiro 2027')).toBeOnTheScreen();
   });
 
+  it('has a single way to add expenses, one or many', async () => {
+    await renderScreen(<WorkspaceScreen />);
+    await fireEvent.press(tab('Lançamentos'));
+    expect(screen.queryByRole('button', { name: 'Lançar vários' })).toBeNull();
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Novo gasto' }));
+    expect(screen.getByText('Novos gastos · Dezembro 2026')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Adicionar gasto' }),
+    ).toBeDisabled();
+  });
+
   it('opens the expense of a row for editing', async () => {
     await renderScreen(<WorkspaceScreen />);
     await fireEvent.press(tab('Lançamentos'));

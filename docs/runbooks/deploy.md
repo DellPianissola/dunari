@@ -40,7 +40,7 @@ No `.env` de produção: `TRUST_PROXY_HOPS=1`, `API_BIND`/`WEB_BIND` em loopback
 Também são obrigatórios, e o script recusa subir sem eles:
 
 - **E-mail**: `MAIL_TRANSPORT=smtp`, `MAIL_FROM`, `SMTP_HOST`, `SMTP_USER` e `SMTP_PASSWORD`. Porta
-  587 usa STARTTLS; 465, TLS direto.
+  587 usa STARTTLS; 465, TLS direto. `MAIL_FROM` com o endereço de exemplo também é recusado.
 - **Páginas legais**: `LEGAL_CONTROLLER_NAME` (entre aspas) e `LEGAL_CONTACT_EMAIL`. Ficam
   públicos e entram no build da web: mudou, suba de novo.
 - **Backup**: as variáveis `BACKUP_*` ([backup.md](backup.md)).

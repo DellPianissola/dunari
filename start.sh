@@ -92,6 +92,12 @@ if [ "$MODE" = "prod" ]; then
     exit 1
   fi
   require "Account e-mails go out by SMTP." MAIL_FROM SMTP_HOST SMTP_USER SMTP_PASSWORD
+  case "$MAIL_FROM" in
+    *@example.com*)
+      echo "Refusing to start prod: MAIL_FROM still has the example address." >&2
+      exit 1
+      ;;
+  esac
   require "The legal pages name who answers for the data." LEGAL_CONTROLLER_NAME LEGAL_CONTACT_EMAIL
 
   if [ "${BACKUP_DISABLED:-no}" = yes ]; then

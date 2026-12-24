@@ -15,8 +15,8 @@ nenhum build de loja foi gerado. Contas, termos e formulários são do dono.
 
 ## Configurar o EAS
 
-1. Em `mobile/`, `npx eas-cli@28 login` e `npx eas-cli@28 init`. O `init` mostra o `projectId`, que
-   entra em `extra.eas.projectId` no `app.config.ts`.
+1. Em `mobile/`, `npx eas-cli@28 login`. O projeto `@dellpianissola/dunari` já existe e está ligado
+   em `app.config.ts`.
 2. Nos ambientes `preview` e `production` do projeto no Expo:
 
    | Variável | Valor |

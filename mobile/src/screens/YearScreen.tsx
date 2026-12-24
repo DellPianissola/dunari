@@ -6,6 +6,7 @@ import { YearBars } from '../components/charts/YearBars';
 import { PeriodNavigator } from '../components/PeriodNavigator';
 import { ScreenScroll } from '../components/ScreenScroll';
 import { SummaryTiles } from '../components/SummaryTiles';
+import { Turn } from '../components/Turn';
 import { YearTable } from '../components/YearTable';
 
 interface Props {
@@ -24,6 +25,7 @@ export function YearScreen({ title, year, onYear }: Props) {
       navigator={
         <PeriodNavigator
           label={String(year)}
+          order={String(year)}
           previousLabel={SCREEN_TEXTS.previousYear}
           nextLabel={SCREEN_TEXTS.nextYear}
           onPrevious={() => onYear(year - 1)}
@@ -39,7 +41,9 @@ export function YearScreen({ title, year, onYear }: Props) {
         <YearBars rows={rows} />
       </Card>
       <Card>
-        <YearTable rows={rows} />
+        <Turn order={String(year)}>
+          <YearTable rows={rows} />
+        </Turn>
       </Card>
     </ScreenScroll>
   );

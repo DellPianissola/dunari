@@ -1,6 +1,6 @@
 import { type RefObject, useLayoutEffect, useRef } from 'react';
+import { countAt } from '../../../brand/motion';
 import { MOTION } from '../theme';
-import { countAt } from './countUp';
 import { canAnimate } from './flip';
 
 export function useCountUp<T extends HTMLElement>(

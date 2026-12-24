@@ -171,6 +171,11 @@ describe('GoalsScreen', () => {
   it('explains goals when the month has none', async () => {
     await show({ goals: [goalView({ endMonth: '2026-11' })] });
 
+    expect(screen.getByText('Nenhuma meta neste mês')).toBeOnTheScreen();
+    expect(screen.queryByText(/Diga quanto quer/)).toBeNull();
+    await fireEvent.press(
+      screen.getByRole('button', { name: /^Informação: Metas de/ }),
+    );
     expect(
       screen.getByText(/Diga quanto quer investir ou guardar por mês/),
     ).toBeOnTheScreen();

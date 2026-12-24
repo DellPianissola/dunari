@@ -9,15 +9,21 @@ import {
   SPACING,
   useTheme,
 } from '../theme/theme';
+import { Cents } from './Cents';
+import { useExplained } from './useExplained';
 
 interface Props {
   title?: string;
   aside?: string;
+  asideCents?: number;
+  info?: string;
   children: ReactNode;
 }
 
-export function Card({ title, aside, children }: Props) {
+export function Card({ title, aside, asideCents, info, children }: Props) {
   const { colors } = useTheme();
+  const explained = useExplained(title ?? '');
+  const asideStyle = [styles.aside, { color: colors.text }];
 
   return (
     <View
@@ -28,17 +34,22 @@ export function Card({ title, aside, children }: Props) {
     >
       {title ? (
         <View style={styles.heading}>
-          <Text
-            accessibilityRole="header"
-            style={[styles.title, { color: colors.text }]}
-          >
-            {title}
-          </Text>
-          {aside ? (
-            <Text style={[styles.aside, { color: colors.text }]}>{aside}</Text>
-          ) : null}
+          <View style={styles.titled}>
+            <Text
+              accessibilityRole="header"
+              style={[styles.title, { color: colors.text }]}
+            >
+              {title}
+            </Text>
+            {info ? explained.button : null}
+          </View>
+          {aside ? <Text style={asideStyle}>{aside}</Text> : null}
+          {asideCents === undefined ? null : (
+            <Cents value={asideCents} style={asideStyle} />
+          )}
         </View>
       ) : null}
+      {info && explained.open ? <MutedLine text={info} /> : null}
       {children}
     </View>
   );
@@ -61,6 +72,11 @@ const styles = StyleSheet.create({
     alignItems: 'baseline',
     justifyContent: 'space-between',
     gap: SPACING[4],
+  },
+  titled: {
+    flexShrink: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   title: {
     flexShrink: 1,
