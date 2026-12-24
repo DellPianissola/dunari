@@ -8,3 +8,265 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum SpaceRole {
+  OWNER
+  MEMBER
+}
+
+enum AccountTokenPurpose {
+  EMAIL_CONFIRMATION
+  PASSWORD_RESET
+}
+
+enum ExpenseKind {
+  ONE_OFF
+  INSTALLMENT
+  RECURRING
+}
+
+model User {
+  id              String    @id @default(uuid()) @db.Uuid
+  name            String
+  email           String    @unique
+  passwordHash    String    @map("password_hash")
+  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  sessions Session[]
+  tokens   AccountToken[]
+
+  @@map("users")
+}
+
+model Session {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  refreshHash String    @map("refresh_hash")
+  expiresAt   DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt   DateTime? @map("revoked_at") @db.Timestamptz
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+model AccountToken {
+  id        String              @id @default(uuid()) @db.Uuid
+  userId    String              @map("user_id") @db.Uuid
+  purpose   AccountTokenPurpose
+  tokenHash String              @unique @map("token_hash")
+  createdAt DateTime            @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt DateTime            @map("expires_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("account_tokens")
+}
+
+model Space {
+  id        String   @id @db.Uuid
+  name      String
+  changeSeq Int      @default(0) @map("change_seq")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  members       SpaceMember[]
+  categories    Category[]
+  expenses      Expense[]
+  incomes       Income[]
+  goals         Goal[]
+  contributions GoalContribution[]
+  objectives    Objective[]
+  deposits      ObjectiveDeposit[]
+  openings      OpeningBalance[]
+  appliedOps    AppliedOperation[]
+  invites       SpaceInvite[]
+
+  @@map("spaces")
+}
+
+// No relation to User: the row outlives a deleted account.
+model SpaceMember {
+  spaceId  String    @map("space_id") @db.Uuid
+  userId   String    @map("user_id") @db.Uuid
+  role     SpaceRole
+  joinedAt DateTime  @default(now()) @map("joined_at") @db.Timestamptz
+  leftAt   DateTime? @map("left_at") @db.Timestamptz
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@id([spaceId, userId])
+  @@index([userId])
+  @@map("space_members")
+}
+
+model SpaceInvite {
+  id        String    @id @db.Uuid
+  spaceId   String    @map("space_id") @db.Uuid
+  codeHash  String    @unique @map("code_hash")
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz
+  usedAt    DateTime? @map("used_at") @db.Timestamptz
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@index([spaceId])
+  @@map("space_invites")
+}
+
+model Category {
+  id         String    @id @db.Uuid
+  spaceId    String    @map("space_id") @db.Uuid
+  name       String
+  color      String
+  icon       String
+  position   Int
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq  Int       @map("change_seq")
+
+  space    Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  expenses Expense[]
+
+  @@index([spaceId, changeSeq])
+  @@map("categories")
+}
+
+// The CHECK constraints and the member foreign keys of expenses and incomes live only in the migrations.
+model Expense {
+  id               String      @id @db.Uuid
+  spaceId          String      @map("space_id") @db.Uuid
+  name             String
+  categoryId       String      @map("category_id") @db.Uuid
+  spentById        String?     @map("spent_by_id") @db.Uuid
+  startMonth       DateTime    @map("start_month") @db.Date
+  day              Int?
+  kind             ExpenseKind
+  totalCents       Int         @map("total_cents")
+  installments     Int?
+  firstInstallment Int?        @map("first_installment")
+  endMonth         DateTime?   @map("end_month") @db.Date
+  deletedAt        DateTime?   @map("deleted_at") @db.Timestamptz
+  changeSeq        Int         @map("change_seq")
+
+  space    Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id])
+
+  @@index([spaceId, changeSeq])
+  @@map("expenses")
+}
+
+model Income {
+  id          String    @id @db.Uuid
+  spaceId     String    @map("space_id") @db.Uuid
+  name        String
+  month       DateTime  @db.Date
+  amountCents Int       @map("amount_cents")
+  memberId    String?   @map("member_id") @db.Uuid
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq   Int       @map("change_seq")
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@index([spaceId, changeSeq])
+  @@map("incomes")
+}
+
+// The CHECK constraints on goals and goal_contributions live only in the migrations.
+model Goal {
+  id         String    @id @db.Uuid
+  spaceId    String    @map("space_id") @db.Uuid
+  name       String
+  fixedCents Int       @map("fixed_cents")
+  percentBps Int       @map("percent_bps")
+  startMonth DateTime  @map("start_month") @db.Date
+  endMonth   DateTime? @map("end_month") @db.Date
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq  Int       @map("change_seq")
+
+  space         Space              @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  contributions GoalContribution[]
+
+  @@index([spaceId, changeSeq])
+  @@map("goals")
+}
+
+model GoalContribution {
+  id          String    @id @db.Uuid
+  spaceId     String    @map("space_id") @db.Uuid
+  goalId      String    @map("goal_id") @db.Uuid
+  month       DateTime  @db.Date
+  amountCents Int       @map("amount_cents")
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq   Int       @map("change_seq")
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  goal  Goal  @relation(fields: [goalId], references: [id], onDelete: Cascade)
+
+  @@index([spaceId, changeSeq])
+  @@index([goalId])
+  @@map("goal_contributions")
+}
+
+// The CHECK constraints on the three models below live only in the migrations.
+model Objective {
+  id          String    @id @db.Uuid
+  spaceId     String    @map("space_id") @db.Uuid
+  name        String
+  targetCents Int       @map("target_cents")
+  featured    Boolean   @default(false)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq   Int       @map("change_seq")
+
+  space    Space              @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  deposits ObjectiveDeposit[]
+
+  @@index([spaceId, changeSeq])
+  @@map("objectives")
+}
+
+model ObjectiveDeposit {
+  id          String    @id @db.Uuid
+  spaceId     String    @map("space_id") @db.Uuid
+  objectiveId String    @map("objective_id") @db.Uuid
+  month       DateTime  @db.Date
+  amountCents Int       @map("amount_cents")
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq   Int       @map("change_seq")
+
+  space     Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  objective Objective @relation(fields: [objectiveId], references: [id], onDelete: Cascade)
+
+  @@index([spaceId, changeSeq])
+  @@index([objectiveId])
+  @@map("objective_deposits")
+}
+
+model OpeningBalance {
+  id          String    @id @db.Uuid
+  spaceId     String    @map("space_id") @db.Uuid
+  month       DateTime  @db.Date
+  amountCents Int       @map("amount_cents")
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq   Int       @map("change_seq")
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@index([spaceId, changeSeq])
+  @@map("opening_balances")
+}
+
+model AppliedOperation {
+  spaceId   String   @map("space_id") @db.Uuid
+  opId      String   @map("op_id") @db.Uuid
+  appliedAt DateTime @default(now()) @map("applied_at") @db.Timestamptz
+
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+
+  @@id([spaceId, opId])
+  @@map("applied_operations")
+}

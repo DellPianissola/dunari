@@ -1,42 +1,41 @@
 import '../src/runtime';
 
-import {
-  DMSans_400Regular,
-  DMSans_500Medium,
-  DMSans_600SemiBold,
-  DMSans_700Bold,
-  useFonts,
-} from '@expo-google-fonts/dm-sans';
-import { Marcellus_400Regular } from '@expo-google-fonts/marcellus';
+import { AuthProvider } from '@dunari/core/auth/AuthContext';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useReducedMotion } from '../src/motion';
+import { useFontsSettled } from '../src/theme/fonts';
 import { useTheme } from '../src/theme/theme';
 
 export default function RootLayout() {
   const theme = useTheme();
-  const [fontsReady] = useFonts({
-    DMSans_400Regular,
-    DMSans_500Medium,
-    DMSans_600SemiBold,
-    DMSans_700Bold,
-    Marcellus_400Regular,
-  });
+  useReducedMotion();
+  const fontsSettled = useFontsSettled();
 
-  if (!fontsReady) return null;
+  if (!fontsSettled) return null;
 
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
         <StatusBar style={theme.name === 'dark' ? 'light' : 'dark'} />
-        <Stack
-          screenOptions={{
-            headerShown: false,
-            contentStyle: { backgroundColor: theme.colors.background },
-          }}
-        />
+        <AuthProvider>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              contentStyle: { backgroundColor: theme.colors.background },
+            }}
+          />
+        </AuthProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+  },
+});

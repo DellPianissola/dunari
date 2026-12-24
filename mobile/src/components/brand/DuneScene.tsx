@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type ViewStyle } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 import {
   SCENES,
@@ -8,12 +8,17 @@ import {
 } from '../../../../brand/scene';
 import type { ThemeName } from '../../../../brand/theme';
 
-export function DuneScene({ theme }: { theme: ThemeName }) {
+interface Props {
+  theme: ThemeName;
+  style?: ViewStyle;
+}
+
+export function DuneScene({ theme, style }: Props) {
   const colors = SCENES[theme];
 
   return (
     <Svg
-      style={styles.scene}
+      style={[styles.scene, style]}
       viewBox={`0 0 ${SCENE_VIEWBOX.width} ${SCENE_VIEWBOX.height}`}
       preserveAspectRatio="xMaxYMax slice"
     >

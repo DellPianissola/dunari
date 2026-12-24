@@ -1,0 +1,14 @@
+{
+  "same": [
+    ["Pet", "PET"],
+    ["Saúde", "saude"],
+    ["Alimentação", "ALIMENTACAO"],
+    [" Mercado", "mercado "]
+  ],
+  "different": [
+    ["Pet", "Pets"],
+    ["Pet_", "Pets"],
+    ["%", "Casa"],
+    ["Casa\\", "Casa"]
+  ]
+}

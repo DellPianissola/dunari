@@ -1,0 +1,122 @@
+import { IconCheck, IconFlag, IconPlus } from '@tabler/icons-react';
+import type { ObjectiveView } from '@dunari/contracts/ledger';
+import { formatCents } from '@dunari/core/lib/money';
+import type { YearMonth } from '@dunari/core/lib/month';
+import {
+  OBJECTIVE_TEXTS,
+  type ObjectiveRow,
+  objectiveProgress,
+  objectiveRows,
+} from '@dunari/core/lib/objectives';
+import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { Cents } from '../../components/Cents';
+import { DepositModal } from '../../components/DepositModal';
+import { Meter } from '../../components/Meter';
+import { ObjectiveModal } from '../../components/ObjectiveModal';
+import { Card } from '../../components/PageHeader';
+import { useEntryTarget } from '../../components/useEntryModal';
+import { ICON_SIZE } from '../../theme';
+
+function ObjectiveItem({
+  row,
+  onEdit,
+  onDeposit,
+}: {
+  row: ObjectiveRow;
+  onEdit(objective: ObjectiveView): void;
+  onDeposit(objective: ObjectiveView): void;
+}) {
+  const { objective } = row;
+  return (
+    <li className="dunari-goal" data-met={row.reached ? '' : undefined}>
+      <button
+        type="button"
+        className="dunari-goal-head"
+        onClick={() => onEdit(objective)}
+      >
+        <span aria-hidden className="dunari-goal-badge">
+          <IconFlag size={ICON_SIZE.md} />
+        </span>
+        <span className="dunari-ledger-name">
+          <strong>{objective.name}</strong>
+          <small>
+            {objective.featured
+              ? `${OBJECTIVE_TEXTS.featuredTag} · ${objectiveProgress(row)}`
+              : objectiveProgress(row)}
+          </small>
+        </span>
+        <span className="dunari-figure">
+          <Cents value={row.savedCents} />
+        </span>
+      </button>
+      <Meter label={objective.name} percent={row.percent} />
+      <div className="dunari-goal-foot">
+        {row.reached ? (
+          <p className="dunari-goal-state" data-met="">
+            <IconCheck aria-hidden size={ICON_SIZE.sm} />
+            {OBJECTIVE_TEXTS.reached}
+          </p>
+        ) : (
+          <p className="dunari-goal-state">
+            {OBJECTIVE_TEXTS.left} {formatCents(row.leftCents)}
+          </p>
+        )}
+        <button
+          type="button"
+          className="dunari-link"
+          aria-label={`${OBJECTIVE_TEXTS.deposit}: ${objective.name}`}
+          onClick={() => onDeposit(objective)}
+        >
+          {OBJECTIVE_TEXTS.deposit}
+        </button>
+      </div>
+    </li>
+  );
+}
+
+export function ObjectivesCard({ month }: { month: YearMonth }) {
+  const { objectives, deposits } = useSpace();
+  const editing = useEntryTarget<ObjectiveView>();
+  const depositing = useEntryTarget<ObjectiveView>();
+  const rows = objectiveRows(objectives, deposits);
+
+  return (
+    <Card title={OBJECTIVE_TEXTS.section} info={OBJECTIVE_TEXTS.lead}>
+      {rows.length === 0 ? (
+        <p className="dunari-empty">{OBJECTIVE_TEXTS.none}</p>
+      ) : (
+        <ul className="dunari-goals">
+          {rows.map((row) => (
+            <ObjectiveItem
+              key={row.objective.id}
+              row={row}
+              onEdit={editing.open}
+              onDeposit={depositing.open}
+            />
+          ))}
+        </ul>
+      )}
+      <button
+        type="button"
+        className="dunari-add"
+        onClick={() => editing.open()}
+      >
+        <IconPlus aria-hidden size={ICON_SIZE.sm} />
+        {OBJECTIVE_TEXTS.add}
+      </button>
+      <ObjectiveModal
+        opened={editing.target.opened}
+        turn={editing.target.turn}
+        objective={editing.target.item}
+        onClose={editing.close}
+      />
+      <DepositModal
+        opened={depositing.target.opened}
+        turn={depositing.target.turn}
+        objective={depositing.target.item}
+        month={month}
+        onClose={depositing.close}
+      />
+    </Card>
+  );
+}

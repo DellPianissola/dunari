@@ -2,17 +2,48 @@ import { createTheme, type CSSVariablesResolver } from '@mantine/core';
 import {
   DISPLAY_FONT,
   FONT,
+  FONT_SIZE,
+  ICON_SIZE,
+  MOTION,
+  motionVariables,
   PALETTE,
   RADIUS,
+  scaleVariables,
+  SPACING,
   THEMES,
+  type CategoryColorKey,
+  type CustomColor,
+  categoryHex,
   type ColorToken,
+  type ThemeName,
   type ThemeColors,
 } from '../../../brand/theme';
 import { SCENES, type SceneColors, type SceneTone } from '../../../brand/scene';
+import { CATEGORY_COLORS } from '@dunari/core/lib/categories';
 import { shadesOf } from './shades';
 
-const FONT_STACK = `'${FONT.family}', system-ui, sans-serif`;
+export const FONT_STACK = `'${FONT.family}', system-ui, sans-serif`;
 export const DISPLAY_STACK = `'${DISPLAY_FONT}', Georgia, serif`;
+const MODAL_OVERLAY_BLUR = 3;
+const MODAL_TITLE_WEIGHT = 600;
+const MODAL_TRANSITION = {
+  in: { opacity: 1, transform: 'translateY(0) scale(1)' },
+  out: {
+    opacity: 0,
+    transform: `translateY(${SPACING[2]}px) scale(${MOTION.scale.press})`,
+  },
+  transitionProperty: 'opacity, transform',
+};
+
+const SELECT_MAX_HEIGHT = 320;
+
+const POP = {
+  duration: MOTION.duration.fast,
+  timingFunction: MOTION.easeOut,
+};
+export const POP_FROM_RIGHT = { ...POP, transition: 'pop-top-right' } as const;
+
+export { ICON_SIZE, MOTION };
 
 function kebab(name: string): string {
   return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
@@ -48,13 +79,31 @@ export function colorVariables(colors: ThemeColors): Record<string, string> {
   );
 }
 
-function schemeVariables(
-  colors: ThemeColors,
-  scene: SceneColors,
-): Record<string, string> {
+export function fontSize(key: keyof typeof FONT_SIZE): string {
+  return `var(--dunari-font-size-${kebab(key)})`;
+}
+
+export function categoryColor(key: CategoryColorKey | CustomColor): string {
+  return key.startsWith('#')
+    ? `light-dark(${categoryHex(key, 'light')}, ${categoryHex(key, 'dark')})`
+    : `var(--dunari-category-${key})`;
+}
+
+export function categoryVariables(scheme: ThemeName): Record<string, string> {
+  return Object.fromEntries(
+    CATEGORY_COLORS.map((key) => [
+      `--dunari-category-${key}`,
+      categoryHex(key, scheme),
+    ]),
+  );
+}
+
+function schemeVariables(scheme: ThemeName): Record<string, string> {
+  const colors = THEMES[scheme];
   return {
     ...colorVariables(colors),
-    ...sceneVariables(scene),
+    ...sceneVariables(SCENES[scheme]),
+    ...categoryVariables(scheme),
     '--mantine-color-body': colors.background,
     '--mantine-color-text': colors.text,
     '--mantine-color-dimmed': colors.muted,
@@ -68,11 +117,17 @@ function schemeVariables(
   };
 }
 
-export const resolveVariables: CSSVariablesResolver = () => ({
-  variables: { '--dunari-font-display': DISPLAY_STACK },
-  light: schemeVariables(THEMES.light, SCENES.light),
-  dark: schemeVariables(THEMES.dark, SCENES.dark),
+export const brandVariables = () => ({
+  variables: {
+    '--dunari-font-display': DISPLAY_STACK,
+    ...scaleVariables(),
+    ...motionVariables(),
+  },
+  light: schemeVariables('light'),
+  dark: schemeVariables('dark'),
 });
+
+export const resolveVariables: CSSVariablesResolver = brandVariables;
 
 export const theme = createTheme({
   primaryColor: 'copper',
@@ -80,4 +135,66 @@ export const theme = createTheme({
   fontFamily: FONT_STACK,
   headings: { fontFamily: FONT_STACK },
   defaultRadius: RADIUS.control,
+  respectReducedMotion: true,
+  components: {
+    Modal: {
+      defaultProps: {
+        radius: RADIUS.card,
+        overlayProps: { blur: MODAL_OVERLAY_BLUR },
+        transitionProps: {
+          transition: MODAL_TRANSITION,
+          duration: MOTION.duration.base,
+          timingFunction: MOTION.easeOut,
+        },
+      },
+      styles: {
+        content: { background: color('surface') },
+        header: { background: color('surface') },
+        title: {
+          fontSize: fontSize('heading'),
+          fontWeight: MODAL_TITLE_WEIGHT,
+        },
+      },
+    },
+    Popover: {
+      defaultProps: {
+        radius: RADIUS.card,
+        shadow: 'lg',
+        transitionProps: { ...POP, transition: 'pop-top-left' },
+      },
+      styles: {
+        dropdown: {
+          background: color('surface'),
+          borderColor: color('border'),
+        },
+      },
+    },
+    Menu: {
+      defaultProps: {
+        transitionProps: {
+          transition: 'pop-bottom-left',
+          duration: MOTION.duration.fast,
+          timingFunction: MOTION.easeOut,
+        },
+      },
+    },
+    Select: {
+      defaultProps: {
+        allowDeselect: false,
+        checkIconPosition: 'right',
+        maxDropdownHeight: SELECT_MAX_HEIGHT,
+        comboboxProps: {
+          shadow: 'lg',
+          transitionProps: { ...POP, transition: 'pop-top-left' },
+        },
+      },
+      classNames: {
+        dropdown: 'dunari-select-dropdown',
+        option: 'dunari-select-option',
+      },
+    },
+    SegmentedControl: {
+      classNames: { root: 'dunari-segmented' },
+    },
+  },
 });

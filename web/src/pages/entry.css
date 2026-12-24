@@ -41,21 +41,3 @@
   line-height: 1.5;
   color: var(--dunari-muted);
 }
-
-.dunari-entry-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  margin: clamp(20px, 3svh, 32px) 0 0;
-  font-size: 0.9375rem;
-  font-weight: 500;
-  color: var(--dunari-text);
-}
-
-.dunari-entry-status::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--dunari-accent);
-}

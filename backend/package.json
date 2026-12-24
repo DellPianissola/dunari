@@ -1,6 +1,6 @@
 {
   "name": "backend",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "",
   "author": "",
   "private": true,
@@ -21,15 +21,24 @@
     "npm": ">=11.19"
   },
   "overrides": {
-    "effect": "3.22.6"
+    "effect": "3.22.6",
+    "mysql2": "3.27.0"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.12",
     "@nestjs/core": "^11.2.12",
+    "@nestjs/jwt": "^11.0.2",
     "@nestjs/platform-express": "^11.2.12",
+    "@nestjs/throttler": "^6.8.0",
+    "@node-rs/argon2": "^2.2.2",
     "@prisma/adapter-pg": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "class-transformer": "^0.5.1",
+    "class-validator": "^0.15.1",
+    "cookie-parser": "^1.4.7",
     "dotenv": "^18.0.10",
+    "helmet": "^9.0.0",
+    "nodemailer": "^11.1.0",
     "prisma": "^7.10.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
@@ -40,9 +49,11 @@
     "@nestjs/schematics": "^11.0.0",
     "@nestjs/testing": "^11.2.12",
     "@testcontainers/postgresql": "^12.2.2",
+    "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.0.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/supertest": "^7.2.1",
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^10.2.0",

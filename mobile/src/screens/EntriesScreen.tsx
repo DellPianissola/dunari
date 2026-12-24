@@ -1,0 +1,40 @@
+import type { ExpenseView, IncomeView } from '@dunari/core/api/spaces';
+import { ENTRY_TEXTS } from '@dunari/core/lib/entryForms';
+import type { YearMonth } from '@dunari/core/lib/month';
+import { Button } from '../components/Button';
+import { ExpenseList } from '../components/ExpenseList';
+import { IncomeList } from '../components/IncomeList';
+import { MonthNavigator } from '../components/MonthNavigator';
+import { ScreenScroll } from '../components/ScreenScroll';
+
+interface Props {
+  month: YearMonth;
+  onMonth: (month: YearMonth) => void;
+  onAddExpense: () => void;
+  onEditExpense: (expense: ExpenseView) => void;
+  onAddIncome: () => void;
+  onEditIncome: (income: IncomeView) => void;
+}
+
+export function EntriesScreen({
+  month,
+  onMonth,
+  onAddExpense,
+  onEditExpense,
+  onAddIncome,
+  onEditIncome,
+}: Props) {
+  return (
+    <ScreenScroll
+      navigator={<MonthNavigator month={month} onChange={onMonth} />}
+    >
+      <Button
+        label={ENTRY_TEXTS.newExpense}
+        onPress={onAddExpense}
+        icon="plus"
+      />
+      <ExpenseList month={month} onEdit={onEditExpense} />
+      <IncomeList month={month} onAdd={onAddIncome} onEdit={onEditIncome} />
+    </ScreenScroll>
+  );
+}

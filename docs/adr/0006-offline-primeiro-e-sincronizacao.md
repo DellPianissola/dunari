@@ -1,6 +1,6 @@
 # ADR 0006 — Offline primeiro e sincronização entre aparelhos
 
-- **Status**: aceita (2026-12-19), a implementar
+- **Status**: aceita (2026-12-19), em implementação: falta o canal SSE
 - **Relacionadas**: 0002 (sincroniza-se por espaço), 0003 (sair apaga a base local), 0005 (o
   que é calculado no cliente)
 
@@ -25,7 +25,7 @@ o mesmo motor no `core`.
   funcionar sem rede.
 - Todo cálculo (ADR 0005) roda sobre a base local. Nenhuma tela espera o servidor para somar.
 
-**Linhas sincronizáveis** têm: `id` UUID **gerado no cliente**, `space_id`, `version`,
+**Linhas sincronizáveis** têm: `id` UUID **gerado no cliente**, `space_id`,
 `deleted_at` (lápide, nunca `DELETE` físico enquanto o espaço existir) e `change_seq`.
 
 **Escrita**
@@ -36,14 +36,19 @@ o mesmo motor no `core`.
 - O servidor valida cada operação com as mesmas regras de sempre. Operação recusada volta com o
   motivo; o cliente desfaz a mudança local e avisa a pessoa.
 - Operação que esperou mais que o prazo de `shared/offline.json` é descartada com aviso.
+- Operações: `expense`, `income`, `goal`, `contribution`, `objective`, `deposit` e `opening`
+  com `put` e `delete`; `category` só com `put` (ADRs 0007 e 0008).
 
 **Leitura**
 
 - `GET /spaces/:spaceId/changes?since=<cursor>` devolve as linhas alteradas depois do cursor,
   lápides incluídas, e o cursor novo.
-- `change_seq` sai de uma sequência do banco, e **toda escrita num espaço roda sob trava por
-  espaço** (`pg_advisory_xact_lock`). Sem a trava, uma transação com número menor poderia
-  confirmar depois de um cliente já ter lido além dela, e a linha nunca chegaria.
+- `change_seq` é um **contador por espaço**, guardado na linha do espaço (`spaces.change_seq`).
+  Cada escrita o incrementa com um `UPDATE`, que trava a linha até o commit: duas escritas no
+  mesmo espaço entram em fila. Sem isso, uma transação com número menor poderia confirmar
+  depois de um cliente já ter lido além dela, e a linha nunca chegaria. (Atualização de
+  2026-12-19: era uma sequência do banco com `pg_advisory_xact_lock`; o contador na linha dá
+  a mesma garantia com uma peça a menos.)
 - O cliente puxa ao abrir, ao voltar para a frente, ao reconectar e depois de cada envio.
 
 **Conflito**
@@ -70,3 +75,39 @@ com operação pendente avisa antes.
   de ~50 mil linhas ou abertura do app acima de 1 s.
 - A web sem persistência local perde o que estava na fila se a aba fechar sem rede. A tela
   avisa enquanto houver pendência.
+
+## Atualização (2026-12-20)
+
+- Caiu a coluna `version`: com "vale a última escrita" e o id de operação, nada a lia.
+- O id de operação (`opId`, UUID gerado ao enfileirar) fica em `applied_operations` por espaço.
+  Operação repetida responde `applied` sem escrever: um reenvio não desfaz a edição que outro
+  aparelho fez no meio. A tabela cresce como as lápides e entra na mesma limpeza futura.
+- `put` em linha com lápide responde `applied` e não escreve: é assim que a exclusão vence.
+- O lote tem teto (`maxOperations` em `shared/ledger.json`); o cliente envia a fila em fatias.
+- Operação que o banco recusa volta como `rejected` sozinha; o resto do lote entra.
+- A web e o app avisam enquanto houver pendência e pedem confirmação para sair com fila.
+
+## Atualização (2026-12-20): base no aparelho
+
+- Porta `LocalStore` no `core`: ler, gravar, remover e limpar por chave. A web não a configura e
+  segue só em memória.
+- Por espaço ficam dois registros: a base (cursor e linhas confirmadas) e a fila, com a hora em
+  que cada operação entrou. Lançar grava só a fila; a base só é regravada quando o servidor
+  traz algo novo. Todo registro é versionado: versão desconhecida vale como nada salvo. A base
+  tem versão própria, que sobe quando entra um tipo de linha novo; a fila sobrevive.
+- App: um arquivo por chave na pasta de documentos, cifrado com AES-GCM (`expo-crypto`); a chave
+  de 256 bits fica no `expo-secure-store`. Arquivo que não abre (chave perdida, gravação
+  interrompida) vale como nada salvo. As gravações saem uma de cada vez, na ordem pedida.
+- A fila é gravada antes de a rede responder.
+- **Abre do aparelho primeiro**: havendo espaço e base salvos, a tela aparece na hora e o
+  servidor é consultado em segundo plano, a partir do cursor salvo. Servidor fora do ar ou com
+  erro não tira a pessoa da tela.
+- A lista de espaços da última resposta fica salva. Espaço que sai dela (a pessoa foi removida)
+  tem base e fila apagadas na hora em que a nova lista chega.
+- Operação parada há mais de `queueMaxAgeDays` (`shared/offline.json`, 30 dias) sai da fila na
+  próxima tentativa de sincronizar, com aviso de quantas foram. O prazo usa o relógio do
+  aparelho: data adiantada por engano descarta operação válida. Aceito; não há hora confiável
+  sem rede.
+- Sair apaga tudo. Conta diferente da que gravou também apaga, ao entrar. Sessão que expira não
+  apaga: a mesma conta entra de novo e a fila continua.
+- Falha ao gravar no aparelho avisa uma vez e o app segue em memória.

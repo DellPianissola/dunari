@@ -1,0 +1,24 @@
+dunari.example.com {
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+
+	handle_path /api/* {
+		reverse_proxy 127.0.0.1:3101
+
+		request_body {
+			max_size 1MB
+		}
+	}
+
+	handle {
+		reverse_proxy 127.0.0.1:8181
+	}
+
+	log {
+		output file /var/log/caddy/dunari.log {
+			roll_at 00:00
+			roll_keep 180
+			roll_keep_for 4296h
+		}
+		format json
+	}
+}

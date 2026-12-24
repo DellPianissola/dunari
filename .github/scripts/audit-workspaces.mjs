@@ -1,6 +1,4 @@
-// `npm audit -w` reports every finding of the shared lock, mobile's included, so a package
-// only the app ships would fail the web step. Each advisory is weighed by whether `npm ls`
-// reaches its package from the named workspaces' production dependencies.
+// npm audit -w reports the whole lock; this keeps what each workspace ships.
 import { appendFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 

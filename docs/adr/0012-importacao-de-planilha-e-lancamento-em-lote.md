@@ -1,0 +1,96 @@
+# ADR 0012 — Importação de planilha e lançamento em lote
+
+- **Status**: aceita (2026-12-20), parcial: implementada na web a pedido do dono, a validar
+- **Relacionadas**: 0005 (parcelas), 0006 (tudo entra pela fila de operações), 0007 (categorias),
+  0008 (metas)
+
+## Contexto
+
+O dono já controlava as finanças numa planilha `.xlsx`, uma aba por mês, e quer trazer esse
+histórico para o Dunari. Também quer lançar vários gastos de uma vez, sem abrir um formulário
+por gasto.
+
+## Decisão
+
+**A planilha é lida no navegador e nunca sai dele.**
+
+- O arquivo não vai para a API. O cliente lê, mostra o que achou e, depois da confirmação,
+  gera as mesmas operações de sincronização de sempre (ADR 0006). Não há rota nova.
+- **Sem biblioteca de planilha.** Um `.xlsx` é um zip de XML: o leitor próprio usa
+  `DecompressionStream` e `DOMParser`, que o navegador já tem, e lê o valor em cache das
+  fórmulas. Arquivo acima de 20 MB é recusado antes de ser aberto, e também o que descomprime
+  para mais de 120 MB. Linha além da 20.000ª e coluna além da 256ª são ignoradas.
+- A interpretação da grade é regra pura no `core`, testada com planilha sintética. Os blocos
+  são achados **pelo texto do cabeçalho**, não pela posição: "Nome … Valor" com "Parcelas" é
+  cartão, com "Data" é débito, com "Pago?" são os fixos; "Entradas" e "Investimentos" são
+  listas de nome e valor até a linha "Total". Só "Total" sozinho ou seguido de espaço fecha o
+  bloco: um gasto chamado "TotalPass" é um gasto.
+- O ano sugerido vem só das colunas de data. Ano fora de 2000 a 2199 (`shared/months.json`) não
+  importa: a tela pede a correção.
+
+**Como cada bloco vira dado**
+
+- **Débito e fixos**: um gasto à vista por linha, no mês da aba. O dia vem da coluna de data.
+- **Cartão**: a mesma compra `(k/n)` repetida nas abas vira **um** gasto parcelado, começando
+  na primeira aba em que aparece, na parcela `k`. Parcelamento fora do limite de 2 a 24 fica
+  como um gasto à vista por mês, com `(k/n)` no nome. Duas compras de mesmo nome, mês e `n`
+  com valores diferentes continuam duas: as linhas de cada mês são pareadas pelo valor. O
+  total é a soma das parcelas quando a planilha mostra todas; senão, a parcela mais comum
+  vezes `n`.
+- **Entradas**: uma entrada por linha e mês. Valor escrito como texto ("5.000,00") vale.
+- **Investimentos** (opcional na tela): uma meta de valor fixo para cada sequência
+  de meses com o mesmo valor, com o guardado preenchido até o mês atual (ADR 0008). A meta só
+  fica sem fim quando a última aba alcança o mês atual; planilha antiga vira meta encerrada.
+- **Categorias**: casadas pelo nome, sem acento nem maiúscula (`shared/names.json`). Grafias
+  diferentes da mesma categoria na planilha contam como uma. A que não existe é criada com
+  `category.put` (ADR 0007), ou a pessoa escolhe uma existente na tela.
+- **Importar duas vezes não duplica**: o que já existe com o mesmo nome, mês, valor, tipo e dia
+  fica de fora, e a tela diz quantos ficaram. Parcelado compara pelo mês da primeira parcela,
+  para a planilha do ano seguinte não trazer de novo a compra que continua.
+- **Meta que mudou de valor**: a meta de mesmo nome que ainda vale no mês em que a importada
+  começa dá lugar à nova só nos meses que a nova cobre: segue valendo antes e, se a importada
+  já terminou, volta a valer depois. O que foi guardado não se perde: passa para a meta que
+  vale naquele mês, e só dá lugar ao guardado da planilha no mês que ela também traz.
+- Linha com nome e sem valor legível fica de fora e é contada na tela.
+- O valor da célula vira centavos uma única vez, na leitura (ADR 0005).
+
+**Lançamento em lote**
+
+- "Novo gasto" na web abre uma grade, uma linha por gasto, que grava todas num lote só. O
+  formulário de um gasto ficou só para editar.
+- Linha nova entra pelo botão "Adicionar gasto" ou por Enter na última, e herda a categoria e
+  quem gastou da anterior.
+- Parcelamento que já começou: `3/10` na coluna de parcelas lança a partir da parcela 3.
+- Colar linhas copiadas de uma planilha preenche a grade: o valor, o nome, a categoria pelo
+  nome e o dia são reconhecidos em qualquer ordem de coluna. O único número da linha é o
+  valor, mesmo parecendo dia; data (`15/03/2026`) vira o dia; `3/10` vira parcelado.
+- A grade leva até 200 linhas por vez, o teto de um lote de sincronização.
+- No app, "Novo gasto" abre a mesma regra em outro desenho (2026-12-24): um gasto aberto por vez,
+  em três linhas de campos, e os demais recolhidos numa linha com nome e valor. "Outro" abre o
+  próximo. Não há fluxo separado para lançar vários. Não há colar da planilha nem a escrita
+  `3/10`: a parcela inicial tem campo próprio.
+
+**Quem vê a importação** (2026-12-23)
+
+- O leitor só entende a planilha do dono, então o item do menu aparece apenas para as contas de
+  `SHEET_IMPORT_EMAILS`. A API responde `canImportSheets` junto do usuário; sem a variável, ninguém
+  vê. É conveniência, não segurança: a importação grava pelas mesmas operações de qualquer conta.
+
+## Em aberto
+
+- **Fixos como recorrentes?** Vieram como um gasto à vista por mês, fiel ao histórico. Juntar
+  os que se repetem num gasto recorrente economiza linhas, mas muda de valor mês a mês.
+- **Investimento que também está nos fixos** contaria duas vezes na planilha; aqui a meta não
+  mexe no saldo, mas o gasto fixo continua valendo. O dono confere depois de importar.
+- **Outros formatos de planilha** não são reconhecidos: o leitor conhece os cabeçalhos desta.
+- **App**: a importação existe só na web, por decisão do dono (2026-12-21).
+- **Categoria criada em dois aparelhos**: o segundo `category.put` de mesmo nome é recusado
+  (ADR 0007) e os gastos do lote que apontavam para ele caem junto. Importar depois de
+  sincronizar evita; remapear para a categoria que já existe fica por fazer.
+
+## Consequências
+
+- Nenhuma dependência nova e nenhum dado financeiro em trânsito além do que a sincronização
+  já envia.
+- Um ano de planilha vira centenas de operações na fila; elas sobem em lotes de 200.
+- O leitor próprio só entende o que esta planilha usa. Formato novo é código novo.

@@ -11,3 +11,52 @@
 html {
   scrollbar-color: var(--dunari-border) transparent;
 }
+
+.dunari-select-dropdown {
+  padding: var(--dunari-space-2);
+  border-color: var(--dunari-border);
+  border-radius: var(--dunari-radius-card);
+  background: var(--dunari-surface);
+}
+
+.dunari-select-option {
+  gap: var(--dunari-space-4);
+  min-height: var(--dunari-touch-min);
+  padding: 0 var(--dunari-space-4);
+  border-radius: var(--dunari-radius-control);
+  font-size: var(--dunari-font-size-label);
+  color: var(--dunari-text);
+}
+
+.dunari-select-option:hover,
+.dunari-select-option[data-combobox-selected] {
+  background: color-mix(in srgb, var(--dunari-text) 8%, transparent);
+}
+
+.dunari-select-option[data-checked] {
+  background: color-mix(in srgb, var(--dunari-accent) 14%, transparent);
+  font-weight: 600;
+}
+
+.dunari-select-option[data-checked] svg:last-child {
+  color: var(--dunari-accent);
+}
+
+.dunari-select-category {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--dunari-space-4);
+}
+
+.dunari-select-category > span {
+  display: grid;
+}
+
+.dunari-release {
+  margin: 0;
+  padding: var(--dunari-space-2);
+  font-size: var(--dunari-font-size-small);
+  text-align: center;
+  color: var(--dunari-muted);
+}

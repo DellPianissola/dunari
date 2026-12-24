@@ -1,23 +1,48 @@
 .dunari-theme-switch {
+  --switch-size: var(--dunari-touch-min);
+  --switch-gap: var(--dunari-space-1);
+  --switch-pad: var(--dunari-space-1);
+
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
-  gap: 2px;
-  padding: 3px;
+  gap: var(--switch-gap);
+  padding: var(--switch-pad);
   border: 1px solid color-mix(in srgb, var(--dunari-text) 16%, transparent);
-  border-radius: 999px;
+  border-radius: var(--dunari-radius-pill);
 }
 
 .dunari-theme-switch label {
   position: relative;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border-radius: 999px;
+  width: var(--switch-size);
+  height: var(--switch-size);
+  border-radius: var(--dunari-radius-pill);
   color: var(--dunari-muted);
   cursor: pointer;
-  transition:
-    background-color 160ms ease-out,
-    color 160ms ease-out;
+  transition: color var(--dunari-duration-base) ease;
+}
+
+.dunari-theme-switch::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: var(--switch-pad);
+  left: var(--switch-pad);
+  width: var(--switch-size);
+  height: var(--switch-size);
+  border-radius: var(--dunari-radius-pill);
+  background: var(--dunari-text);
+  transform: translateX(
+    calc(var(--switch-index) * (var(--switch-size) + var(--switch-gap)))
+  );
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dunari-theme-switch::before {
+    transition: transform var(--dunari-duration-spring) var(--dunari-spring);
+  }
 }
 
 .dunari-theme-switch label:hover {
@@ -25,7 +50,6 @@
 }
 
 .dunari-theme-switch label:has(input:checked) {
-  background: var(--dunari-text);
   color: var(--dunari-background);
 }
 

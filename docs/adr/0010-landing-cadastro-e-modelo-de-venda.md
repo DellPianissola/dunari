@@ -1,6 +1,7 @@
 # ADR 0010 — Landing, cadastro e modelo de venda
 
-- **Status**: aceita (2026-12-19), a implementar
+- **Status**: aceita (2026-12-19). Landing, páginas legais e `Entitlements` implementadas em
+  2026-12-23, a validar; modelo de venda em aberto
 - **Relacionadas**: 0001 (web), 0003 (cadastro), 0004 (exclusão de conta)
 
 ## Contexto
@@ -45,6 +46,40 @@ da primeira publicação nas lojas.
 | C. Tudo gratuito agora, IA por assinatura depois | Sem cobrança na primeira versão | Sem receita no início |
 
 Recomendação: **C agora, com a porta pronta para B**.
+
+## Como ficou (2026-12-23)
+
+- O build da web gera cinco páginas: a landing (`/`), as três legais (`/privacidade`, `/termos`,
+  `/excluir-conta`) e a casca do app, que o nginx entrega em qualquer outro endereço. A landing e
+  as legais são componentes React renderizados em HTML por um plugin do Vite, em dev e no build.
+- A landing é uma **travessia pelas dunas**: a rolagem leva a câmera para o lado, para baixo da
+  areia e de volta à superfície, até a paisagem virar a marca. Um viajante de manto
+  atravessa o cenário e um verme da areia faz o papel da parcela, que anda por baixo e reaparece.
+- O **dia passa com a rolagem**: no tema claro, manhã, tarde, pôr do sol e noite. O sol começa no alto e
+  só desce; a lua nasce depois que ele se põe. No tema escuro é uma noite só, com a lua descendo.
+- O verme **só vira fora da tela**. À vista, quem volta o vê dar ré; fora dela, ele passa a acompanhar
+  o sentido do viajante.
+- A paisagem conta a história e não carrega dado. Os números ficam em cartões de HTML com a cara do
+  app (o mês, as parcelas, o ano, os gastos da casa), um por parada, ao lado do texto.
+- O texto continua em HTML e na ordem de leitura; a paisagem é um canvas desenhado por
+  `web/src/landing/journey/`, com as cores de `brand/` e sem biblioteca (cerca de 13 KB
+  comprimidos, com as cores e a marca). Rolagem, setas do teclado, roda lateral, dedo para o lado e
+  os links do topo levam a qualquer parte.
+- Quem pede menos movimento vê as mesmas cenas como quadros parados, uma por seção. Sem script,
+  sobra a página comum, com todo o texto.
+- O tema segue o aparelho, e o botão no topo troca entre claro e escuro. A escolha vale também para
+  as páginas legais e para o app, que leem a mesma chave.
+- Os valores e os nomes da landing são inventados, e cada cartão diz isso.
+- Antes de qualquer desenho, um script curto vê se há sessão. O cookie de sessão é `httpOnly` e não
+  dá para lê-lo; o app deixa a marca `dunari.session` no `localStorage`, sem dado pessoal, e com
+  ela `/` abre o app direto. Sem a marca, quem tem sessão vê a landing e entra por "Entrar", sem
+  digitar a senha de novo.
+- O texto legal mora em `legal/`. O responsável e o contato vêm de `LEGAL_CONTROLLER_NAME` e
+  `LEGAL_CONTACT_EMAIL`; o `./start.sh prod` recusa subir sem eles.
+- **O texto legal é um rascunho fiel ao que o código faz, sem revisão jurídica.** O dono precisa
+  revisar antes de abrir.
+- A porta `Entitlements` guarda a escrita de lançamentos (`RequiresEntitlement('ledger')`). A
+  implementação em uso é o caminho C: tudo liberado.
 
 ## Em aberto
 

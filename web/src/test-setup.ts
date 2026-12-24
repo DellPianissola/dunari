@@ -1,10 +1,8 @@
 import '@testing-library/jest-dom/vitest';
-import { configureCore } from '@dunari/core/runtime';
-
-configureCore({ apiUrl: '/api', notify: () => {} });
+import './runtime';
 
 window.matchMedia ??= ((query: string) => ({
-  matches: false,
+  matches: query.includes('prefers-reduced-motion'),
   media: query,
   onchange: null,
   addEventListener: () => {},
@@ -14,8 +12,12 @@ window.matchMedia ??= ((query: string) => ({
   dispatchEvent: () => false,
 })) as typeof window.matchMedia;
 
+window.scrollTo = () => {};
+
 globalThis.ResizeObserver ??= class {
   observe() {}
   unobserve() {}
   disconnect() {}
 };
+
+Element.prototype.scrollIntoView = () => {};

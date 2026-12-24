@@ -7,3 +7,22 @@ deixa a outra vermelha.
 
 Arquivos só de teste e de leitura em build; nenhuma imagem Docker de produção depende deles em
 tempo de execução.
+
+- `ledger.json`: limites de valor e de nome de gasto, entrada e meta, e o teto de operações por
+  lote de sincronização.
+- `offline.json`: por quantos dias uma operação espera na fila antes de ser descartada. Só os
+  clientes leem.
+- `categories.json`: as dez categorias padrão, as cores, os ícones, o tamanho do nome e quando
+  uma categoria pode ser arquivada.
+- `objectives.json`: sequências de escrita e o que sobra destacado ou vivo, para "um objetivo
+  destacado" e "um saldo inicial" por espaço.
+- `goals.json`: o teto da parte das entradas de uma meta, em pontos-base.
+- `months.json`: o primeiro e o último ano que um mês pode ter.
+- `names.json`: pares de nomes que contam como o mesmo (sem acento, maiúscula nem espaço nas
+  pontas) e pares que não.
+- `password-policy.json`: composição da senha e casos com o resultado esperado.
+- `invite-code.json`: tamanho, alfabeto e validade em dias do código de convite, e entradas com
+  o código que resulta delas (ou nenhum).
+- `account-links.json`: os caminhos da web que os links de e-mail abrem, o nome do parâmetro
+  do token no fragmento e casos com o link que resulta.
+- `members.json`: o teto de membros ativos de um espaço.

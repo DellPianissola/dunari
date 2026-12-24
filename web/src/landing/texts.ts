@@ -1,0 +1,97 @@
+export const SITE_TEXTS = {
+  signIn: 'Entrar',
+  darkTheme: 'Tema escuro',
+  switchTheme: 'Trocar entre claro e escuro',
+  signUp: 'Criar conta',
+  legal: 'Informações legais',
+  back: 'Voltar ao início',
+  cross: 'Atravessar o mês',
+  chapters: 'Partes da travessia',
+  example: 'Exemplo com dados inventados',
+} as const;
+
+export const MONTH = {
+  title: 'Março',
+  label: 'Sobra do mês',
+  lines: [
+    { name: 'Salário', detail: 'Entrada', cents: 620000 },
+    { name: 'Aluguel', detail: 'Todo mês', cents: -217000 },
+    { name: 'Notebook', detail: 'Parcela 3 de 10', cents: -38900 },
+    { name: 'Mercado', detail: 'À vista', cents: -130700 },
+    { name: 'Reserva', detail: 'Meta do mês', cents: -50000 },
+  ],
+};
+
+export const INSTALLMENTS = {
+  title: 'Notebook',
+  label: 'Ainda faltam',
+  count: 10,
+  paid: 3,
+  cents: 38900,
+};
+
+export const YEAR = {
+  title: 'O ano',
+  label: 'Sobra de cada mês',
+  worst: 'jul',
+  relief: 'nov',
+  months: [
+    { month: 'jan', cents: 69000 },
+    { month: 'fev', cents: 142000 },
+    { month: 'mar', cents: 183400 },
+    { month: 'abr', cents: 171000 },
+    { month: 'mai', cents: 159000 },
+    { month: 'jun', cents: 148000 },
+    { month: 'jul', cents: 62000 },
+    { month: 'ago', cents: 169000 },
+    { month: 'set', cents: 181000 },
+    { month: 'out', cents: 176000 },
+    { month: 'nov', cents: 222300 },
+    { month: 'dez', cents: 298000 },
+  ],
+};
+
+export const SHARED = {
+  title: 'Casa',
+  label: 'Gastos de março',
+  lines: [
+    { name: 'Aluguel', detail: 'Todos', cents: -217000 },
+    { name: 'Mercado', detail: 'Ana pagou', cents: -130700 },
+    { name: 'Luz', detail: 'Rui pagou', cents: -18400 },
+  ],
+};
+
+export const CHAPTERS = {
+  month: {
+    id: 'mes',
+    label: 'O mês',
+    title: 'O mês inteiro numa tela.',
+    text: 'Lance o gasto uma vez. O aluguel volta sozinho todo mês, e o que sobra já desconta as metas que você marcou.',
+  },
+  installments: {
+    id: 'parcelas',
+    label: 'As parcelas',
+    title: 'Parcela anda por baixo da areia.',
+    text: 'Você esquece dela, ela não esquece de você. O Dunari mostra quantas faltam e em que mês cada uma aparece.',
+  },
+  year: {
+    id: 'ano',
+    label: 'O ano',
+    title: 'O ano, antes de ele acontecer.',
+    text: 'Doze meses lado a lado, com o que ainda vem. Aqui, julho aperta e novembro alivia: o notebook acabou.',
+  },
+  together: {
+    id: 'junto',
+    label: 'Quem divide',
+    title: 'Sozinho ou com quem divide a casa.',
+    text: 'Convide com um código e todos veem as mesmas contas. Cada gasto pode dizer quem pagou.',
+  },
+  start: {
+    id: 'comecar',
+    label: 'Começar',
+    title: 'Comece pelo mês de agora.',
+    text: 'Lance o primeiro gasto e veja o que sobra. Sem propaganda e sem rastreador de terceiros.',
+  },
+} as const;
+
+export type ChapterKey = keyof typeof CHAPTERS;

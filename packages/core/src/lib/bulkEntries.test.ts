@@ -1,0 +1,259 @@
+import type { CategoryView } from '@dunari/contracts/ledger';
+import {
+  buildBulk,
+  bulkStatus,
+  bulkSummary,
+  addRow,
+  BULK_TEXTS,
+  type BulkRow,
+  emptyBulkRow,
+  isBlankRow,
+  isFull,
+  pasteInto,
+  rowsFromPaste,
+  removeRow,
+} from './bulkEntries';
+import { BULK_LIMITS } from './limits';
+
+const category = (
+  id: string,
+  name: string,
+  position: number,
+): CategoryView => ({
+  id,
+  name,
+  color: 'sand',
+  icon: 'cart',
+  position,
+  archived: false,
+  deleted: false,
+});
+
+const CATEGORIES = [
+  category('market', 'Mercado', 0),
+  category('health', 'Saúde', 1),
+];
+
+let keys = 0;
+const newKey = () => `row-${(keys += 1)}`;
+beforeEach(() => {
+  keys = 0;
+});
+
+const row = (over: Partial<BulkRow> = {}): BulkRow => ({
+  ...emptyBulkRow(newKey()),
+  name: 'Feira',
+  amount: '82,40',
+  categoryId: 'market',
+  ...over,
+});
+
+describe('rows', () => {
+  it('starts blank and keeps who spent and the category of the row above', () => {
+    const above = row({ spentBy: 'paul' });
+    expect(isBlankRow(emptyBulkRow('a'))).toBe(true);
+    expect(emptyBulkRow('b', above)).toMatchObject({
+      key: 'b',
+      name: '',
+      amount: '',
+      spentBy: 'paul',
+      categoryId: 'market',
+    });
+  });
+
+  it('adds a row that follows the last one', () => {
+    const rows = addRow([row({ spentBy: 'paul' })], newKey);
+    expect(rows).toHaveLength(2);
+    expect(rows[1]).toMatchObject({
+      name: '',
+      categoryId: 'market',
+      spentBy: 'paul',
+    });
+  });
+
+  it('puts what was pasted where the cursor is, over a blank row', () => {
+    const typed = row({ key: 'a' });
+    const pasted = [row({ key: 'p1' }), row({ key: 'p2' })];
+    const keys = (rows: BulkRow[]) => rows.map((item) => item.key);
+
+    expect(keys(pasteInto([typed, emptyBulkRow('b')], 1, pasted))).toEqual([
+      'a',
+      'p1',
+      'p2',
+    ]);
+    expect(keys(pasteInto([typed], 0, pasted))).toEqual(['a', 'p1', 'p2']);
+  });
+
+  it('stops growing at the most rows one launch takes', () => {
+    const full = Array.from({ length: BULK_LIMITS.maxRows }, () => row());
+    expect(isFull(full)).toBe(true);
+    expect(addRow(full, newKey)).toBe(full);
+    expect(pasteInto(full, 0, [row()])).toHaveLength(BULK_LIMITS.maxRows);
+  });
+
+  it('removes a row and never leaves the grid empty', () => {
+    const rows = [row({ key: 'a' }), row({ key: 'b' })];
+    expect(removeRow(rows, 'a', newKey).map((item) => item.key)).toEqual(['b']);
+    const last = removeRow([row({ key: 'a' })], 'a', newKey);
+    expect(last).toHaveLength(1);
+    expect(isBlankRow(last[0])).toBe(true);
+  });
+});
+
+describe('buildBulk', () => {
+  it('builds every filled row, skipping the blank ones', () => {
+    const build = buildBulk(
+      [
+        row(),
+        emptyBulkRow('blank'),
+        row({
+          name: 'Tênis',
+          amount: '300',
+          kind: 'INSTALLMENT',
+          installments: '3',
+        }),
+      ],
+      '2026-12',
+    );
+
+    expect(build.missing).toEqual({});
+    expect(build.totalCents).toBe(38240);
+    expect(build.filled).toBe(2);
+    expect(build.entries).toMatchObject([
+      {
+        name: 'Feira',
+        totalCents: 8240,
+        kind: 'ONE_OFF',
+        startMonth: '2026-12',
+      },
+      {
+        name: 'Tênis',
+        totalCents: 30000,
+        installments: 3,
+        firstInstallment: 1,
+      },
+    ]);
+    expect(bulkStatus(build)).toBeNull();
+  });
+
+  it('starts a plan in the middle when the parcels say 3/10', () => {
+    const build = buildBulk(
+      [row({ kind: 'INSTALLMENT', amount: '1000', installments: '3 / 10' })],
+      '2026-12',
+    );
+    expect(build.entries[0]).toMatchObject({
+      installments: 10,
+      firstInstallment: 3,
+    });
+    expect(
+      buildBulk(
+        [row({ kind: 'INSTALLMENT', amount: '1000', installments: '11/10' })],
+        '2026-12',
+      ).missing,
+    ).not.toEqual({});
+  });
+
+  it('says what is missing in each row by its key', () => {
+    const noCategory = row({ categoryId: null });
+    const noAmount = row({ amount: '' });
+    const build = buildBulk([row(), noCategory, noAmount], '2026-12');
+
+    expect(build.entries).toHaveLength(1);
+    expect(build.totalCents).toBe(16480);
+    expect(build.missing).toEqual({
+      [noCategory.key]: 'Escolha a categoria',
+      [noAmount.key]: 'Informe o valor',
+    });
+    expect(bulkStatus(build)).toBe(BULK_TEXTS.fix);
+  });
+
+  it('asks for at least one row', () => {
+    expect(bulkStatus(buildBulk([emptyBulkRow('a')], '2026-12'))).toBe(
+      BULK_TEXTS.nothing,
+    );
+  });
+
+  it('counts in words', () => {
+    expect(bulkSummary(1)).toBe('1 gasto');
+    expect(bulkSummary(3)).toBe('3 gastos');
+  });
+});
+
+describe('rowsFromPaste', () => {
+  it('reads rows copied from a spreadsheet, in any column order', () => {
+    const rows = rowsFromPaste(
+      'Feira\t12\tMercado\t82,40\nFarmácia\t\tsaude\tR$ 35,00\n45,90\tPadaria',
+      CATEGORIES,
+      newKey,
+    );
+
+    expect(rows).toMatchObject([
+      { name: 'Feira', amount: '82,40', categoryId: 'market', day: '12' },
+      { name: 'Farmácia', amount: '35,00', categoryId: 'health', day: '' },
+      { name: 'Padaria', amount: '45,90', categoryId: null, day: '' },
+    ]);
+    expect(new Set(rows?.map((item) => item.key)).size).toBe(3);
+  });
+
+  it('takes a whole number as the value when there is no day beside it', () => {
+    expect(rowsFromPaste('Uber\t40', CATEGORIES, newKey)).toMatchObject([
+      { name: 'Uber', amount: '40', day: '' },
+    ]);
+  });
+
+  it('takes the only number of a row as the value even when it looks like a day', () => {
+    expect(
+      rowsFromPaste(
+        'Mercado\t150,00\nPadaria\t20\nUber\t18',
+        CATEGORIES,
+        newKey,
+      ),
+    ).toMatchObject([
+      { name: 'Mercado', amount: '150,00', day: '' },
+      { name: 'Padaria', amount: '20', day: '' },
+      { name: 'Uber', amount: '18', day: '' },
+    ]);
+    expect(rowsFromPaste('Feira\t12\t20', CATEGORIES, newKey)).toMatchObject([
+      { name: 'Feira', amount: '20', day: '12' },
+    ]);
+  });
+
+  it('reads a date as the day, never as the name', () => {
+    expect(
+      rowsFromPaste('15/03/2026\tMercado\t150,00', CATEGORIES, newKey),
+    ).toMatchObject([
+      { name: 'Mercado', amount: '150,00', day: '15', categoryId: 'market' },
+    ]);
+    expect(
+      rowsFromPaste('05/03\tPadaria\t9,50', CATEGORIES, newKey),
+    ).toMatchObject([{ name: 'Padaria', day: '5' }]);
+  });
+
+  it('reads 3/10 as a purchase already on its third instalment', () => {
+    const rows = rowsFromPaste('3/10\tSofá\t3.000,00', CATEGORIES, newKey);
+    expect(rows).toMatchObject([
+      { name: 'Sofá', amount: '3.000,00', kind: 'INSTALLMENT', day: '' },
+    ]);
+    expect(
+      buildBulk(
+        (rows ?? []).map((item) => ({ ...item, categoryId: 'market' })),
+        '2026-12',
+      ).entries[0],
+    ).toMatchObject({ installments: 10, firstInstallment: 3 });
+  });
+
+  it('stops at the most rows one launch takes', () => {
+    const many = Array.from(
+      { length: BULK_LIMITS.maxRows + 5 },
+      (_, at) => `Gasto ${at}\t10,00`,
+    ).join('\n');
+    expect(rowsFromPaste(many, CATEGORIES, newKey)).toHaveLength(
+      BULK_LIMITS.maxRows,
+    );
+  });
+
+  it('leaves ordinary text for the field it was pasted in', () => {
+    expect(rowsFromPaste('Feira da semana', CATEGORIES, newKey)).toBeNull();
+    expect(rowsFromPaste('a\tb\nc\td', CATEGORIES, newKey)).toBeNull();
+  });
+});

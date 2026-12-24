@@ -1,11 +1,22 @@
-import { configureCore, coreConfig } from './runtime';
+import {
+  configureCore,
+  type CoreConfig,
+  coreConfig,
+  createMemoryTokenStorage,
+} from './runtime';
 
 describe('coreConfig', () => {
   it('returns what the app configured at boot', () => {
-    const notify = jest.fn();
-    configureCore({ apiUrl: '/api', notify });
+    const config: CoreConfig = {
+      apiUrl: '/api',
+      notify: jest.fn(),
+      session: 'cookie',
+      tokenStorage: createMemoryTokenStorage(),
+      randomUuid: () => 'id',
+    };
+    configureCore(config);
 
-    expect(coreConfig()).toEqual({ apiUrl: '/api', notify });
+    expect(coreConfig()).toBe(config);
   });
 
   it('throws when the app never configured the core', async () => {
@@ -14,5 +25,14 @@ describe('coreConfig', () => {
 
       expect(() => fresh.coreConfig()).toThrow(/configureCore\(\)/);
     });
+  });
+
+  it('keeps the refresh token only in memory', async () => {
+    const storage = createMemoryTokenStorage();
+    expect(await storage.get()).toBeNull();
+    await storage.set('token');
+    expect(await storage.get()).toBe('token');
+    await storage.clear();
+    expect(await storage.get()).toBeNull();
   });
 });

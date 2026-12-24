@@ -1,6 +1,7 @@
 # ADR 0011 — Infra, deploy e backup
 
-- **Status**: aceita (2026-12-19), a implementar
+- **Status**: aceita (2026-12-19). Backup, ensaio e monitor escritos em 2026-12-23, testados com
+  serviços descartáveis; nada em produção
 - **Relacionadas**: 0001 (stack), 0002 (papel do banco sem `BYPASSRLS`)
 
 ## Contexto
@@ -15,7 +16,7 @@ produto.
 - **Três arquivos de compose**: `compose.yaml` (o que são os serviços, nada de ambiente),
   `compose.override.yaml` (dev, carregado pelo nome) e `compose.prod.yaml`. `ports` e `restart`
   só nos arquivos de ambiente.
-- **Serviços**: `api`, `db` e `web`. Sem armazenamento de objetos na primeira versão: não há
+- **Serviços**: `api`, `db` e `web`, mais o `backup` em produção. Sem armazenamento de objetos na primeira versão: não há
   foto nem anexo.
 - **Host único**, com `/api/*` indo para a API (prefixo removido pelo proxy) e o resto para a
   web. Sem CORS e sem endereço de API embutido no bundle da web.
@@ -36,6 +37,22 @@ produto.
 - **Fluxo**: trabalho na `develop`; a `main` só anda por PR e cada merge nela publica.
 - **App**: EAS Build e EAS Submit; o endereço da API de produção é embutido no build.
 - **`GET /health`** confere o banco e é o que o monitor externo consulta.
+- **`GET /version`** diz a versão da API, sem sessão. A web mostra a dela ao lado: as duas sobem
+  separadas, e um deploy pela metade aparece na tela.
+
+## Como ficou (2026-12-23)
+
+- O `backup` é um container que dorme até `BACKUP_HOUR_UTC`, faz o `pg_dump`, cifra com `age`
+  (chave pública na VPS, privada fora dela) e envia por S3 com credencial só de escrita. Guarda 7
+  dias na máquina; no bucket, a retenção é uma regra do próprio bucket.
+- O alerta é por ausência: cada backup bom avisa um serviço externo de heartbeat. Falha, disco
+  cheio ou máquina fora do ar calam o aviso.
+- `infra/rehearse-restore.sh` ensaia a restauração num Postgres descartável.
+- `infra/tests/` cobre as recusas do `start.sh`, as rotas e cabeçalhos da imagem web e o ciclo
+  backup → S3 → restauração. Roda no CI.
+- Monitor externo: `.github/workflows/uptime.yml`, a cada 15 minutos, confere `/api/health`, a
+  landing e a validade do certificado. O GitHub atrasa agendamentos e os desliga após 60 dias sem
+  atividade em repositório público; um serviço dedicado é o reforço recomendado.
 
 ## Consequências
 

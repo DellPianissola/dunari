@@ -1,0 +1,19 @@
+{
+  "confirmEmailPath": "/confirmar-email",
+  "resetPasswordPath": "/redefinir-senha",
+  "tokenParam": "token",
+  "cases": [
+    {
+      "baseUrl": "https://dunari.test",
+      "path": "/confirmar-email",
+      "token": "aB3-_x",
+      "link": "https://dunari.test/confirmar-email#token=aB3-_x"
+    },
+    {
+      "baseUrl": "https://dunari.test/",
+      "path": "/redefinir-senha",
+      "token": "aB3-_x",
+      "link": "https://dunari.test/redefinir-senha#token=aB3-_x"
+    }
+  ]
+}

@@ -8,7 +8,7 @@ interface ClosableApp {
   close(): Promise<void>;
 }
 
-// Not enableShutdownHooks(): it disconnects Prisma before the server stops taking requests.
+// enableShutdownHooks() would disconnect Prisma before the server drains.
 export async function closeGracefully(
   app: ClosableApp,
   graceMs: number,

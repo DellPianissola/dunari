@@ -1,6 +1,5 @@
 #!/bin/sh
-# ESLint over the staged TypeScript of each package. Never --fix: the backend autofix strips
-# type assertions the specs rely on. Bypass with `git commit --no-verify`.
+# No --fix: it strips type assertions the specs need.
 set -e
 
 cd "$(git rev-parse --show-toplevel)"
@@ -14,7 +13,6 @@ else
   echo "pre-commit: gitleaks not installed; secret scanning runs only in CI." >&2
 fi
 
-# Same globs as each package's lint script.
 lint_package() {
   package=$1
   keep=$2
@@ -23,7 +21,6 @@ lint_package() {
   [ -n "$files" ] || return 0
 
   echo "pre-commit: eslint em $package"
-  # NUL-delimited so a filename with a space is one argument, not two.
   printf '%s' "$files" | tr '\n' '\0' | (cd "$package" && xargs -0 npx eslint $extra)
 }
 

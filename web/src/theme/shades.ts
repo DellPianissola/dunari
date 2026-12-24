@@ -1,6 +1,6 @@
 import type { MantineColorsTuple } from '@mantine/core';
 
-// Index 6 stays the brand hex untouched: it is Mantine's default primaryShade.
+// Index 6 is Mantine's default primaryShade.
 const BRAND_INDEX = 6;
 
 const TINT_REACH = 0.92;
@@ -41,8 +41,7 @@ export function shadesOf(hex: string): MantineColorsTuple {
   const shade = (step: number) =>
     toHex(mix(base, BLACK, (step / (9 - BRAND_INDEX)) * SHADE_REACH));
 
-  // Written as a literal ten-tuple rather than a mapped array so it satisfies
-  // MantineColorsTuple on its own, without a cast asserting the length.
+  // A literal tuple satisfies MantineColorsTuple without a cast.
   return [
     tint(6),
     tint(5),

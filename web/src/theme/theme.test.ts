@@ -43,6 +43,50 @@ describe('color variables', () => {
   });
 });
 
+describe('motion variables', () => {
+  it('hands the curves, durations and staggers of the brand to the css', () => {
+    const { variables } = resolveVariables(
+      mergeMantineTheme(DEFAULT_THEME, theme),
+    );
+
+    expect(variables).toMatchObject({
+      '--dunari-ease-out': 'cubic-bezier(0.23, 1, 0.32, 1)',
+      '--dunari-duration-fast': '140ms',
+      '--dunari-duration-spring': '650ms',
+      '--dunari-stagger-base': '70ms',
+      '--dunari-stagger-short': '40ms',
+      '--dunari-scale-press': '0.97',
+    });
+    expect(variables['--dunari-spring']).toMatch(/^linear\(0, .+, 1\)$/);
+  });
+});
+
+describe('scale variables', () => {
+  it('hands spacing, radius, type and touch sizes of the brand to the css', () => {
+    const { variables } = resolveVariables(
+      mergeMantineTheme(DEFAULT_THEME, theme),
+    );
+
+    expect(variables).toMatchObject({
+      '--dunari-space-1': '4px',
+      '--dunari-space-9': '32px',
+      '--dunari-radius-card': '14px',
+      '--dunari-radius-mobile-card': '12px',
+      '--dunari-font-size-heading': '1.25rem',
+      '--dunari-icon-size-md': '18px',
+      '--dunari-opacity-category-tint': '0.16',
+      '--dunari-touch-min': '44px',
+      '--dunari-size-filter-panel': '384px',
+      '--dunari-size-bar-radius': '5px',
+      '--dunari-opacity-hint': '0.5',
+    });
+  });
+
+  it('stops the motion of whoever asked for less of it', () => {
+    expect(theme.respectReducedMotion).toBe(true);
+  });
+});
+
 describe.each(SCHEMES)('contrast in the %s theme', (scheme) => {
   const colors = THEMES[scheme];
 
@@ -80,9 +124,9 @@ describe.each(SCHEMES)('contrast in the %s theme', (scheme) => {
   });
 });
 
-describe('index.html', () => {
+describe('app.html', () => {
   it('paints the sky of each theme before any script runs', () => {
-    const html = readFileSync('index.html', 'utf-8');
+    const html = readFileSync('app.html', 'utf-8');
 
     expect(html).toContain(`background: ${SCENES.light.skyTop}`);
     expect(html).toContain(`background: ${SCENES.dark.skyTop}`);

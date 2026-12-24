@@ -47,7 +47,6 @@ jobs:
           prisma: true
       - name: Lint
         run: npm run lint:ci
-      # tsconfig.build.json leaves the specs out; this also enforces src/common/contracts.spec.ts.
       - name: Typecheck, specs and API contracts included
         run: npx tsc --noEmit
       - name: Build
@@ -99,7 +98,6 @@ jobs:
         run: npm run typecheck -w @dunari/web
       - name: Tests
         run: npm test -w @dunari/web
-      # Only the build makes Vite resolve @dunari/core and brand/ from above the package.
       - name: Build
         run: npm run build -w @dunari/web
 
@@ -118,8 +116,19 @@ jobs:
         run: npx tsc --noEmit
       - name: Tests
         run: npm test
-      # Only expo export exercises Metro's resolution across the workspace.
       - name: Bundle with Metro (expo export)
         run: npx expo export --platform android --output-dir /tmp/expo-export-check
         env:
           EXPO_PUBLIC_API_URL: http://localhost:3100
+
+  infra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Production start refusals
+        run: bash infra/tests/start-prod.sh
+      - name: Web image routes and headers
+        run: bash infra/tests/web-image.sh
+      - name: Encrypted backup and restore
+        run: bash infra/tests/backup.sh

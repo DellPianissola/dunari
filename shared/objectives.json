@@ -1,0 +1,39 @@
+{
+  "single": {
+    "featured": [
+      {
+        "puts": [
+          { "key": "a", "featured": true },
+          { "key": "b", "featured": true }
+        ],
+        "featured": ["b"]
+      },
+      {
+        "puts": [
+          { "key": "a", "featured": true },
+          { "key": "b", "featured": false }
+        ],
+        "featured": ["a"]
+      },
+      {
+        "puts": [
+          { "key": "a", "featured": true },
+          { "key": "b", "featured": true },
+          { "key": "a", "featured": true }
+        ],
+        "featured": ["a"]
+      },
+      {
+        "puts": [
+          { "key": "a", "featured": true },
+          { "key": "a", "featured": false }
+        ],
+        "featured": []
+      }
+    ],
+    "opening": [
+      { "puts": ["a", "b"], "live": ["b"] },
+      { "puts": ["a", "a"], "live": ["a"] }
+    ]
+  }
+}

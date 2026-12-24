@@ -33,21 +33,25 @@ medida. A marca aprovada existe só como PNG.
   em tela de trabalho.
 - **Marca e paisagem são dados de `brand/`**: `mark.ts` (o D em vetor) e `scene.ts` (dunas, sol
   e lua), com as cores por tema em `tokens.json → scene`. Web e app só desenham. A paisagem
-  aparece nas áreas de marca, nunca atrás de tabela, gráfico ou formulário.
-- **Navegação**: três destinos (Mês, Lançamentos, Ano). App com barra inferior; web com barra
-  lateral a partir de ~900 px e a mesma barra inferior abaixo disso.
+  aparece nas áreas de marca e no cartão de identidade do menu da conta, nunca atrás de tabela,
+  gráfico ou formulário.
+- **Navegação**: quatro destinos (Mês, Lançamentos, Ano e Metas, ADR 0008). App com barra
+  inferior; web com barra lateral a partir de ~900 px e a mesma barra inferior abaixo disso.
 - **Web**: Mantine com tema derivado dos tokens. **App**: `StyleSheet` com hook de tema.
 - **Gráficos**: recharts (`@mantine/charts`) na web; `react-native-svg` no app, com a geometria
   pura no `core`.
-- **Movimento** curto e funcional, sempre atrás de "reduzir movimento".
+- **Movimento** curto e funcional, sempre atrás de "reduzir movimento". A exceção é a landing, em
+  que o movimento é a própria página (ADR 0010); a mesma preferência a transforma em quadros
+  parados.
 - **Alvo de toque** de 44 px no mínimo, inclusive as colunas do gráfico anual, que a
   especificação aponta como estreitas.
 
 ## Em aberto
 
 - **Logo em vetor**: o `brand/mark.ts` é um traçado feito à mão sobre o PNG aprovado, em
-  2026-12-19. Serve para a tela; falta o dono aprovar o traçado e sair dele o ícone do app e o
-  favicon.
+  2026-12-19. Serve para a tela; dele já saíram o favicon, o ícone e a abertura do app
+  (`mobile/assets/`) e a imagem de prévia (`web/public/share.png`). Falta o dono aprovar o traçado;
+  se mudar, as imagens são geradas de novo.
 
 ## Consequências
 

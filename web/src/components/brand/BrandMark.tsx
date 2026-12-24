@@ -10,6 +10,8 @@ import { sceneColor } from '../../theme';
 import './brand.css';
 
 const TONE_FILL = markFills(sceneColor('markDeep'));
+const LOCKUP_SIZE = 34;
+const WORDMARK_RATIO = 0.62;
 
 export function BrandMark({ size }: { size: number }) {
   const clip = useId();
@@ -44,11 +46,14 @@ export function BrandMark({ size }: { size: number }) {
   );
 }
 
-export function BrandLockup({ size = 34 }: { size?: number }) {
+export function BrandLockup({ size = LOCKUP_SIZE }: { size?: number }) {
   return (
     <span className="dunari-lockup">
       <BrandMark size={size} />
-      <span className="dunari-wordmark" style={{ fontSize: size * 0.62 }}>
+      <span
+        className="dunari-wordmark"
+        style={{ fontSize: size * WORDMARK_RATIO }}
+      >
         Dunari
       </span>
     </span>

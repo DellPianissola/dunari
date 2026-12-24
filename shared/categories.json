@@ -1,0 +1,146 @@
+{
+  "nameMaxLength": 40,
+  "colors": [
+    "copper",
+    "sand",
+    "teal",
+    "sage",
+    "rust",
+    "plum",
+    "sky",
+    "olive",
+    "rose",
+    "slate"
+  ],
+  "customColor": {
+    "valid": ["#D4813A", "#00ff7f", "#000000", "#FFFFFF"],
+    "invalid": ["D4813A", "#fff", "#12345G", "#1234567", "#D4813A\n", "red", ""]
+  },
+  "icons": [
+    "home",
+    "building",
+    "key",
+    "sofa",
+    "bed",
+    "tools",
+    "plant",
+    "cart",
+    "bag",
+    "package",
+    "utensils",
+    "coffee",
+    "pizza",
+    "beer",
+    "apple",
+    "cake",
+    "car",
+    "fuel",
+    "parking",
+    "bus",
+    "bike",
+    "plane",
+    "beach",
+    "map",
+    "receipt",
+    "bolt",
+    "droplet",
+    "flame",
+    "wifi",
+    "phone",
+    "laptop",
+    "tv",
+    "repeat",
+    "ticket",
+    "movie",
+    "music",
+    "gamepad",
+    "camera",
+    "ball",
+    "barbell",
+    "heart",
+    "pill",
+    "stethoscope",
+    "tooth",
+    "scissors",
+    "sparkles",
+    "shirt",
+    "diamond",
+    "baby",
+    "paw",
+    "people",
+    "gift",
+    "church",
+    "book",
+    "school",
+    "briefcase",
+    "card",
+    "bank",
+    "coins",
+    "piggy",
+    "chart",
+    "shield",
+    "umbrella",
+    "star",
+    "dots"
+  ],
+  "defaults": [
+    {
+      "name": "Moradia",
+      "color": "copper",
+      "icon": "home"
+    },
+    {
+      "name": "Mercado",
+      "color": "sand",
+      "icon": "cart"
+    },
+    {
+      "name": "Transporte",
+      "color": "teal",
+      "icon": "car"
+    },
+    {
+      "name": "Contas",
+      "color": "sky",
+      "icon": "receipt"
+    },
+    {
+      "name": "Lazer",
+      "color": "sage",
+      "icon": "ticket"
+    },
+    {
+      "name": "Restaurantes",
+      "color": "rust",
+      "icon": "utensils"
+    },
+    {
+      "name": "Saúde",
+      "color": "rose",
+      "icon": "heart"
+    },
+    {
+      "name": "Assinaturas",
+      "color": "plum",
+      "icon": "repeat"
+    },
+    {
+      "name": "Compras",
+      "color": "olive",
+      "icon": "bag"
+    },
+    {
+      "name": "Outros",
+      "color": "slate",
+      "icon": "dots"
+    }
+  ],
+  "archiving": {
+    "lastActive": "O espaço precisa de ao menos uma categoria ativa.",
+    "cases": [
+      { "otherActive": 0, "allowed": false },
+      { "otherActive": 1, "allowed": true },
+      { "otherActive": 9, "allowed": true }
+    ]
+  }
+}

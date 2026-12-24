@@ -19,6 +19,7 @@
     "react-dom": "19.3.0",
     "react-native-reanimated": "4.7.1",
     "react-native-worklets": "0.13.0",
+    "css-select": "7.0.0",
     "nwsapi": "2.2.24",
     "@react-native/metro-config": "0.88.2"
   },
