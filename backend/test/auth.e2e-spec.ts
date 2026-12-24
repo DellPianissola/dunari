@@ -27,6 +27,7 @@ describe('auth', () => {
       name: 'Chani',
       email: user.email,
       emailVerified: false,
+      canImportSheets: false,
     });
   });
 

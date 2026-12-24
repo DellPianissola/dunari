@@ -3,7 +3,9 @@ import { Button, Menu, Modal } from '@mantine/core';
 import {
   IconFileImport,
   IconLogout,
+  IconShieldLock,
   IconTags,
+  IconTrash,
   IconUsers,
 } from '@tabler/icons-react';
 import { useAuth } from '@dunari/core/auth/AuthContext';
@@ -13,8 +15,11 @@ import {
   signOutWarning,
 } from '@dunari/core/lib/account';
 import { CATEGORY_TEXTS } from '@dunari/core/lib/categoryForms';
+import { DELETION_TEXTS } from '@dunari/core/lib/deletion';
+import { LEGAL_LINKS } from '@dunari/core/lib/legalLinks';
 import { MEMBER_TEXTS } from '@dunari/core/lib/members';
 import { IMPORT_TEXTS } from '@dunari/core/lib/sheetImport';
+import { DeletionForm } from '../../components/DeletionForm';
 import { ThemeSwitch } from '../../components/ThemeSwitch';
 import { ICON_SIZE } from '../../theme';
 
@@ -33,8 +38,9 @@ export function AccountMenu({
   onCategories(): void;
   onMembers(): void;
 }) {
-  const { user, signOut } = useAuth();
+  const { user, signOut, deleteAccount } = useAuth();
   const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const name = user?.name ?? '';
   const warning = signOutWarning(pending);
 
@@ -74,17 +80,35 @@ export function AccountMenu({
           >
             {CATEGORY_TEXTS.open}
           </Menu.Item>
-          <Menu.Item
-            leftSection={<IconFileImport aria-hidden size={ICON_SIZE.sm} />}
-            onClick={onImport}
-          >
-            {IMPORT_TEXTS.open}
-          </Menu.Item>
+          {user?.canImportSheets && (
+            <Menu.Item
+              leftSection={<IconFileImport aria-hidden size={ICON_SIZE.sm} />}
+              onClick={onImport}
+            >
+              {IMPORT_TEXTS.open}
+            </Menu.Item>
+          )}
           <Menu.Item
             leftSection={<IconLogout aria-hidden size={ICON_SIZE.sm} />}
             onClick={() => (warning ? setConfirming(true) : void signOut())}
           >
             {ACCOUNT_TEXTS.signOut}
+          </Menu.Item>
+          <Menu.Divider />
+          <Menu.Item
+            component="a"
+            href={LEGAL_LINKS.privacy.path}
+            target="_blank"
+            leftSection={<IconShieldLock aria-hidden size={ICON_SIZE.sm} />}
+          >
+            {LEGAL_LINKS.privacy.label}
+          </Menu.Item>
+          <Menu.Item
+            color="red"
+            leftSection={<IconTrash aria-hidden size={ICON_SIZE.sm} />}
+            onClick={() => setDeleting(true)}
+          >
+            {DELETION_TEXTS.account.open}
           </Menu.Item>
         </Menu.Dropdown>
       </Menu>
@@ -103,6 +127,18 @@ export function AccountMenu({
             {ACCOUNT_TEXTS.signOutAnyway}
           </Button>
         </div>
+      </Modal>
+      <Modal
+        opened={deleting}
+        onClose={() => setDeleting(false)}
+        title={DELETION_TEXTS.account.title}
+        centered
+      >
+        <DeletionForm
+          target="account"
+          onDelete={deleteAccount}
+          onCancel={() => setDeleting(false)}
+        />
       </Modal>
     </>
   );

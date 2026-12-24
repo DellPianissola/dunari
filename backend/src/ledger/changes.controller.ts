@@ -9,6 +9,7 @@ import {
   Min,
 } from 'class-validator';
 import { type AuthUser, CurrentUser } from '../auth/current-user';
+import { RequiresEntitlement } from '../entitlements/entitlement.guard';
 import { RequiresSpaceMember, SpaceId } from '../spaces/space-member.guard';
 import type { ChangeFeed } from './change-feed';
 import { ChangesService, type PushChangesResult } from './changes.service';
@@ -48,6 +49,7 @@ export class ChangesController {
     return this.changes.pull(user.id, spaceId, query.since ?? 0);
   }
 
+  @RequiresEntitlement('ledger')
   @Post()
   @HttpCode(200)
   push(

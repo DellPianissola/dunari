@@ -2,6 +2,7 @@ import type {
   AccountTokenPayload,
   EmailPayload,
   LoginPayload,
+  PasswordConfirmationPayload,
   PublicUser,
   RegisterPayload,
   ResetPasswordPayload,
@@ -47,6 +48,15 @@ export async function logout(): Promise<void> {
 
 export function me(): Promise<PublicUser> {
   return api('/auth/me');
+}
+
+export async function deleteAccount(password: string): Promise<void> {
+  await api('/auth/me', {
+    method: 'DELETE',
+    body: { password } satisfies PasswordConfirmationPayload,
+  });
+  setAccessToken(null);
+  await coreConfig().tokenStorage.clear();
 }
 
 function post(path: string, body: unknown): Promise<void> {

@@ -69,6 +69,12 @@ por gasto.
   por vez, os demais recolhidos numa linha com nome e valor. Não há colar da planilha nem a
   escrita `3/10`: a parcela inicial tem campo próprio. "Novo gasto" segue abrindo um gasto só.
 
+**Quem vê a importação** (2026-12-23)
+
+- O leitor só entende a planilha do dono, então o item do menu aparece apenas para as contas de
+  `SHEET_IMPORT_EMAILS`. A API responde `canImportSheets` junto do usuário; sem a variável, ninguém
+  vê. É conveniência, não segurança: a importação grava pelas mesmas operações de qualquer conta.
+
 ## Em aberto
 
 - **Fixos como recorrentes?** Vieram como um gasto à vista por mês, fiel ao histórico. Juntar

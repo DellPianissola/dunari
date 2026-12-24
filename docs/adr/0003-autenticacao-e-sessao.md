@@ -1,7 +1,7 @@
 # ADR 0003 — Autenticação e sessão
 
 - **Status**: aceita (2026-12-19). Implementada; confirmação de e-mail e recuperação de senha
-  feitas em 2026-12-21, a validar, sem remetente de produção
+  feitas em 2026-12-21, a validar; remetente SMTP em 2026-12-23, sem provedor escolhido
 - **Relacionadas**: 0002 (o usuário autenticado alimenta o RLS), 0006 (o app abre sem rede)
 
 ## Contexto
@@ -80,9 +80,10 @@ Fora da primeira versão: login social, segundo fator, entrar por código.
 - A resposta não espera o envio: o tempo dele revelaria se a conta existe. Falha no envio não
   derruba o cadastro e é registrada só com o código do erro, sem endereço, nome nem token. Um
   envio em andamento quando a API reinicia se perde; a pessoa pede outro.
-- **Remetente**: só existe o de memória (`MAIL_TRANSPORT=memory`), usado em dev e nos testes.
-  Com `NODE_ENV=production` a API se recusa a subir com ele. O projeto não tem biblioteca de
-  e-mail e nenhuma foi adicionada.
+- **Remetente**: `MAIL_TRANSPORT=memory` em dev e nos testes; com `NODE_ENV=production` a API se
+  recusa a subir com ele. `MAIL_TRANSPORT=smtp` (2026-12-23) envia por qualquer provedor com
+  usuário e senha (`SMTP_*`, `MAIL_FROM`), sempre com TLS: sem ele o envio falha em vez de ir
+  aberto. Usa `nodemailer`, que não traz dependências.
 
 - No cliente: a web tem `/recuperar-senha` (pedir o link), `/confirmar-email` e
   `/redefinir-senha`, as três abertas com ou sem sessão; o token é lido do fragmento e apagado
@@ -92,6 +93,6 @@ Fora da primeira versão: login social, segundo fator, entrar por código.
 
 **Em aberto**
 
-- Qual provedor e transporte de e-mail em produção. Bloqueia a publicação.
+- Qual provedor de e-mail em produção. Bloqueia a publicação.
 - Como ler o link em dev: o remetente de memória não mostra a mensagem fora da suíte.
 - Redefinir a senha deve também confirmar o e-mail? Hoje não confirma.

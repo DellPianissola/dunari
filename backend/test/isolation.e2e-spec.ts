@@ -48,6 +48,7 @@ const ROUTES: Record<string, Access> = {
   'POST /auth/password/forgot': 'public',
   'POST /auth/password/reset': 'public',
   'GET /auth/me': 'user',
+  'DELETE /auth/me': 'user',
   'GET /spaces': 'user',
   'GET /spaces/:spaceId/changes': 'space',
   'POST /spaces/:spaceId/changes': 'space',
@@ -57,6 +58,7 @@ const ROUTES: Record<string, Access> = {
   'POST /invites/redeem': 'user',
   'DELETE /spaces/:spaceId/members/:userId': 'space',
   'PUT /spaces/:spaceId/owner': 'space',
+  'DELETE /spaces/:spaceId': 'space',
 };
 
 type Verb = 'get' | 'post' | 'put' | 'delete';

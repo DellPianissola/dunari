@@ -55,7 +55,7 @@ if touched backend || touched shared; then
   )
 fi
 
-if touched packages || touched mobile || touched web || touched brand || touched shared || workspace_manifest_touched; then
+if touched packages || touched mobile || touched web || touched legal || touched brand || touched shared || workspace_manifest_touched; then
   echo "pre-push: workspace (contracts + core + web + mobile)"
   assert_lock_in_sync .
   npm run format:check

@@ -3,6 +3,7 @@ import { Share, StyleSheet, Text, View } from 'react-native';
 import type { CreatedInvite, InviteView } from '@dunari/contracts/spaces';
 import {
   createInvite,
+  deleteSpace,
   endMembership,
   listInvites,
   redeemInvite,
@@ -11,6 +12,7 @@ import {
 } from '@dunari/core/api/spaces';
 import { useRequest } from '@dunari/core/api/useRequest';
 import { useAuth } from '@dunari/core/auth/AuthContext';
+import { DELETION_TEXTS } from '@dunari/core/lib/deletion';
 import {
   inviteExpiry,
   isFullSpace,
@@ -28,18 +30,20 @@ import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { FONT_SIZE, FONTS, SPACING, TOUCH_MIN, useTheme } from '../theme/theme';
 import { Button } from './Button';
 import { MutedLine } from './Card';
+import { Deletion } from './DeletionPanel';
 import type { IconName } from './Icon';
 import { Notice } from './Notice';
 import { SheetBody, SheetFooter } from './Sheet';
 import { TextField } from './TextField';
 
-export type MembersView = 'people' | 'invite' | 'join' | 'spaces';
+export type MembersView = 'people' | 'invite' | 'join' | 'spaces' | 'delete';
 
 const TITLES: Record<MembersView, string> = {
   people: MEMBER_TEXTS.open,
   invite: MEMBER_TEXTS.invite,
   join: MEMBER_TEXTS.join,
   spaces: MEMBER_TEXTS.spaces,
+  delete: DELETION_TEXTS.space.title,
 };
 
 export function membersTitle(view: MembersView): string {
@@ -212,6 +216,15 @@ function People({ onView, onClose }: PanelProps) {
             label={MEMBER_TEXTS.invite}
             onPress={() => onView('invite')}
             icon="account-plus-outline"
+            disabled={busy}
+          />
+        ) : null}
+        {isOwner(current) ? (
+          <Button
+            label={DELETION_TEXTS.space.open}
+            onPress={() => onView('delete')}
+            variant="quiet"
+            icon="trash-can-outline"
             disabled={busy}
           />
         ) : null}
@@ -407,6 +420,21 @@ function Spaces({ onClose }: PanelProps) {
   );
 }
 
+function DeleteSpace({ onView, onClose }: PanelProps) {
+  const { current, refreshSpaces } = useSpaces();
+  return (
+    <Deletion
+      target="space"
+      onDelete={async (password) => {
+        await deleteSpace(current.id, password);
+        onClose();
+        void refreshSpaces();
+      }}
+      onCancel={() => onView('people')}
+    />
+  );
+}
+
 interface PanelProps {
   onView: (view: MembersView) => void;
   onClose: () => void;
@@ -417,6 +445,7 @@ const PANELS: Record<MembersView, (props: PanelProps) => ReactNode> = {
   invite: Invites,
   join: Join,
   spaces: Spaces,
+  delete: DeleteSpace,
 };
 
 export function Members({

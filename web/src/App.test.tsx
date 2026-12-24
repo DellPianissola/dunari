@@ -4,6 +4,7 @@ import { setAccessToken } from '@dunari/core/api/client';
 import { FEED, PAUL, REJECTED, SIGNED_IN, SOLO } from '../testing/fixtures';
 import { NO_NETWORK, renderUi, type Routes, serve } from '../testing/render';
 import { App } from './App';
+import { SESSION_HINT } from './sessionHint';
 
 const SIGNING_IN = {
   '/auth/refresh': REJECTED,
@@ -63,6 +64,20 @@ describe('App', () => {
 
     expect(await screenTitle('Visão mensal')).toBeInTheDocument();
     expect(screen.getByText('Minhas finanças')).toBeInTheDocument();
+  });
+
+  it('tells the landing whether there is a session to open', async () => {
+    serve(SIGNED_IN);
+    const { unmount } = renderUi(<App />);
+    await screenTitle('Visão mensal');
+    expect(window.localStorage.getItem(SESSION_HINT)).not.toBeNull();
+    unmount();
+
+    setAccessToken(null);
+    serve({ '/auth/refresh': REJECTED });
+    renderUi(<App />);
+    await screen.findByRole('heading', { name: 'Entrar' });
+    expect(window.localStorage.getItem(SESSION_HINT)).toBeNull();
   });
 
   it('signs in with the cookie session and never asks for the token in the body', async () => {

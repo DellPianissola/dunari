@@ -7,8 +7,7 @@ decisões estão nas [ADRs](adr/README.md); este arquivo só diz a ordem.
 
 Feita em 2026-12-19, menos a logo em vetor. As imagens de produção foram construídas e
 subidas em 2026-12-19. Falta conferir: o app num development build e o CI rodando no GitHub.
-O `eas.json` só tem o perfil `development`: `preview` e `production` entram quando houver o
-endereço público da API, que o app exige no build.
+Os perfis de loja entraram na Fase 5.
 
 - Monorepo, `brand/` com os tokens dos dois temas, `shared/`, `packages/contracts`,
   `packages/core` (ADR 0001, 0009).
@@ -28,8 +27,7 @@ Feita em 2026-12-19; o e-mail entrou em 2026-12-21. Falta conferir o app num apa
 - Casca da web e do app: tema claro e escuro, navegação, login e cadastro.
 - Confirmação de e-mail e recuperação de senha pela porta `MailSender` (ADR 0003). Feito em
   2026-12-21, sem conferir no navegador nem num aparelho.
-- **Falta**: o remetente de produção. Só existe o de memória, e a API não sobe em produção
-  com ele.
+- O remetente de produção entrou na Fase 5.
 
 ## Fase 2 — Núcleo financeiro, já offline
 
@@ -71,9 +69,19 @@ Adiantada em parte em 2026-12-20, a pedido do dono.
 
 ## Fase 5 — Abrir ao público
 
-- Landing pré-renderizada, páginas legais, exclusão de conta e de espaço (ADR 0004, 0010).
-- Backup com ensaio de restauração, monitor externo (ADR 0011).
-- Decisão do modelo de venda (ADR 0010) e publicação nas lojas.
+Código feito em 2026-12-23; nada publicado.
+
+- Landing pré-renderizada, uma travessia pelas dunas, e páginas legais (ADR 0010). Conferidas no
+  navegador em tamanho de desktop, tablet e celular; falta num aparelho.
+- Exclusão de conta e de espaço na web e no app (ADR 0004). Conferida no navegador; falta num
+  aparelho.
+- E-mail de produção por SMTP (ADR 0003). Nenhum envio real feito.
+- Backup cifrado, ensaio de restauração e monitor externo (ADR 0011). Testados com serviços
+  descartáveis (`docs/runbooks/backup.md`).
+- Perfis de build, ícones e workflow das lojas (`docs/runbooks/lojas.md`). Nenhum build gerado.
+- **Falta, e depende do dono**: domínio e primeiro deploy, provedor de e-mail, bucket e chave do
+  backup, ensaio com backup real, responsável e revisão do texto legal, aprovação do traçado da
+  marca, modelo de venda (ADR 0010) e as contas e a publicação nas lojas.
 
 ## Depois
 

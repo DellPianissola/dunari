@@ -14,6 +14,7 @@ const context = vi.hoisted(() => ({
 }));
 const api = vi.hoisted(() => ({
   createInvite: vi.fn(),
+  deleteSpace: vi.fn(),
   listInvites: vi.fn(),
   revokeInvite: vi.fn(),
   redeemInvite: vi.fn(),
@@ -37,6 +38,7 @@ const CHANI = {
   name: 'Chani',
   email: 'chani@dunari.test',
   emailVerified: true,
+  canImportSheets: false,
 };
 const AS_MEMBER: SpaceView = { ...SHARED, role: 'MEMBER' };
 const OTHER: SpaceView = { ...SOLO, id: 's2', name: 'Casa de Arrakis' };
@@ -117,6 +119,52 @@ describe('MembersModal', () => {
       screen.queryByRole('region', { name: 'Convidar alguém' }),
     ).toBeNull();
     expect(api.listInvites).not.toHaveBeenCalled();
+  });
+
+  describe('deleting the space', () => {
+    const typePassword = (value: string) =>
+      fireEvent.change(
+        screen.getByLabelText('Digite sua senha para confirmar'),
+        { target: { value } },
+      );
+
+    it('is offered only to the owner', () => {
+      open({ current: AS_MEMBER, user: CHANI });
+      expect(
+        screen.queryByRole('button', { name: 'Excluir este espaço' }),
+      ).toBeNull();
+    });
+
+    it('says it is permanent and needs the password', async () => {
+      api.deleteSpace.mockResolvedValue(undefined);
+      const { refreshSpaces, onClose } = open();
+
+      fireEvent.click(button('Excluir este espaço'));
+      expect(
+        screen.getByText('Não dá para desfazer nem recuperar depois.'),
+      ).toBeVisible();
+      expect(button('Excluir espaço')).toBeDisabled();
+
+      typePassword('dunas2026');
+      fireEvent.click(button('Excluir espaço'));
+      await waitFor(() => expect(refreshSpaces).toHaveBeenCalled());
+      expect(api.deleteSpace).toHaveBeenCalledWith(SHARED.id, 'dunas2026');
+      expect(onClose).toHaveBeenCalled();
+    });
+
+    it('stays open with the reason when it is refused', async () => {
+      api.deleteSpace.mockRejectedValue(new ApiError(403, 'Senha incorreta.'));
+      const { onClose } = open();
+
+      fireEvent.click(button('Excluir este espaço'));
+      typePassword('errada');
+      fireEvent.click(button('Excluir espaço'));
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(
+        'Senha incorreta.',
+      );
+      expect(onClose).not.toHaveBeenCalled();
+    });
   });
 
   it('removes a member only after the confirmation', async () => {

@@ -7,6 +7,7 @@ export const USER = {
   name: 'Ana Souza',
   email: 'ana@dunari.app',
   emailVerified: true,
+  canImportSheets: false,
 };
 
 export function authValue(patch: Partial<AuthValue> = {}): AuthValue {
@@ -16,6 +17,7 @@ export function authValue(patch: Partial<AuthValue> = {}): AuthValue {
     signIn: jest.fn(),
     signUp: jest.fn(),
     signOut: jest.fn(),
+    deleteAccount: jest.fn(),
     refreshUser: jest.fn(),
     retry: jest.fn(),
     ...patch,

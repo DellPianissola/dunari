@@ -16,6 +16,7 @@ const USER = {
   name: 'Paul',
   email: 'paul@dunari.test',
   emailVerified: false,
+  canImportSheets: false,
 };
 const CONFIRMED = { ...USER, emailVerified: true };
 const TOKENS = { accessToken: 'access', refreshToken: 'refresh-2' };
@@ -227,6 +228,52 @@ describe('AuthProvider', () => {
     await act(() => result.current.signOut());
     expect(await localStore.read('space.one')).toBeNull();
     configureCore(base);
+  });
+
+  describe('deleting the account', () => {
+    const WRONG = { status: 403, body: { message: 'Senha incorreta.' } };
+
+    async function openWithLedger() {
+      const base = coreConfig();
+      const localStore = createMemoryLocalStore();
+      configureCore({ ...base, localStore });
+      serve(SIGNED_IN);
+      const view = mount();
+      await waitFor(() => expect(view.result.current.status).toBe('signedIn'));
+      await localStore.write('space.one', 'x');
+      return { ...view, localStore, restore: () => configureCore(base) };
+    }
+
+    it('leaves nothing on the device', async () => {
+      const { result, localStore, restore } = await openWithLedger();
+      const fetchMock = serve({ '/auth/me': { status: 204 } });
+
+      await act(() => result.current.deleteAccount('dunas2026'));
+
+      expect(fetchMock.mock.calls[0][1]).toMatchObject({
+        method: 'DELETE',
+        body: JSON.stringify({ password: 'dunas2026' }),
+      });
+      expect(result.current).toMatchObject({ status: 'signedOut', user: null });
+      expect(await localStore.read('space.one')).toBeNull();
+      expect(await coreConfig().tokenStorage.get()).toBeNull();
+      restore();
+    });
+
+    it('keeps the session and the data when the password is wrong', async () => {
+      const { result, localStore, restore } = await openWithLedger();
+      serve({ '/auth/me': WRONG });
+
+      await act(() =>
+        expect(result.current.deleteAccount('errada')).rejects.toMatchObject({
+          message: 'Senha incorreta.',
+        }),
+      );
+
+      expect(result.current.status).toBe('signedIn');
+      expect(await localStore.read('space.one')).toBe('x');
+      restore();
+    });
   });
 
   it('signs out here even when the server cannot be told', async () => {

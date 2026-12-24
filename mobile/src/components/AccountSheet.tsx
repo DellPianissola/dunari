@@ -3,9 +3,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { ACCOUNT_TEXTS, signOutWarning } from '@dunari/core/lib/account';
 import { CATEGORY_TEXTS } from '@dunari/core/lib/categoryForms';
+import { DELETION_TEXTS } from '@dunari/core/lib/deletion';
+import { LEGAL_LINKS } from '@dunari/core/lib/legalLinks';
 import { MEMBER_TEXTS } from '@dunari/core/lib/members';
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { APP_TEXTS } from '../texts';
+import { openWebPage, webPageAvailable } from '../webPages';
 import { FONT_SIZE, FONTS, SPACING, useTheme } from '../theme/theme';
 import { Button } from './Button';
 import {
@@ -13,6 +16,7 @@ import {
   type CategoriesView,
   categoriesTitle,
 } from './CategoriesPanel';
+import { Deletion } from './DeletionPanel';
 import { Members, type MembersView, membersTitle } from './MembersPanel';
 import { Notice } from './Notice';
 import { Sheet, SheetFooter } from './Sheet';
@@ -24,13 +28,14 @@ interface Props {
 
 export function AccountSheet({ visible, onClose }: Props) {
   const { colors } = useTheme();
-  const { user, signOut } = useAuth();
+  const { user, signOut, deleteAccount } = useAuth();
   const { pending } = useSpace();
   const { spaces } = useSpaces();
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [categories, setCategories] = useState<CategoriesView | null>(null);
   const [members, setMembers] = useState<MembersView | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const warning = signOutWarning(pending);
   const asking = confirming && warning !== null;
 
@@ -38,6 +43,7 @@ export function AccountSheet({ visible, onClose }: Props) {
     setConfirming(false);
     setCategories(null);
     setMembers(null);
+    setDeleting(false);
     onClose();
   };
   const leave = () => {
@@ -61,6 +67,22 @@ export function AccountSheet({ visible, onClose }: Props) {
     return (
       <Sheet visible={visible} title={membersTitle(members)} onClose={close}>
         <Members view={members} onView={setMembers} onClose={close} />
+      </Sheet>
+    );
+  }
+
+  if (deleting) {
+    return (
+      <Sheet
+        visible={visible}
+        title={DELETION_TEXTS.account.title}
+        onClose={close}
+      >
+        <Deletion
+          target="account"
+          onDelete={deleteAccount}
+          onCancel={() => setDeleting(false)}
+        />
       </Sheet>
     );
   }
@@ -141,6 +163,22 @@ export function AccountSheet({ visible, onClose }: Props) {
               variant="quiet"
               icon="logout"
               busy={busy}
+            />
+            {webPageAvailable ? (
+              <Button
+                label={LEGAL_LINKS.privacy.label}
+                onPress={() => openWebPage(LEGAL_LINKS.privacy.path)}
+                variant="quiet"
+                icon="shield-lock-outline"
+                disabled={busy}
+              />
+            ) : null}
+            <Button
+              label={DELETION_TEXTS.account.open}
+              onPress={() => setDeleting(true)}
+              variant="quiet"
+              icon="trash-can-outline"
+              disabled={busy}
             />
           </>
         )}

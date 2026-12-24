@@ -19,6 +19,8 @@ services:
     build:
       target: development
     environment:
+      LEGAL_CONTACT_EMAIL: ${LEGAL_CONTACT_EMAIL:-}
+      LEGAL_CONTROLLER_NAME: ${LEGAL_CONTROLLER_NAME:-}
       VITE_DEV_API: http://api:${API_PORT:-3100}
       VITE_DEV_POLL: '1'
       VITE_DEV_PORT: ${WEB_PORT:-5273}

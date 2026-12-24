@@ -1,5 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { PublicUser } from '@dunari/contracts/auth';
 import {
   CATEGORIES,
   expense,
@@ -13,7 +14,9 @@ import { useRoute } from '../../routes';
 import { AppShell } from './AppShell';
 
 const space = vi.hoisted(() => ({ current: {} as never }));
+const account = vi.hoisted(() => ({ current: {} as PublicUser }));
 const signOut = vi.hoisted(() => vi.fn());
+const deleteAccount = vi.hoisted(() => vi.fn());
 
 vi.mock('@dunari/core/sync/SpaceContext', () => ({
   useSpace: () => space.current,
@@ -28,7 +31,7 @@ vi.mock('@dunari/core/api/spaces', () => ({
   listInvites: () => Promise.resolve([]),
 }));
 vi.mock('@dunari/core/auth/AuthContext', () => ({
-  useAuth: () => ({ user: PAUL, signOut }),
+  useAuth: () => ({ user: account.current, signOut, deleteAccount }),
 }));
 
 function Shell() {
@@ -54,6 +57,7 @@ async function openAccount() {
 describe('AppShell', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    account.current = PAUL;
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 15));
   });
@@ -299,7 +303,16 @@ describe('AppShell', () => {
     expect(window.location.pathname).toBe('/metas');
   });
 
-  it('offers the spreadsheet import in the account menu', async () => {
+  it('hides the spreadsheet import from who cannot use it', async () => {
+    show();
+    await openAccount();
+    expect(
+      screen.queryByRole('menuitem', { name: 'Importar planilha' }),
+    ).toBeNull();
+  });
+
+  it('offers the spreadsheet import to who can use it', async () => {
+    account.current = { ...PAUL, canImportSheets: true };
     show();
     await openAccount();
 
@@ -337,5 +350,27 @@ describe('AppShell', () => {
     expect(
       await within(dialog).findByRole('button', { name: 'Gerar código' }),
     ).toBeVisible();
+  });
+
+  it('deletes the account only with the password', async () => {
+    deleteAccount.mockResolvedValue(undefined);
+    show();
+    await openAccount();
+    expect(
+      screen.getByRole('menuitem', { name: 'Política de privacidade' }),
+    ).toHaveAttribute('href', '/privacidade');
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Excluir conta' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    const confirm = dialog.getByRole('button', { name: 'Excluir conta' });
+    expect(confirm).toBeDisabled();
+
+    fireEvent.change(dialog.getByLabelText('Digite sua senha para confirmar'), {
+      target: { value: 'dunas2026' },
+    });
+    fireEvent.click(confirm);
+    await waitFor(() =>
+      expect(deleteAccount).toHaveBeenCalledWith('dunas2026'),
+    );
   });
 });

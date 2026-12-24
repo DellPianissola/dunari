@@ -12,6 +12,7 @@ import { EmailField } from '../components/EmailField';
 import { Notice } from '../components/Notice';
 import { PasswordChecklist } from '../components/PasswordChecklist';
 import { PasswordField } from '../components/PasswordField';
+import { SignUpConsent } from '../components/SignUpConsent';
 import { TextField, type TextFieldRef } from '../components/TextField';
 
 interface Props {
@@ -78,6 +79,7 @@ export function SignUpScreen({ onSignIn }: Props) {
         onSubmitEditing={ready ? submit : undefined}
       />
       <PasswordChecklist password={password} />
+      <SignUpConsent />
       {error ? (
         <Notice text={error} tone="negative" icon="alert-circle-outline" />
       ) : null}

@@ -3,6 +3,7 @@ import type {
   AccountTokenPayload,
   EmailPayload,
   LoginPayload,
+  PasswordConfirmationPayload,
   PublicUser as PublicUserContract,
   RefreshedTokens as RefreshedTokensContract,
   RefreshPayload,
@@ -36,6 +37,7 @@ import type {
   RegisterDto,
   ResetPasswordDto,
 } from '../auth/dto';
+import type { PasswordConfirmationDto } from '../credentials/dto';
 import type { HealthStatus } from '../health/health.controller';
 import type { PushChangesDto } from '../ledger/changes.controller';
 import type { ChangeFeed } from '../ledger/change-feed';
@@ -90,6 +92,10 @@ const PAIRS = {
   resetPassword: true satisfies RequestFits<
     ResetPasswordPayload,
     ResetPasswordDto
+  >,
+  passwordConfirmation: true satisfies RequestFits<
+    PasswordConfirmationPayload,
+    PasswordConfirmationDto
   >,
   redeemInvite: true satisfies RequestFits<
     RedeemInvitePayload,

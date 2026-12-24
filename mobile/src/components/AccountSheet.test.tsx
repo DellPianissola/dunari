@@ -1,4 +1,6 @@
+import { Linking } from 'react-native';
 import { fireEvent, screen } from '@testing-library/react-native';
+import { ApiError } from '@dunari/core/api/client';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { authValue, USER } from '../../testing/auth';
@@ -20,6 +22,7 @@ jest.mock('@dunari/core/sync/SpaceContext', () => ({
 }));
 
 const signOut = jest.fn();
+const deleteAccount = jest.fn();
 const button = (name: string) => screen.getByRole('button', { name });
 
 const open = async (pending: number) => {
@@ -33,7 +36,9 @@ beforeEach(() => {
   jest.mocked(useSpaces).mockReturnValue(spacesValue());
   jest
     .mocked(useAuth)
-    .mockReturnValue(authValue({ status: 'signedIn', user: USER, signOut }));
+    .mockReturnValue(
+      authValue({ status: 'signedIn', user: USER, signOut, deleteAccount }),
+    );
 });
 
 describe('AccountSheet', () => {
@@ -112,6 +117,34 @@ describe('AccountSheet', () => {
     await fireEvent.press(button('Sair'));
     await fireEvent.press(button('Sair mesmo assim'));
     expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('deletes the account only with the password', async () => {
+    deleteAccount.mockRejectedValue(new ApiError(403, 'Senha incorreta.'));
+    await open(0);
+
+    await fireEvent.press(button('Excluir conta'));
+    expect(
+      screen.getByText('Não dá para desfazer nem recuperar depois.'),
+    ).toBeOnTheScreen();
+    expect(button('Excluir conta')).toBeDisabled();
+    expect(deleteAccount).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(
+      screen.getByLabelText('Digite sua senha para confirmar'),
+      'errada',
+    );
+    await fireEvent.press(button('Excluir conta'));
+    expect(deleteAccount).toHaveBeenCalledWith('errada');
+    expect(await screen.findByText('Senha incorreta.')).toBeOnTheScreen();
+  });
+
+  it('opens the privacy policy on the web', async () => {
+    const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+    await open(0);
+
+    await fireEvent.press(button('Política de privacidade'));
+    expect(openURL).toHaveBeenCalledWith('https://dunari.test/privacidade');
   });
 
   it('has a single control to close', async () => {

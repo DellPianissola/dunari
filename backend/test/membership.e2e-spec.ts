@@ -467,7 +467,10 @@ describe('members, invites and leaving', () => {
       await endMembership(context.app, owner, owner.spaceId, owner.id).expect(
         204,
       );
-      expect(await spacesOf(context.app, owner)).toEqual([]);
+      const [fresh, ...others] = await spacesOf(context.app, owner);
+      expect(fresh).toMatchObject({ name: 'Minhas finanças', role: 'OWNER' });
+      expect(fresh.id).not.toBe(owner.spaceId);
+      expect(others).toEqual([]);
     });
 
     it('cancels the invites the former owner had open', async () => {

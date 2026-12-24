@@ -1,7 +1,7 @@
 # ADR 0004 — Membros, convite e saída
 
-- **Status**: aceita (2026-12-19). Convite e saída implementados em 2026-12-21, a validar pelo
-  dono; exclusão de espaço e de conta a implementar
+- **Status**: aceita (2026-12-19). Convite e saída implementados em 2026-12-21 e exclusões em
+  2026-12-23, a validar pelo dono
 - **Relacionadas**: 0002 (espaço e papéis), 0003 (conta)
 
 ## Contexto
@@ -68,9 +68,23 @@ Como ficou (2026-12-21):
   nome dela vira "Ex-membro".
 - Dado financeiro não tem dever de guarda: a exclusão é **física**, e a tela diz isso.
 
+Como ficou (2026-12-23):
+
+- `DELETE /spaces/:id` e `DELETE /auth/me`, com a senha no corpo e limite de tentativas por IP e
+  por conta. Senha errada responde 403: 401 faria o cliente encerrar a sessão.
+- **Toda conta tem um espaço.** `GET /spaces` cria um pessoal, vazio, para quem ficou sem nenhum: por
+  excluir o último, por sair, por ser removido ou porque o dono excluiu o espaço dividido.
+- A participação (`space_members`) não aponta mais para `users`: nos espaços que continuam, a
+  linha encerrada sobrevive só com o identificador, que mantém "quem gastou" separado de "todos".
+  Gastos e entradas passam a apontar para a participação. A API devolve "Ex-membro" no nome.
+- Espaço em que só restariam pessoas que já saíram também é apagado.
+- As cópias de segurança guardam o dado por até 35 dias (ADR 0011); a política de privacidade diz.
+
 ## Consequências
 
 - Sair de um espaço compartilhado não leva os dados junto. Exportar antes de sair é uma
   funcionalidade futura, não desta ADR.
 - O índice único do e-mail não precisa ser parcial: conta excluída não deixa linha.
-- A página pública de exclusão de conta (exigência do Google) entra com a ADR 0010.
+- A página pública de exclusão de conta (exigência do Google) é `/excluir-conta` (ADR 0010).
+- Restaurar um backup traz de volta quem se excluiu depois dele: não há registro de exclusões.
+  O que fazer está no `docs/runbooks/backup.md`.

@@ -124,9 +124,9 @@ describe.each(SCHEMES)('contrast in the %s theme', (scheme) => {
   });
 });
 
-describe('index.html', () => {
+describe('app.html', () => {
   it('paints the sky of each theme before any script runs', () => {
-    const html = readFileSync('index.html', 'utf-8');
+    const html = readFileSync('app.html', 'utf-8');
 
     expect(html).toContain(`background: ${SCENES.light.skyTop}`);
     expect(html).toContain(`background: ${SCENES.dark.skyTop}`);

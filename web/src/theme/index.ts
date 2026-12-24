@@ -21,7 +21,7 @@ import { SCENES, type SceneColors, type SceneTone } from '../../../brand/scene';
 import { CATEGORY_COLORS } from '@dunari/core/lib/categories';
 import { shadesOf } from './shades';
 
-const FONT_STACK = `'${FONT.family}', system-ui, sans-serif`;
+export const FONT_STACK = `'${FONT.family}', system-ui, sans-serif`;
 export const DISPLAY_STACK = `'${DISPLAY_FONT}', Georgia, serif`;
 const MODAL_OVERLAY_BLUR = 3;
 const MODAL_TITLE_WEIGHT = 600;
@@ -114,7 +114,7 @@ function schemeVariables(scheme: ThemeName): Record<string, string> {
   };
 }
 
-export const resolveVariables: CSSVariablesResolver = () => ({
+export const brandVariables = () => ({
   variables: {
     '--dunari-font-display': DISPLAY_STACK,
     ...scaleVariables(),
@@ -123,6 +123,8 @@ export const resolveVariables: CSSVariablesResolver = () => ({
   light: schemeVariables('light'),
   dark: schemeVariables('dark'),
 });
+
+export const resolveVariables: CSSVariablesResolver = brandVariables;
 
 export const theme = createTheme({
   primaryColor: 'copper',

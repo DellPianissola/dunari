@@ -5,6 +5,7 @@ export interface PublicUser {
   name: string;
   email: string;
   emailVerified: boolean;
+  canImportSheets: boolean;
 }
 
 export interface RegisterPayload {
@@ -32,6 +33,10 @@ export interface AccountTokenPayload {
 }
 
 export interface ResetPasswordPayload extends AccountTokenPayload {
+  password: string;
+}
+
+export interface PasswordConfirmationPayload {
   password: string;
 }
 

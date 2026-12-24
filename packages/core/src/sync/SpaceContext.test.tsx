@@ -61,6 +61,7 @@ const PAUL = {
   name: 'Paul',
   email: 'paul@dunari.test',
   emailVerified: true,
+  canImportSheets: false,
 };
 
 const SALARY = {

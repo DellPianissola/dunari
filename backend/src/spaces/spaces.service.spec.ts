@@ -1,7 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import type { Db, Tx } from '../prisma/db';
 import { DEFAULT_CATEGORIES } from './domain/default-categories';
-import { membersOf, SpacesService } from './spaces.service';
+import {
+  FORMER_MEMBER,
+  membersOf,
+  PERSONAL_SPACE,
+  SpacesService,
+} from './spaces.service';
 
 const USER = randomUUID();
 const SPACE = randomUUID();
@@ -12,6 +17,7 @@ function fakeTx() {
     $executeRaw: jest.fn().mockResolvedValue(0),
     $queryRaw: jest.fn().mockResolvedValue([{ seq: 1 }]),
     category: { createMany: jest.fn().mockResolvedValue({ count: 10 }) },
+    user: { findMany: jest.fn().mockResolvedValue([]) },
     spaceMember: {
       findFirst: jest.fn().mockResolvedValue(null),
       findMany: jest.fn().mockResolvedValue([]),
@@ -62,7 +68,7 @@ describe('SpacesService', () => {
     expect(await service.isMember(USER, SPACE)).toBe(true);
   });
 
-  it('lists the spaces of the user, flagging who left', async () => {
+  it('lists the spaces of the user, naming a deleted account as a former member', async () => {
     tx.spaceMember.findMany.mockResolvedValue([
       {
         role: 'OWNER',
@@ -74,18 +80,17 @@ describe('SpacesService', () => {
               userId: USER,
               role: 'OWNER',
               leftAt: null,
-              user: { name: 'Paul' },
             },
             {
               userId: OTHER,
               role: 'MEMBER',
               leftAt: new Date(),
-              user: { name: 'Duncan' },
             },
           ],
         },
       },
     ]);
+    tx.user.findMany.mockResolvedValue([{ id: USER, name: 'Paul' }]);
     expect(await service.list(USER)).toEqual([
       {
         id: SPACE,
@@ -93,7 +98,7 @@ describe('SpacesService', () => {
         role: 'OWNER',
         members: [
           { userId: USER, name: 'Paul', role: 'OWNER', active: true },
-          { userId: OTHER, name: 'Duncan', role: 'MEMBER', active: false },
+          { userId: OTHER, name: FORMER_MEMBER, role: 'MEMBER', active: false },
         ],
       },
     ]);
@@ -102,6 +107,38 @@ describe('SpacesService', () => {
     ];
     expect(query.where).toEqual({ userId: USER, leftAt: null });
     expect(query.include.space.include.members).not.toHaveProperty('where');
+  });
+
+  describe('for an account without a space', () => {
+    const PERSONAL = {
+      role: 'OWNER',
+      space: { id: SPACE, name: PERSONAL_SPACE, members: [] },
+    };
+
+    it('opens a personal one', async () => {
+      tx.spaceMember.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([PERSONAL]);
+      expect(await service.list(USER)).toMatchObject([
+        { id: SPACE, name: PERSONAL_SPACE },
+      ]);
+      expect(tx.category.createMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('opens none when another request already did', async () => {
+      tx.spaceMember.findMany
+        .mockResolvedValueOnce([])
+        .mockResolvedValueOnce([PERSONAL]);
+      expect(await service.list(USER)).toHaveLength(1);
+      expect(tx.category.createMany).not.toHaveBeenCalled();
+    });
+
+    it('opens none for an account that is gone', async () => {
+      tx.$queryRaw.mockResolvedValue([]);
+      expect(await service.list(USER)).toEqual([]);
+      expect(tx.category.createMany).not.toHaveBeenCalled();
+    });
   });
 
   it('reads one space of the user inside a running transaction', async () => {

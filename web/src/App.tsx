@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { AuthProvider, useAuth } from '@dunari/core/auth/AuthContext';
 import { ACCOUNT_TEXTS } from '@dunari/core/lib/account';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
@@ -11,6 +11,7 @@ import { ForgotPassword } from './pages/auth/ForgotPassword';
 import { ResetPassword } from './pages/auth/ResetPassword';
 import { Splash, Unreachable } from './pages/StatusPage';
 import { PATHS, useRoute } from './routes';
+import { rememberSession } from './sessionHint';
 
 const OPEN_PAGES: Record<string, () => ReactNode> = {
   [PATHS.forgotPassword]: ForgotPassword,
@@ -22,6 +23,10 @@ function Session() {
   const { status, user, retry } = useAuth();
   const settled = status === 'signedIn' || status === 'signedOut';
   const route = useRoute(settled ? status === 'signedIn' : null);
+
+  useEffect(() => {
+    if (settled) rememberSession(status === 'signedIn');
+  }, [settled, status]);
 
   if (status === 'loading') return <Splash />;
   if (status === 'unreachable') {

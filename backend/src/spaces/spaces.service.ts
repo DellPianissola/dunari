@@ -20,6 +20,9 @@ export interface SpaceView {
   members: SpaceMemberView[];
 }
 
+export const PERSONAL_SPACE = 'Minhas finanças';
+export const FORMER_MEMBER = 'Ex-membro';
+
 export async function nextChangeSeq(tx: Tx, spaceId: string): Promise<number> {
   const [{ seq }] = await tx.$queryRaw<
     { seq: number }[]
@@ -31,9 +34,17 @@ export function lockSpace(tx: Tx, spaceId: string): Promise<unknown> {
   return tx.$executeRaw`SELECT app_lock_space(${spaceId}::uuid)`;
 }
 
+export async function lockAccount(tx: Tx, userId: string): Promise<boolean> {
+  const rows = await tx.$queryRaw<
+    unknown[]
+  >`SELECT id FROM users WHERE id = ${userId}::uuid FOR UPDATE`;
+  return rows.length > 0;
+}
+
 export async function membersOf(tx: Tx, spaceId: string): Promise<Member[]> {
   const rows = await tx.spaceMember.findMany({
     where: { spaceId },
+    orderBy: { joinedAt: 'asc' },
     select: { userId: true, role: true, leftAt: true },
   });
   return rows.map(({ userId, role, leftAt }) => ({
@@ -74,7 +85,14 @@ export class SpacesService {
   }
 
   list(userId: string): Promise<SpaceView[]> {
-    return this.db.asUser(userId, (tx) => this.views(tx, userId));
+    return this.db.asUser(userId, async (tx) => {
+      const spaces = await this.views(tx, userId);
+      if (spaces.length > 0 || !(await lockAccount(tx, userId))) return spaces;
+      const joinedMeanwhile = await this.views(tx, userId);
+      if (joinedMeanwhile.length > 0) return joinedMeanwhile;
+      await this.create(tx, PERSONAL_SPACE);
+      return this.views(tx, userId);
+    });
   }
 
   async view(tx: Tx, userId: string, spaceId: string): Promise<SpaceView> {
@@ -92,22 +110,28 @@ export class SpacesService {
       orderBy: { joinedAt: 'asc' },
       include: {
         space: {
-          include: {
-            members: {
-              orderBy: { joinedAt: 'asc' },
-              include: { user: { select: { name: true } } },
-            },
-          },
+          include: { members: { orderBy: { joinedAt: 'asc' } } },
         },
       },
     });
+    const people = await tx.user.findMany({
+      where: {
+        id: {
+          in: memberships.flatMap(({ space }) =>
+            space.members.map((member) => member.userId),
+          ),
+        },
+      },
+      select: { id: true, name: true },
+    });
+    const names = new Map(people.map(({ id, name }) => [id, name]));
     return memberships.map(({ role, space }) => ({
       id: space.id,
       name: space.name,
       role,
       members: space.members.map((member) => ({
         userId: member.userId,
-        name: member.user.name,
+        name: names.get(member.userId) ?? FORMER_MEMBER,
         role: member.role,
         active: member.leftAt === null,
       })),

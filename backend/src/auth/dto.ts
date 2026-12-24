@@ -6,6 +6,7 @@ import {
   MaxLength,
   MinLength,
 } from 'class-validator';
+import { PASSWORD_REQUIRED } from '../credentials/dto';
 import { PASSWORD_POLICY } from './domain/password-policy';
 import { LINK_INVALID, NAME_REQUIRED, WRONG_CREDENTIALS } from './messages';
 
@@ -13,7 +14,6 @@ export const ACCOUNT_NAME_MAX_LENGTH = 80;
 export const EMAIL_MAX_LENGTH = 254;
 export const ACCOUNT_TOKEN_MAX_LENGTH = 128;
 const BAD_EMAIL = 'Informe um e-mail válido.';
-const PASSWORD_REQUIRED = 'Informe a senha.';
 
 export class RegisterDto {
   @IsString({ message: NAME_REQUIRED })

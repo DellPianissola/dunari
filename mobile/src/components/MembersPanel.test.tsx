@@ -3,6 +3,7 @@ import { Share } from 'react-native';
 import { fireEvent, screen } from '@testing-library/react-native';
 import { ApiError } from '@dunari/core/api/client';
 import {
+  deleteSpace,
   createInvite,
   endMembership,
   listInvites,
@@ -29,6 +30,7 @@ jest.mock('@dunari/core/sync/SpaceContext', () => ({
 }));
 jest.mock('@dunari/core/api/spaces', () => ({
   createInvite: jest.fn(),
+  deleteSpace: jest.fn(),
   endMembership: jest.fn(),
   listInvites: jest.fn(),
   redeemInvite: jest.fn(),
@@ -394,5 +396,29 @@ describe('spaces', () => {
       ),
     ).toBeOnTheScreen();
     expect(button('Abrir: Casa da praia')).toBeDisabled();
+  });
+});
+
+describe('deleting the space', () => {
+  it('is offered only to the owner', async () => {
+    await open('people', { current: AS_MEMBER, userId: 'bia' });
+    expect(noButton('Excluir este espaço')).toBeNull();
+  });
+
+  it('needs the password and reads the spaces again', async () => {
+    jest.mocked(deleteSpace).mockResolvedValue(undefined);
+    const { refreshSpaces } = await open('people');
+
+    await fireEvent.press(button('Excluir este espaço'));
+    expect(button('Excluir espaço')).toBeDisabled();
+    await fireEvent.changeText(
+      screen.getByLabelText('Digite sua senha para confirmar'),
+      'dunas2026',
+    );
+    await fireEvent.press(button('Excluir espaço'));
+
+    expect(deleteSpace).toHaveBeenCalledWith(SPACE.id, 'dunas2026');
+    expect(refreshSpaces).toHaveBeenCalledTimes(1);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

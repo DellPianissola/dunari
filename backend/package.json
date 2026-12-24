@@ -21,7 +21,8 @@
     "npm": ">=11.19"
   },
   "overrides": {
-    "effect": "3.22.6"
+    "effect": "3.22.6",
+    "mysql2": "3.27.0"
   },
   "dependencies": {
     "@nestjs/common": "^11.2.12",
@@ -37,6 +38,7 @@
     "cookie-parser": "^1.4.7",
     "dotenv": "^18.0.10",
     "helmet": "^9.0.0",
+    "nodemailer": "^11.1.0",
     "prisma": "^7.10.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.1"
@@ -51,6 +53,7 @@
     "@types/express": "^5.0.0",
     "@types/jest": "^30.0.0",
     "@types/node": "^24.0.0",
+    "@types/nodemailer": "^8.0.2",
     "@types/supertest": "^7.2.1",
     "eslint": "^9.18.0",
     "eslint-config-prettier": "^10.2.0",

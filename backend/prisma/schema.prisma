@@ -33,11 +33,8 @@ model User {
   emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
-  sessions    Session[]
-  tokens      AccountToken[]
-  memberships SpaceMember[]
-  expenses    Expense[]
-  incomes     Income[]
+  sessions Session[]
+  tokens   AccountToken[]
 
   @@map("users")
 }
@@ -91,6 +88,7 @@ model Space {
   @@map("spaces")
 }
 
+// No relation to User: the row outlives a deleted account.
 model SpaceMember {
   spaceId  String    @map("space_id") @db.Uuid
   userId   String    @map("user_id") @db.Uuid
@@ -99,7 +97,6 @@ model SpaceMember {
   leftAt   DateTime? @map("left_at") @db.Timestamptz
 
   space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([spaceId, userId])
   @@index([userId])
@@ -139,7 +136,7 @@ model Category {
   @@map("categories")
 }
 
-// The CHECK constraints on expenses and incomes live only in the migrations.
+// The CHECK constraints and the member foreign keys of expenses and incomes live only in the migrations.
 model Expense {
   id               String      @id @db.Uuid
   spaceId          String      @map("space_id") @db.Uuid
@@ -158,7 +155,6 @@ model Expense {
 
   space    Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   category Category @relation(fields: [categoryId], references: [id])
-  spentBy  User?    @relation(fields: [spentById], references: [id], onDelete: Restrict)
 
   @@index([spaceId, changeSeq])
   @@map("expenses")
@@ -174,8 +170,7 @@ model Income {
   deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
   changeSeq   Int       @map("change_seq")
 
-  space  Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  member User? @relation(fields: [memberId], references: [id], onDelete: Restrict)
+  space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
 
   @@index([spaceId, changeSeq])
   @@map("incomes")

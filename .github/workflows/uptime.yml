@@ -1,0 +1,26 @@
+name: Uptime
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    # docs/runbooks/deploy.md
+    if: vars.WEB_PUBLIC_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      WEB_PUBLIC_URL: ${{ vars.WEB_PUBLIC_URL }}
+    steps:
+      - name: API and database
+        run: curl -fsS --max-time 20 --retry 3 --retry-delay 20 --retry-all-errors -o /dev/null "$WEB_PUBLIC_URL/api/health"
+      - name: Landing
+        run: curl -fsS --max-time 20 --retry 3 --retry-delay 20 --retry-all-errors "$WEB_PUBLIC_URL/" | grep -q 'id="landing"'
+      - name: Certificate valid for 10 more days
+        run: |
+          host="${WEB_PUBLIC_URL#https://}"
+          openssl s_client -connect "${host%%/*}:443" -servername "${host%%/*}" </dev/null 2>/dev/null | openssl x509 -noout -checkend 864000

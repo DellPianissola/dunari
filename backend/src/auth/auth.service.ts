@@ -12,12 +12,13 @@ import { hasControlCharacter } from '../common/text';
 import { Prisma } from '../generated/prisma/client';
 import { actAs } from '../prisma/db';
 import { PrismaService } from '../prisma/prisma.service';
-import { SpacesService } from '../spaces/spaces.service';
+import { PERSONAL_SPACE, SpacesService } from '../spaces/spaces.service';
 import { AccountEmailService } from './account-email.service';
 import { normalizeEmail } from './domain/email';
 import { passwordViolation } from './domain/password-policy';
 import { formatRefreshToken, parseRefreshToken } from './domain/refresh-token';
 import { sessionExpiry } from './domain/session-lifetime';
+import { canImportSheets } from './domain/sheet-import';
 import type { LoginDto, RegisterDto } from './dto';
 import {
   EMAIL_TAKEN,
@@ -33,6 +34,7 @@ export interface PublicUser {
   name: string;
   email: string;
   emailVerified: boolean;
+  canImportSheets: boolean;
 }
 
 interface UserRow {
@@ -50,7 +52,13 @@ const PUBLIC_FIELDS = {
 } as const;
 
 function publicUser({ id, name, email, emailVerifiedAt }: UserRow): PublicUser {
-  return { id, name, email, emailVerified: emailVerifiedAt !== null };
+  return {
+    id,
+    name,
+    email,
+    emailVerified: emailVerifiedAt !== null,
+    canImportSheets: canImportSheets(email),
+  };
 }
 
 export interface RefreshedTokens {
@@ -61,8 +69,6 @@ export interface RefreshedTokens {
 export interface SessionTokens extends RefreshedTokens {
   user: PublicUser;
 }
-
-const PERSONAL_SPACE = 'Minhas finanças';
 
 function isUniqueViolation(error: unknown): boolean {
   return (

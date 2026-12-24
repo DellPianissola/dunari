@@ -32,6 +32,7 @@ interface AuthValue {
   signIn(email: string, password: string): Promise<void>;
   signUp(input: SignUpInput): Promise<void>;
   signOut(): Promise<void>;
+  deleteAccount(password: string): Promise<void>;
   refreshUser(): Promise<void>;
   retry(): void;
 }
@@ -115,6 +116,15 @@ export function AuthProvider({ children, onSessionEnd }: Props) {
     close();
   }, [close]);
 
+  const deleteAccount = useCallback(
+    async (password: string) => {
+      await authApi.deleteAccount(password);
+      await wipeLocal();
+      close();
+    },
+    [close],
+  );
+
   const refreshUser = useCallback(async () => {
     const fresh = await authApi.me();
     await keepUser(fresh);
@@ -127,8 +137,17 @@ export function AuthProvider({ children, onSessionEnd }: Props) {
   }, []);
 
   const value = useMemo(
-    () => ({ status, user, signIn, signUp, signOut, refreshUser, retry }),
-    [status, user, signIn, signUp, signOut, refreshUser, retry],
+    () => ({
+      status,
+      user,
+      signIn,
+      signUp,
+      signOut,
+      deleteAccount,
+      refreshUser,
+      retry,
+    }),
+    [status, user, signIn, signUp, signOut, deleteAccount, refreshUser, retry],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

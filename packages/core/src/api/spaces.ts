@@ -1,3 +1,4 @@
+import type { PasswordConfirmationPayload } from '@dunari/contracts/auth';
 import type {
   ChangeFeed,
   ChangeOperation,
@@ -15,6 +16,13 @@ export type * from '@dunari/contracts/spaces';
 
 export function listSpaces(): Promise<SpaceView[]> {
   return api('/spaces');
+}
+
+export function deleteSpace(spaceId: string, password: string): Promise<void> {
+  return api(`/spaces/${spaceId}`, {
+    method: 'DELETE',
+    body: { password } satisfies PasswordConfirmationPayload,
+  });
 }
 
 export function pullChanges(

@@ -76,6 +76,36 @@ if [ "$MODE" = "prod" ]; then
     exit 1
   fi
 
+  require() {
+    local reason="$1" name
+    shift
+    for name in "$@"; do
+      if [ -z "${!name:-}" ]; then
+        echo "Refusing to start prod: $name is empty. $reason" >&2
+        exit 1
+      fi
+    done
+  }
+
+  if [ "${MAIL_TRANSPORT:-}" != smtp ]; then
+    echo "Refusing to start prod: MAIL_TRANSPORT=${MAIL_TRANSPORT:-} sends no e-mail; use smtp." >&2
+    exit 1
+  fi
+  require "Account e-mails go out by SMTP." MAIL_FROM SMTP_HOST SMTP_USER SMTP_PASSWORD
+  require "The legal pages name who answers for the data." LEGAL_CONTROLLER_NAME LEGAL_CONTACT_EMAIL
+
+  if [ "${BACKUP_DISABLED:-no}" = yes ]; then
+    echo "WARNING: BACKUP_DISABLED=yes. Losing this machine loses every account." >&2
+  else
+    require "See docs/runbooks/backup.md." BACKUP_AGE_RECIPIENT BACKUP_HEARTBEAT_URL \
+      BACKUP_S3_ENDPOINT BACKUP_S3_BUCKET BACKUP_S3_ACCESS_KEY_ID BACKUP_S3_SECRET_ACCESS_KEY
+    if ! [[ "${BACKUP_HOUR_UTC:-6}" =~ ^([01]?[0-9]|2[0-3])$ ]]; then
+      echo "Refusing to start prod: BACKUP_HOUR_UTC=$BACKUP_HOUR_UTC is not an hour from 0 to 23." >&2
+      exit 1
+    fi
+    export COMPOSE_PROFILES=backup
+  fi
+
   docker compose -f compose.yaml -f compose.prod.yaml up -d --build --remove-orphans
 
   echo "Waiting for the API to report healthy..."

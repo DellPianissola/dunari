@@ -5,7 +5,9 @@ sobre a mesma conta, funcionando sem internet no app.
 
 - Decisões de arquitetura: [`docs/adr/`](docs/adr/README.md)
 - Ordem de construção: [`docs/plano.md`](docs/plano.md)
-- Deploy: [`docs/runbooks/deploy.md`](docs/runbooks/deploy.md)
+- Deploy: [`docs/runbooks/deploy.md`](docs/runbooks/deploy.md) ·
+  Backup: [`docs/runbooks/backup.md`](docs/runbooks/backup.md) ·
+  Lojas: [`docs/runbooks/lojas.md`](docs/runbooks/lojas.md)
 
 ## Conta de exemplo
 
@@ -23,7 +25,8 @@ packages/core/        regras, cliente HTTP, sessão e sincronização
 web/                  Vite + React + Mantine
 mobile/               Expo (React Native)
 backend/              NestJS + Prisma + PostgreSQL; fora do workspace, lock próprio
-infra/                scripts de infraestrutura
+infra/                scripts de infraestrutura e backup, com testes
+legal/                texto da privacidade, dos termos e da exclusão de conta
 ```
 
 ## Subir em desenvolvimento
@@ -59,6 +62,7 @@ O app roda num development build (`eas build --profile development`), não no Ex
 | `@dunari/core` | `npm run lint -w @dunari/core` · `npm run typecheck -w @dunari/core` · `npm test -w @dunari/core` |
 | `@dunari/web` | `npm run lint -w @dunari/web` · `npm run typecheck -w @dunari/web` · `npm test -w @dunari/web` · `npm run build -w @dunari/web` |
 | `mobile/` | `npm run lint` · `npx tsc --noEmit` · `npm test` · `npx expo export --platform android` |
+| raiz, com Docker | `bash infra/tests/start-prod.sh` · `bash infra/tests/web-image.sh` · `bash infra/tests/backup.sh` |
 
 O e2e do backend sobe um Postgres descartável com Testcontainers; o banco de desenvolvimento
 nunca é tocado.

@@ -5,13 +5,16 @@ import { ICON_SIZE, TOUCH_MIN, useTheme } from '../theme/theme';
 import { Icon } from './Icon';
 import { TextField, type TextFieldInput } from './TextField';
 
-export function PasswordField(input: TextFieldInput) {
+export function PasswordField({
+  label = ACCOUNT_TEXTS.password,
+  ...input
+}: TextFieldInput & { label?: string }) {
   const { colors } = useTheme();
   const [shown, setShown] = useState(false);
 
   return (
     <TextField
-      label={ACCOUNT_TEXTS.password}
+      label={label}
       secureTextEntry={!shown}
       autoCapitalize="none"
       autoCorrect={false}

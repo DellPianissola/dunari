@@ -39,15 +39,18 @@ medida. A marca aprovada existe só como PNG.
 - **Web**: Mantine com tema derivado dos tokens. **App**: `StyleSheet` com hook de tema.
 - **Gráficos**: recharts (`@mantine/charts`) na web; `react-native-svg` no app, com a geometria
   pura no `core`.
-- **Movimento** curto e funcional, sempre atrás de "reduzir movimento".
+- **Movimento** curto e funcional, sempre atrás de "reduzir movimento". A exceção é a landing, em
+  que o movimento é a própria página (ADR 0010); a mesma preferência a transforma em quadros
+  parados.
 - **Alvo de toque** de 44 px no mínimo, inclusive as colunas do gráfico anual, que a
   especificação aponta como estreitas.
 
 ## Em aberto
 
 - **Logo em vetor**: o `brand/mark.ts` é um traçado feito à mão sobre o PNG aprovado, em
-  2026-12-19. Serve para a tela; falta o dono aprovar o traçado e sair dele o ícone do app e o
-  favicon.
+  2026-12-19. Serve para a tela; dele já saíram o favicon, o ícone e a abertura do app
+  (`mobile/assets/`) e a imagem de prévia (`web/public/share.png`). Falta o dono aprovar o traçado;
+  se mudar, as imagens são geradas de novo.
 
 ## Consequências
 

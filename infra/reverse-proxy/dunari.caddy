@@ -14,7 +14,11 @@ dunari.example.com {
 	}
 
 	log {
-		output file /var/log/caddy/dunari.log
+		output file /var/log/caddy/dunari.log {
+			roll_at 00:00
+			roll_keep 180
+			roll_keep_for 4296h
+		}
 		format json
 	}
 }

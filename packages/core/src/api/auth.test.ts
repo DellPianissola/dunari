@@ -45,6 +45,7 @@ const USER = {
   name: 'Paul',
   email: 'paul@dunari.test',
   emailVerified: true,
+  canImportSheets: false,
 };
 const CREDENTIALS = { email: USER.email, password: 'dunas2026' };
 

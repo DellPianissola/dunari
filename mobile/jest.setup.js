@@ -20,3 +20,4 @@ jest.mock('expo-network', () => ({
     isInternetReachable: true,
   })),
 }));
+process.env.EXPO_PUBLIC_WEB_URL = 'https://dunari.test';

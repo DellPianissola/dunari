@@ -1,13 +1,13 @@
 # Deploy
 
-Estado em 2026-12-19: **nenhum deploy feito**. O caminho abaixo está escrito e as imagens de
+Estado em 2026-12-23: **nenhum deploy feito**. O caminho abaixo está escrito e as imagens de
 produção sobem localmente; nada dele foi exercitado numa VPS.
 
 ## Como o código chega à produção
 
 1. O trabalho acontece na `develop`. O `pre-push` roda as checagens do que o push toca.
-2. PR `develop → main` roda `checks.yml` (seis jobs: segurança, backend, backend e2e, core, web,
-   mobile).
+2. PR `develop → main` roda `checks.yml` (sete jobs: segurança, backend, backend e2e, core, web,
+   mobile, infra).
 3. O merge na `main` dispara `deploy.yml`: roda os checks de novo e, se a variável
    `DEPLOY_ENABLED` do repositório for `true`, entra na VPS por SSH e roda `infra/deploy.sh`.
 
@@ -37,6 +37,19 @@ No `.env` de produção: `TRUST_PROXY_HOPS=1`, `API_BIND`/`WEB_BIND` em loopback
 `./start.sh prod` recusa subir com segredo de exemplo, bind fora do loopback,
 `TRUST_PROXY_HOPS` abaixo de 1 ou `WEB_PUBLIC_URL` local ou sem `https://`.
 
+Também são obrigatórios, e o script recusa subir sem eles:
+
+- **E-mail**: `MAIL_TRANSPORT=smtp`, `MAIL_FROM`, `SMTP_HOST`, `SMTP_USER` e `SMTP_PASSWORD`. Porta
+  587 usa STARTTLS; 465, TLS direto.
+- **Páginas legais**: `LEGAL_CONTROLLER_NAME` (entre aspas) e `LEGAL_CONTACT_EMAIL`. Ficam
+  públicos e entram no build da web: mudou, suba de novo.
+- **Backup**: as variáveis `BACKUP_*` ([backup.md](backup.md)).
+
+Opcional: `SHEET_IMPORT_EMAILS`, as contas que veem "Importar planilha" na web, separadas por
+vírgula. Vazia, ninguém vê.
+
+O `.env` é lido pelo shell: valor com espaço, `<`, `$` ou `#` vai entre aspas simples.
+
 ```bash
 ./start.sh prod
 ```
@@ -45,6 +58,10 @@ No `.env` de produção: `TRUST_PROXY_HOPS=1`, `API_BIND`/`WEB_BIND` em loopback
 
 Acrescentar `infra/reverse-proxy/dunari.caddy` ao Caddyfile do host, trocando o domínio, e
 recarregar. `/api/*` vai para a API com o prefixo removido; o resto vai para a web.
+
+Exige **Caddy 2.11 ou mais novo**: o `roll_at` fecha o registro de acesso todo dia, e é isso que
+apaga os endereços IP em até 6 meses, como a política de privacidade promete. O nginx da web não
+registra acessos. Com outro proxy, configurar a mesma rotação diária por 180 dias.
 
 ### 3. Chave do deploy automático
 
@@ -71,13 +88,26 @@ Sem `DEPLOY_ENABLED`, o merge na `main` só roda os checks.
 
 ### 4. Conferir
 
-- `docker ps`: `dunari-api`, `dunari-web` e `dunari-db` saudáveis.
+- `docker ps`: `dunari-api`, `dunari-web` e `dunari-db` saudáveis e `dunari-backup` de pé.
 - A página abre em HTTPS e `/api/health` responde pelo proxy.
 
-## O que falta antes de abrir ao público
+## Monitor externo
 
-- **Backup** fora da máquina, criptografado, com ensaio de restauração (ADR 0011).
-- **Monitor externo** de `/api/health` e alerta de disco.
-- **App nas lojas**: perfis `preview` e `production` no `mobile/eas.json` com
-  `EXPO_PUBLIC_API_URL` do domínio, e o job de release no `deploy.yml`.
-- **Páginas legais** (`legal/`), exigidas pelas lojas.
+No GitHub, a variável `WEB_PUBLIC_URL` (`https://<domínio>`, sem barra no fim) liga o
+`uptime.yml`: a cada 15 minutos ele confere `/api/health`, a landing e a validade do certificado.
+Falhou, o GitHub manda e-mail a quem criou o agendamento.
+
+O GitHub atrasa agendamentos em horário de pico. Para saber em minutos, aponte também um serviço
+dedicado (UptimeRobot, Better Stack ou parecido) para `https://<domínio>/api/health`.
+
+## Antes de abrir ao público
+
+- [ ] Domínio com HTTPS e `/api/health` respondendo.
+- [ ] Provedor SMTP configurado, com SPF, DKIM e DMARC no domínio, e um e-mail de confirmação e um
+      de recuperação recebidos de verdade.
+- [ ] Texto de `legal/` revisado e `LEGAL_CONTROLLER_NAME` e `LEGAL_CONTACT_EMAIL` conferidos nas
+      três páginas publicadas.
+- [ ] Backup rodando e restauração ensaiada com um backup real ([backup.md](backup.md)).
+- [ ] Monitor ligado e testado: parar a API e ver o alerta chegar.
+- [ ] Conta criada, usada e excluída em produção, na web e no app.
+- [ ] Lojas ([lojas.md](lojas.md)).

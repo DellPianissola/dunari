@@ -120,3 +120,15 @@ jobs:
         run: npx expo export --platform android --output-dir /tmp/expo-export-check
         env:
           EXPO_PUBLIC_API_URL: http://localhost:3100
+
+  infra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Production start refusals
+        run: bash infra/tests/start-prod.sh
+      - name: Web image routes and headers
+        run: bash infra/tests/web-image.sh
+      - name: Encrypted backup and restore
+        run: bash infra/tests/backup.sh

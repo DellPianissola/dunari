@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   Post,
@@ -10,6 +11,8 @@ import {
 } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
+import { PasswordConfirmationDto } from '../credentials/dto';
+import { AccountClosureService } from './account-closure.service';
 import {
   AuthService,
   type PublicUser,
@@ -41,7 +44,10 @@ function deliver<T extends RefreshedTokens>(
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly closure: AccountClosureService,
+  ) {}
 
   @Public()
   @UseGuards(ThrottlerGuard)
@@ -92,5 +98,17 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthUser): Promise<PublicUser> {
     return this.auth.me(user.id);
+  }
+
+  @UseGuards(ThrottlerGuard)
+  @Delete('me')
+  @HttpCode(204)
+  async close(
+    @CurrentUser() user: AuthUser,
+    @Body() dto: PasswordConfirmationDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<void> {
+    await this.closure.close(user.id, dto.password);
+    clearRefreshCookie(res);
   }
 }

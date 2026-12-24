@@ -131,6 +131,16 @@
   color: var(--dunari-negative);
 }
 
+.dunari-auth-consent {
+  margin: var(--dunari-space-5) 0 0;
+  font-size: var(--dunari-font-size-label);
+  color: var(--dunari-muted);
+}
+
+.dunari-auth-consent a {
+  color: var(--dunari-text);
+}
+
 .dunari-auth-notice {
   margin: 0 0 var(--dunari-space-1);
   font-size: var(--dunari-font-size-label);

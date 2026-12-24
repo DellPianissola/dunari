@@ -45,6 +45,18 @@ export function departureRefusal(
   return target.role === 'OWNER' && !anotherOwnerStays ? 'last-owner' : null;
 }
 
+export type SpaceExit =
+  { kind: 'delete' } | { kind: 'leave'; heirId: string | null };
+
+export function exitOf(byJoinDate: Member[], userId: string): SpaceExit {
+  const others = byJoinDate.filter(
+    (member) => member.active && member.userId !== userId,
+  );
+  if (others.length === 0) return { kind: 'delete' };
+  const ownerStays = others.some(({ role }) => role === 'OWNER');
+  return { kind: 'leave', heirId: ownerStays ? null : others[0].userId };
+}
+
 export function transferRefusal(
   members: Member[],
   actorId: string,

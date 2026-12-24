@@ -30,6 +30,23 @@ describe('account throttling', () => {
     },
   );
 
+  it('tracks the person in session only where a password is checked', () => {
+    const user = { id: 'paul', sessionId: 's' };
+    const inSession = (body: unknown) =>
+      ({
+        switchToHttp: () => ({ getRequest: () => ({ body, user }) }),
+      }) as unknown as ExecutionContext;
+
+    expect(hasNoAccount(inSession({ password: 'x' }))).toBe(false);
+    expect(hasNoAccount(inSession({ code: 'K7MQ2XHB' }))).toBe(true);
+    expect(accountTracker({ body: { password: 'x' }, user })).not.toBe(
+      accountTracker({
+        body: { password: 'x' },
+        user: { ...user, id: 'chani' },
+      }),
+    );
+  });
+
   it('applies when the body names an account', () => {
     expect(hasNoAccount(context({ email: 'paul@dunari.test' }))).toBe(false);
   });

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { TOO_MANY_ATTEMPTS } from '../src/auth/messages';
-import { PASSWORD, registerUser } from './auth-helper';
+import { bearer, PASSWORD, registerUser } from './auth-helper';
 import { createTestApp, type TestContext } from './e2e-app';
 import { redeemInvite } from './space-helper';
 
@@ -115,6 +115,30 @@ describe('invite redeem rate limit', () => {
     const blocked = await redeemInvite(context.app, user, '22222222').expect(
       429,
     );
+    expect(blocked.body).toMatchObject({ message: TOO_MANY_ATTEMPTS });
+  });
+});
+
+describe('password confirmation rate limit', () => {
+  let context: TestContext;
+
+  beforeAll(async () => {
+    process.env.AUTH_ACCOUNT_THROTTLE_LIMIT = String(ACCOUNT_LIMIT);
+    context = await createTestApp();
+  });
+  afterAll(() => context.app.close());
+
+  it('stops guessing the password of an open session', async () => {
+    const user = await registerUser(context.app);
+    const attempt = (password: string) =>
+      request(context.app.getHttpServer())
+        .delete('/auth/me')
+        .set('Authorization', bearer(user))
+        .send({ password });
+    for (let count = 0; count < ACCOUNT_LIMIT; count += 1) {
+      await attempt('arrakis2027').expect(403);
+    }
+    const blocked = await attempt(PASSWORD).expect(429);
     expect(blocked.body).toMatchObject({ message: TOO_MANY_ATTEMPTS });
   });
 });

@@ -6,6 +6,7 @@ import {
   useAuth,
 } from '@dunari/core/auth/AuthContext';
 import { ACCOUNT_TEXTS, emailLooksValid } from '@dunari/core/lib/account';
+import { LEGAL_LINKS, SIGN_UP_CONSENT } from '@dunari/core/lib/legalLinks';
 import { passwordAccepted } from '@dunari/core/lib/password';
 import { arrivedAfterReset, navigate, PATHS } from '../../routes';
 import { PasswordChecklist } from './PasswordChecklist';
@@ -134,6 +135,17 @@ export function AuthForm({ mode }: { mode: AuthMode }) {
         />
         <Reveal open={creating}>
           <PasswordChecklist password={password} />
+          <p className="dunari-auth-consent">
+            {SIGN_UP_CONSENT.before}
+            <a href={LEGAL_LINKS.terms.path} target="_blank" rel="noreferrer">
+              {SIGN_UP_CONSENT.terms}
+            </a>
+            {SIGN_UP_CONSENT.between}
+            <a href={LEGAL_LINKS.privacy.path} target="_blank" rel="noreferrer">
+              {SIGN_UP_CONSENT.privacy}
+            </a>
+            {SIGN_UP_CONSENT.after}
+          </p>
         </Reveal>
         {error && (
           <p role="alert" className="dunari-auth-error">

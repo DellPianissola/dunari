@@ -9,6 +9,7 @@ import type {
 import { errorMessage } from '@dunari/core/api/client';
 import {
   createInvite,
+  deleteSpace,
   endMembership,
   listInvites,
   redeemInvite,
@@ -18,6 +19,7 @@ import {
 import { useRequest } from '@dunari/core/api/useRequest';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { ACCOUNT_TEXTS } from '@dunari/core/lib/account';
+import { DELETION_TEXTS } from '@dunari/core/lib/deletion';
 import {
   inviteExpiry,
   isFullSpace,
@@ -31,15 +33,8 @@ import {
 } from '@dunari/core/lib/members';
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { webConfig } from '../runtime';
-
-function Problem({ text }: { text: string | null }) {
-  if (!text) return null;
-  return (
-    <p role="alert" className="dunari-import-problem">
-      {text}
-    </p>
-  );
-}
+import { DeletionForm } from './DeletionForm';
+import { Problem } from './Problem';
 
 type AskKind = 'remove' | 'transfer' | 'leave';
 
@@ -262,11 +257,34 @@ function Join({ blocked, onClose }: { blocked: boolean; onClose(): void }) {
   );
 }
 
+function SpaceDeletion({
+  onBack,
+  onClose,
+}: {
+  onBack(): void;
+  onClose(): void;
+}) {
+  const { current, refreshSpaces } = useSpaces();
+  return (
+    <DeletionForm
+      target="space"
+      onDelete={async (password) => {
+        await deleteSpace(current.id, password);
+        onClose();
+        await refreshSpaces();
+      }}
+      onCancel={onBack}
+    />
+  );
+}
+
 function Overview({
   onAsk,
+  onDelete,
   onClose,
 }: {
   onAsk(ask: Ask): void;
+  onDelete(): void;
   onClose(): void;
 }) {
   const { user } = useAuth();
@@ -366,6 +384,11 @@ function Overview({
           </ul>
         </section>
       )}
+      {isOwner(current) && (
+        <button type="button" className="dunari-link" onClick={onDelete}>
+          {DELETION_TEXTS.space.open}
+        </button>
+      )}
     </div>
   );
 }
@@ -378,23 +401,35 @@ export function MembersModal({
   onClose(): void;
 }) {
   const [ask, setAsk] = useState<Ask | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const close = () => {
     setAsk(null);
+    setDeleting(false);
     onClose();
   };
+
+  const title = ask ? ASKS[ask.kind].title : MEMBER_TEXTS.open;
 
   return (
     <Modal
       opened={opened}
       onClose={close}
-      title={ask ? ASKS[ask.kind].title : MEMBER_TEXTS.open}
+      title={deleting ? DELETION_TEXTS.space.title : title}
       size="lg"
       centered
     >
-      {ask ? (
+      {deleting && (
+        <SpaceDeletion onBack={() => setDeleting(false)} onClose={close} />
+      )}
+      {ask && (
         <Confirmation ask={ask} onBack={() => setAsk(null)} onClose={close} />
-      ) : (
-        <Overview onAsk={setAsk} onClose={close} />
+      )}
+      {!deleting && !ask && (
+        <Overview
+          onAsk={setAsk}
+          onDelete={() => setDeleting(true)}
+          onClose={close}
+        />
       )}
     </Modal>
   );

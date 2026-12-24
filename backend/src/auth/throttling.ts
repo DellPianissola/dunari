@@ -1,28 +1,27 @@
 import { createHash } from 'node:crypto';
 import type { ExecutionContext } from '@nestjs/common';
 import type { ThrottlerModuleOptions } from '@nestjs/throttler';
-import type { Request } from 'express';
 import { intEnv } from '../common/env';
+import type { AuthedRequest } from './current-user';
 import { normalizeEmail } from './domain/email';
 import { TOO_MANY_ATTEMPTS } from './messages';
 
-interface WithBody {
-  body?: unknown;
+type Tracked = Partial<Pick<AuthedRequest, 'body' | 'user'>>;
+
+function accountOf({ body, user }: Tracked): string | null {
+  const { email, password } = (body ?? {}) as Record<string, unknown>;
+  if (typeof email === 'string' && email.trim()) return normalizeEmail(email);
+  return password !== undefined && user ? user.id : null;
 }
 
-function emailOf(request: WithBody): string | null {
-  const email = (request.body as { email?: unknown } | undefined)?.email;
-  return typeof email === 'string' && email.trim() ? email : null;
-}
-
-export function accountTracker(request: WithBody): string {
+export function accountTracker(request: Tracked): string {
   return createHash('sha256')
-    .update(normalizeEmail(emailOf(request) ?? ''))
+    .update(accountOf(request) ?? '')
     .digest('hex');
 }
 
 export function hasNoAccount(context: ExecutionContext): boolean {
-  return emailOf(context.switchToHttp().getRequest<Request>()) === null;
+  return accountOf(context.switchToHttp().getRequest<AuthedRequest>()) === null;
 }
 
 export function authThrottling(): ThrottlerModuleOptions {

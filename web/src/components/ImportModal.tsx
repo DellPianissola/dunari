@@ -28,6 +28,7 @@ import { coreConfig } from '@dunari/core/runtime';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { readWorkbook, WORKBOOK_LIMITS } from '../lib/xlsx';
 import { ICON_SIZE } from '../theme';
+import { Problem } from './Problem';
 
 type Step =
   | { name: 'pick'; problem?: string }
@@ -279,11 +280,7 @@ function ImportFlow({ onClose }: { onClose(): void }) {
           onChange={(event) => void read(event.currentTarget.files?.[0])}
         />
       </label>
-      {step.name === 'pick' && step.problem && (
-        <p role="alert" className="dunari-import-problem">
-          {step.problem}
-        </p>
-      )}
+      {step.name === 'pick' && <Problem text={step.problem ?? null} />}
     </div>
   );
 }

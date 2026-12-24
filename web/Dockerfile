@@ -32,6 +32,9 @@ COPY mobile/package.json mobile/
 RUN npm ci -w @dunari/web --include-workspace-root
 
 COPY . .
+ARG LEGAL_CONTROLLER_NAME
+ARG LEGAL_CONTACT_EMAIL
+ARG WEB_PUBLIC_URL
 RUN npm run build -w @dunari/web
 
 FROM nginx:alpine AS production

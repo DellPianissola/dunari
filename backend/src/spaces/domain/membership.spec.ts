@@ -1,6 +1,7 @@
 import shared from '../../../../shared/members.json';
 import {
   departureRefusal,
+  exitOf,
   MAX_ACTIVE_MEMBERS,
   type Member,
   ownerRefusal,
@@ -83,6 +84,23 @@ describe('membership', () => {
       ['by a member to oneself', MEMBER, MEMBER, 'not-owner'],
     ])('%s', (_, actor, target, refusal) => {
       expect(transferRefusal(members, actor, target)).toBe(refusal);
+    });
+  });
+
+  describe('closing an account', () => {
+    it('hands the space of an owner to who joined first', () => {
+      expect(exitOf(members, OWNER)).toEqual({ kind: 'leave', heirId: MEMBER });
+    });
+
+    it('only leaves when the owner stays', () => {
+      expect(exitOf(members, MEMBER)).toEqual({ kind: 'leave', heirId: null });
+    });
+
+    it('deletes the space when only who already left would remain', () => {
+      const alone = members.filter(({ userId }) =>
+        [OWNER, GONE].includes(userId),
+      );
+      expect(exitOf(alone, OWNER)).toEqual({ kind: 'delete' });
     });
   });
 });
