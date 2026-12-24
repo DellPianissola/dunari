@@ -1,6 +1,6 @@
 {
   "name": "@dunari/core",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Regras, cliente HTTP, sessão e sincronização compartilhados entre app e web. Consumido como fonte TypeScript, sem etapa de build.",
   "exports": {

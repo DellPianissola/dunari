@@ -11,6 +11,7 @@ import {
   SPACING,
   useTheme,
 } from '../theme/theme';
+import { AppVersion } from './AppVersion';
 import { DuneBackdrop } from './brand/DuneBackdrop';
 import { Lockup } from './brand/Lockup';
 import { KeyboardAvoider } from './KeyboardAvoider';
@@ -54,6 +55,7 @@ export function AuthFrame({ title, children }: Props) {
               {title}
             </Text>
             {children}
+            <AppVersion />
           </View>
         </ScrollView>
       </KeyboardAvoider>

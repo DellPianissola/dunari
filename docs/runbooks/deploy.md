@@ -90,6 +90,7 @@ Sem `DEPLOY_ENABLED`, o merge na `main` só roda os checks.
 
 - `docker ps`: `dunari-api`, `dunari-web` e `dunari-db` saudáveis e `dunari-backup` de pé.
 - A página abre em HTTPS e `/api/health` responde pelo proxy.
+- A tela de entrada mostra a versão da web e a da API que acabaram de subir.
 
 ## Monitor externo
 

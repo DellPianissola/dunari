@@ -52,3 +52,11 @@ html {
 .dunari-select-category > span {
   display: grid;
 }
+
+.dunari-release {
+  margin: 0;
+  padding: var(--dunari-space-2);
+  font-size: var(--dunari-font-size-small);
+  text-align: center;
+  color: var(--dunari-muted);
+}

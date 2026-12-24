@@ -22,6 +22,7 @@ import {
   TOUCH_MIN,
   useTheme,
 } from '../theme/theme';
+import { AppVersion } from './AppVersion';
 import { Avatar } from './Avatar';
 import { DuneScene } from './brand/DuneScene';
 import { Button } from './Button';
@@ -257,6 +258,7 @@ export function AccountSheet({ visible, onClose }: Props) {
           onPress={() => go({ name: 'delete' })}
         />
       </MenuGroup>
+      <AppVersion />
     </SheetBody>
   );
 

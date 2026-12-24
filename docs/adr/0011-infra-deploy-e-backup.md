@@ -37,6 +37,8 @@ produto.
 - **Fluxo**: trabalho na `develop`; a `main` só anda por PR e cada merge nela publica.
 - **App**: EAS Build e EAS Submit; o endereço da API de produção é embutido no build.
 - **`GET /health`** confere o banco e é o que o monitor externo consulta.
+- **`GET /version`** diz a versão da API, sem sessão. A web mostra a dela ao lado: as duas sobem
+  separadas, e um deploy pela metade aparece na tela.
 
 ## Como ficou (2026-12-23)
 

@@ -39,6 +39,7 @@ type Access = 'public' | 'user' | 'space';
 
 const ROUTES: Record<string, Access> = {
   'GET /health': 'public',
+  'GET /version': 'public',
   'POST /auth/register': 'public',
   'POST /auth/login': 'public',
   'POST /auth/refresh': 'public',

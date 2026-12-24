@@ -3,6 +3,7 @@ import { act, fireEvent, screen } from '@testing-library/react-native';
 import { ApiError } from '@dunari/core/api/client';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
+import { version } from '../../package.json';
 import { authValue, USER } from '../../testing/auth';
 import { inScreen, renderScreen } from '../../testing/render';
 import {
@@ -49,6 +50,11 @@ describe('AccountSheet', () => {
 
     await fireEvent.press(button('Sair'));
     expect(signOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the version of the app', async () => {
+    await open(0);
+    expect(screen.getByText(`versão ${version}`)).toBeOnTheScreen();
   });
 
   it('tells how many people and categories the space has', async () => {

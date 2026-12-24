@@ -20,6 +20,7 @@ import { LEGAL_LINKS } from '@dunari/core/lib/legalLinks';
 import { MEMBER_TEXTS } from '@dunari/core/lib/members';
 import { IMPORT_TEXTS } from '@dunari/core/lib/sheetImport';
 import { DeletionForm } from '../../components/DeletionForm';
+import { Release } from '../../components/Release';
 import { ThemeSwitch } from '../../components/ThemeSwitch';
 import { ICON_SIZE } from '../../theme';
 
@@ -110,6 +111,8 @@ export function AccountMenu({
           >
             {DELETION_TEXTS.account.open}
           </Menu.Item>
+          <Menu.Divider />
+          <Release />
         </Menu.Dropdown>
       </Menu>
       <Modal

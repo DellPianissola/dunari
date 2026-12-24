@@ -2,6 +2,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { ApiError } from '@dunari/core/api/client';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { ACCOUNT_TEXTS } from '@dunari/core/lib/account';
+import { version } from '../../package.json';
 import { authValue } from '../../testing/auth';
 import { renderScreen } from '../../testing/render';
 import { SignInScreen } from './SignInScreen';
@@ -105,5 +106,10 @@ describe('SignInScreen', () => {
     );
 
     expect(LINKS.onForgot).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the version of the app', async () => {
+    await renderScreen(<SignInScreen notice={null} {...LINKS} />);
+    expect(screen.getByText(`versão ${version}`)).toBeOnTheScreen();
   });
 });

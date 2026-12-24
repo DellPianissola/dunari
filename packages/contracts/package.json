@@ -1,6 +1,6 @@
 {
   "name": "@dunari/contracts",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "description": "Tipos das views e payloads da API. Zero dependências: o spec de contrato do backend lê estas fontes direto.",
   "exports": {
