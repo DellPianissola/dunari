@@ -29,7 +29,6 @@ services:
       - REVIEW_PASSWORD
       - SESSION_COOKIE_PATH
       - SESSION_MAX_DAYS
-      - SHEET_IMPORT_EMAILS
       - SHUTDOWN_GRACE_MS
       - SMTP_HOST
       - SMTP_PASSWORD

@@ -70,11 +70,10 @@ por gasto.
   próximo. Não há fluxo separado para lançar vários. Não há colar da planilha nem a escrita
   `3/10`: a parcela inicial tem campo próprio.
 
-**Quem vê a importação** (2026-12-23)
+**Quem vê a importação** (2026-12-24)
 
-- O leitor só entende a planilha do dono, então o item do menu aparece apenas para as contas de
-  `SHEET_IMPORT_EMAILS`. A API responde `canImportSheets` junto do usuário; sem a variável, ninguém
-  vê. É conveniência, não segurança: a importação grava pelas mesmas operações de qualquer conta.
+- Todas as contas, por decisão do dono. O leitor continua entendendo só o formato da planilha
+  dele; outra planilha recebe o aviso de que não há abas de mês.
 
 ## Em aberto
 

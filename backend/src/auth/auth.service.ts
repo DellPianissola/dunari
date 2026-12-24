@@ -18,7 +18,6 @@ import { normalizeEmail } from './domain/email';
 import { passwordViolation } from './domain/password-policy';
 import { formatRefreshToken, parseRefreshToken } from './domain/refresh-token';
 import { sessionExpiry } from './domain/session-lifetime';
-import { canImportSheets } from './domain/sheet-import';
 import type { LoginDto, RegisterDto } from './dto';
 import {
   EMAIL_TAKEN,
@@ -34,7 +33,6 @@ export interface PublicUser {
   name: string;
   email: string;
   emailVerified: boolean;
-  canImportSheets: boolean;
 }
 
 interface UserRow {
@@ -57,7 +55,6 @@ function publicUser({ id, name, email, emailVerifiedAt }: UserRow): PublicUser {
     name,
     email,
     emailVerified: emailVerifiedAt !== null,
-    canImportSheets: canImportSheets(email),
   };
 }
 

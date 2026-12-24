@@ -38,7 +38,6 @@ const CHANI = {
   name: 'Chani',
   email: 'chani@dunari.test',
   emailVerified: true,
-  canImportSheets: false,
 };
 const AS_MEMBER: SpaceView = { ...SHARED, role: 'MEMBER' };
 const OTHER: SpaceView = { ...SOLO, id: 's2', name: 'Casa de Arrakis' };

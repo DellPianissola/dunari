@@ -304,20 +304,11 @@ describe('AppShell', () => {
     expect(window.location.pathname).toBe('/metas');
   });
 
-  it('hides the spreadsheet import from who cannot use it', async () => {
-    show();
-    await openAccount();
-    expect(
-      screen.queryByRole('menuitem', { name: 'Importar planilha' }),
-    ).toBeNull();
-  });
-
   it('says so when the import cannot be downloaded', async () => {
     vi.doMock('../../components/ImportModal', () => {
       throw new Error('chunk');
     });
     const notify = vi.spyOn(webConfig, 'notify').mockReturnValue();
-    account.current = { ...PAUL, canImportSheets: true };
     show();
     await openAccount();
     fireEvent.click(
@@ -335,8 +326,7 @@ describe('AppShell', () => {
     vi.doUnmock('../../components/ImportModal');
   });
 
-  it('offers the spreadsheet import to who can use it', async () => {
-    account.current = { ...PAUL, canImportSheets: true };
+  it('offers the spreadsheet import in the account menu', async () => {
     show();
     await openAccount();
 

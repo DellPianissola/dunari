@@ -18,7 +18,6 @@ import {
   type ScreenKey,
   SCREENS,
 } from '@dunari/core/lib/screens';
-import { useAuth } from '@dunari/core/auth/AuthContext';
 import { IMPORT_TEXTS } from '@dunari/core/lib/sheetImport';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { BrandLockup } from '../../components/brand/BrandMark';
@@ -49,7 +48,6 @@ const ICONS: Record<ScreenKey, Icon> = {
 const ICON_STROKE = 1.6;
 
 export function AppShell({ path }: { path: string }) {
-  const { user } = useAuth();
   const { space, status, pending } = useSpace();
   const screen = screenAt(path);
   const [month, setMonth] = useState<YearMonth>(() => monthOf(new Date()));
@@ -137,7 +135,7 @@ export function AppShell({ path }: { path: string }) {
           {screen === 'goals' && <GoalsPage month={month} onMonth={setMonth} />}
         </LedgerFilterProvider>
       </main>
-      {user?.canImportSheets && ImportModal && (
+      {ImportModal && (
         <ImportModal opened={importing} onClose={() => setImporting(false)} />
       )}
       <CategoriesModal
