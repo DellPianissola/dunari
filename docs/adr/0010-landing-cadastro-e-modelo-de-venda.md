@@ -1,7 +1,7 @@
 # ADR 0010 — Landing, cadastro e modelo de venda
 
 - **Status**: aceita (2026-12-19). Landing, páginas legais e `Entitlements` implementadas em
-  2026-12-23, a validar; modelo de venda em aberto
+  2026-12-23, a validar; app pago para baixar, cobrança na web em aberto
 - **Relacionadas**: 0001 (web), 0003 (cadastro), 0004 (exclusão de conta)
 
 ## Contexto
@@ -47,6 +47,10 @@ da primeira publicação nas lojas.
 
 Recomendação: **C agora, com a porta pronta para B**.
 
+**Escolhido em 2026-12-24: A, app pago para baixar.** Criado assim no Google Play. De pago para
+gratuito ainda dá para voltar; o contrário, nunca. A web segue gratuita, com o problema descrito na
+tabela.
+
 ## Como ficou (2026-12-23)
 
 - O build da web gera cinco páginas: a landing (`/`), as três legais (`/privacidade`, `/termos`,
@@ -83,7 +87,7 @@ Recomendação: **C agora, com a porta pronta para B**.
 
 ## Em aberto
 
-- Qual dos três caminhos, e o preço.
+- O preço.
 - **Restrição do Google Play**: app publicado como gratuito não pode virar pago depois; o
   contrário pode. Se o caminho A for uma possibilidade real, a decisão vem antes da primeira
   publicação.

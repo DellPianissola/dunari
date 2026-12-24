@@ -34,6 +34,7 @@ const config: ExpoConfig = {
   scheme: isDevelopment ? `${identity.scheme}-dev` : identity.scheme,
   version,
   orientation: 'portrait',
+  experiments: { reactCompiler: true },
   icon: './assets/icon.png',
   userInterfaceStyle: 'automatic',
   ios: {

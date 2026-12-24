@@ -24,6 +24,7 @@ import { categoryColor, ICON_SIZE } from '../theme';
 import { CategoryBadge, CategoryIcon } from './CategoryIcon';
 import { ColorField } from './ColorField';
 import { ChoiceGroup, EntryFooter } from './EntryFormParts';
+import { ModalSteps } from './ModalSteps';
 
 interface FormProps {
   category: CategoryView | null;
@@ -169,23 +170,25 @@ export function CategoriesModal({
   onClose(): void;
 }) {
   const [view, setView] = useState<View>(null);
-  const close = () => {
-    setView(null);
-    onClose();
-  };
 
   return (
-    <Modal opened={opened} onClose={close} title={titleOf(view)} centered>
-      <div
-        key={view ? (view.category?.id ?? 'new') : 'list'}
-        className="dunari-modal-step"
+    <Modal
+      opened={opened}
+      onClose={onClose}
+      onExitTransitionEnd={() => setView(null)}
+      title={titleOf(view)}
+      centered
+    >
+      <ModalSteps
+        step={view ? (view.category?.id ?? 'new') : 'list'}
+        depth={view ? 1 : 0}
       >
         {view ? (
           <CategoryForm category={view.category} onDone={() => setView(null)} />
         ) : (
           <CategoryList onEdit={(category) => setView({ category })} />
         )}
-      </div>
+      </ModalSteps>
     </Modal>
   );
 }

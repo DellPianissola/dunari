@@ -106,7 +106,8 @@ describe('AuthForm', () => {
     ).toBeVisible();
     expect(screen.getByRole('heading', { name: 'Entrar' })).toBeVisible();
     expect(window.location.pathname).toBe('/entrar');
-    expect(window.history.state).toEqual({});
+    expect(window.history.state).not.toHaveProperty('passwordReset');
+    expect(window.history.state.from).toBeUndefined();
 
     fireEvent.change(screen.getByLabelText('E-mail'), {
       target: { value: PAUL.email },

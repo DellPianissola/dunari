@@ -1,6 +1,6 @@
-import type { ReactElement } from 'react';
+import { type ReactElement, useState } from 'react';
 import { MantineProvider } from '@mantine/core';
-import { render } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import { resolveVariables, theme } from '../src/theme';
 
@@ -14,6 +14,32 @@ export function renderUi(ui: ReactElement) {
       {ui}
     </MantineProvider>,
   );
+}
+
+interface Closing {
+  opened: boolean;
+  onClose(): void;
+}
+
+export function renderReopening(modal: (state: Closing) => ReactElement) {
+  function Reopening() {
+    const [opened, setOpened] = useState(true);
+    return (
+      <>
+        <button onClick={() => setOpened(true)}>abrir</button>
+        {modal({ opened, onClose: () => setOpened(false) })}
+      </>
+    );
+  }
+  renderUi(<Reopening />);
+  return async () => {
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Escape' });
+    await waitFor(() => {
+      if (screen.queryByRole('dialog')) throw new Error('still open');
+    });
+    fireEvent.click(screen.getByText('abrir'));
+    return screen.findByRole('dialog');
+  };
 }
 
 export interface Reply {

@@ -27,7 +27,6 @@ import { LINK_INVALID } from './messages';
 
 export interface Recipient {
   id: string;
-  name: string;
   email: string;
 }
 
@@ -114,7 +113,8 @@ export class AccountEmailService {
     const user = await this.prisma.user.findUnique({
       where: { email: normalizeEmail(email) },
     });
-    if (user && wanted(user)) await this.issue(user, purpose);
+    if (user && !user.reviewAccount && wanted(user))
+      await this.issue(user, purpose);
     await floor;
   }
 
@@ -157,7 +157,7 @@ export class AccountEmailService {
       await this.mail.send({
         to: user.email,
         ...message({
-          name: user.name,
+          webUrl: this.webUrl,
           link: accountLink(this.webUrl, path, secret),
           validForMs: this.validForMs[purpose],
         }),

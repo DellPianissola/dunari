@@ -4,6 +4,7 @@ const message = (to: string, subject = 'Assunto') => ({
   to,
   subject,
   text: 'Texto',
+  html: '<p>Texto</p>',
 });
 
 describe('MemoryMailSender', () => {

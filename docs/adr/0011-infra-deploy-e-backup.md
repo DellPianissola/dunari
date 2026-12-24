@@ -1,7 +1,7 @@
 # ADR 0011 — Infra, deploy e backup
 
 - **Status**: aceita (2026-12-19). Backup, ensaio e monitor escritos em 2026-12-23, testados com
-  serviços descartáveis; nada em produção
+  serviços descartáveis. Em produção desde 2026-12-24, ainda sem backup
 - **Relacionadas**: 0001 (stack), 0002 (papel do banco sem `BYPASSRLS`)
 
 ## Contexto

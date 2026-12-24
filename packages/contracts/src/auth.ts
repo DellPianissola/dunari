@@ -5,7 +5,6 @@ export interface PublicUser {
   name: string;
   email: string;
   emailVerified: boolean;
-  canImportSheets: boolean;
 }
 
 export interface RegisterPayload {

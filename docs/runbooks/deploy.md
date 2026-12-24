@@ -1,7 +1,8 @@
 # Deploy
 
-Estado em 2026-12-23: **nenhum deploy feito**. O caminho abaixo está escrito e as imagens de
-produção sobem localmente; nada dele foi exercitado numa VPS.
+Estado em 2026-12-24: **1.0.0 no ar** em https://dunari.pianissola.tech, atualizada à mão com
+`bash /opt/dunari/infra/deploy.sh`. Backup desligado (`BACKUP_DISABLED=yes`): falta ligar antes de
+abrir a outras pessoas.
 
 ## Como o código chega à produção
 
@@ -45,8 +46,8 @@ Também são obrigatórios, e o script recusa subir sem eles:
   públicos e entram no build da web: mudou, suba de novo.
 - **Backup**: as variáveis `BACKUP_*` ([backup.md](backup.md)).
 
-Opcional: `SHEET_IMPORT_EMAILS`, as contas que veem "Importar planilha" na web, separadas por
-vírgula. Vazia, ninguém vê.
+Opcional: `REVIEW_EMAIL` e `REVIEW_PASSWORD`, a conta de teste das lojas ([lojas.md](lojas.md));
+o fim do `./start.sh prod` diz se ela está pronta.
 
 O `.env` é lido pelo shell: valor com espaço, `<`, `$` ou `#` vai entre aspas simples.
 

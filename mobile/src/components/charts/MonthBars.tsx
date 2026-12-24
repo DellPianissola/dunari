@@ -1,11 +1,13 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { barPercent } from '@dunari/core/lib/chart';
 import {
   monthNumber,
   shortMonth,
   type YearMonth,
 } from '@dunari/core/lib/month';
-import { useChartTween } from '../../viewport';
+import { MOTION } from '../../../../brand/theme';
+import { useGlide } from '../../motion';
+import { useSeen } from '../../viewport';
 import {
   BORDER_WIDTH,
   FONT_SIZE,
@@ -20,6 +22,8 @@ const HEIGHT = 120;
 const BAR_MAX_WIDTH = SPACING[3];
 const BAR_GAP = SPACING[0] / 2;
 
+export const barSunk = (percent: number) => HEIGHT * (1 - percent / 100);
+
 export interface BarSeries {
   label: string;
   color: string;
@@ -31,26 +35,34 @@ interface Props {
   rows: { month: YearMonth; cents: [number, number] }[];
 }
 
-const barKey = (month: YearMonth, index: number): string =>
-  `${monthNumber(month)}-${index}`;
+interface BarProps {
+  id: string;
+  color: string;
+  percent: number;
+  seen: boolean;
+}
+
+function Bar({ id, color, percent, seen }: BarProps) {
+  const sunk = useGlide(barSunk(percent), {
+    from: HEIGHT,
+    seen,
+    duration: MOTION.duration.count,
+  });
+  return (
+    <Animated.View
+      testID={id}
+      style={[
+        styles.bar,
+        { backgroundColor: color, transform: [{ translateY: sunk }] },
+      ]}
+    />
+  );
+}
 
 export function MonthBars({ title, series, rows }: Props) {
   const { colors } = useTheme();
   const peak = Math.max(...rows.flatMap((row) => row.cents));
-  const {
-    figures: heights,
-    ref,
-    look,
-  } = useChartTween(
-    Object.fromEntries(
-      rows.flatMap((row) =>
-        row.cents.map((cents, index) => [
-          barKey(row.month, index),
-          barPercent(cents, peak),
-        ]),
-      ),
-    ),
-  );
+  const { seen, ref, look } = useSeen();
 
   return (
     <View ref={ref} onLayout={look} style={styles.chart}>
@@ -73,19 +85,15 @@ export function MonthBars({ title, series, rows }: Props) {
         style={styles.columns}
       >
         {rows.map((row) => (
-          <View key={row.month} style={styles.column}>
+          <View key={monthNumber(row.month)} style={styles.column}>
             <View style={[styles.bars, { borderColor: colors.border }]}>
-              {row.cents.map((_cents, index) => (
-                <View
+              {row.cents.map((cents, index) => (
+                <Bar
                   key={series[index].label}
-                  testID={`bar-${row.month}-${index}`}
-                  style={[
-                    styles.bar,
-                    {
-                      height: `${heights[barKey(row.month, index)] ?? 0}%`,
-                      backgroundColor: series[index].color,
-                    },
-                  ]}
+                  id={`bar-${row.month}-${index}`}
+                  color={series[index].color}
+                  percent={barPercent(cents, peak)}
+                  seen={seen}
                 />
               ))}
             </View>
@@ -127,6 +135,7 @@ const styles = StyleSheet.create({
   },
   bars: {
     height: HEIGHT,
+    overflow: 'hidden',
     alignSelf: 'stretch',
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -137,6 +146,7 @@ const styles = StyleSheet.create({
   bar: {
     flex: 1,
     maxWidth: BAR_MAX_WIDTH,
+    height: '100%',
     borderTopLeftRadius: RADIUS.control,
     borderTopRightRadius: RADIUS.control,
   },

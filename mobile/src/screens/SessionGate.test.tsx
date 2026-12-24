@@ -1,7 +1,10 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import { AccessibilityInfo } from 'react-native';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { authValue, USER } from '../../testing/auth';
+import { animateInJs } from '../../testing/motion';
 import { renderScreen } from '../../testing/render';
+import { VEIL_ID } from '../components/Arrival';
 import { SessionGate } from './SessionGate';
 
 jest.mock('@dunari/core/auth/AuthContext', () => ({
@@ -43,5 +46,16 @@ describe('SessionGate', () => {
   it('shows the app to who is signed in', async () => {
     await show({ status: 'signedIn', user: USER });
     expect(screen.getByText('app')).toBeOnTheScreen();
+  });
+
+  it('lifts the splash off the screen that says there is no server', async () => {
+    animateInJs();
+    const reduceMotion = jest.mocked(AccessibilityInfo.isReduceMotionEnabled);
+    reduceMotion.mockResolvedValue(false);
+    await show({ status: 'unreachable' });
+    expect(
+      screen.getByTestId(VEIL_ID, { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+    reduceMotion.mockResolvedValue(true);
   });
 });

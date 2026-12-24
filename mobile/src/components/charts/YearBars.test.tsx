@@ -2,6 +2,7 @@ import { screen } from '@testing-library/react-native';
 import { yearRows } from '@dunari/core/lib/ledger';
 import { renderScreen } from '../../../testing/render';
 import { expenseView, incomeView } from '../../../testing/space';
+import { barSunk } from './MonthBars';
 import { YearBars } from './YearBars';
 
 describe('YearBars', () => {
@@ -16,8 +17,14 @@ describe('YearBars', () => {
     expect(
       screen.getByLabelText('Mês a mês, Entradas, Gastos'),
     ).toBeOnTheScreen();
-    expect(screen.getByTestId('bar-2026-12-0')).toHaveStyle({ height: '100%' });
-    expect(screen.getByTestId('bar-2026-12-1')).toHaveStyle({ height: '33%' });
-    expect(screen.getByTestId('bar-2026-01-0')).toHaveStyle({ height: '0%' });
+    expect(screen.getByTestId('bar-2026-12-0')).toHaveStyle({
+      transform: [{ translateY: barSunk(100) }],
+    });
+    expect(screen.getByTestId('bar-2026-12-1')).toHaveStyle({
+      transform: [{ translateY: barSunk(33) }],
+    });
+    expect(screen.getByTestId('bar-2026-01-0')).toHaveStyle({
+      transform: [{ translateY: barSunk(0) }],
+    });
   });
 });

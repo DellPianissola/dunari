@@ -7,7 +7,6 @@ export const USER = {
   name: 'Ana Souza',
   email: 'ana@dunari.app',
   emailVerified: true,
-  canImportSheets: false,
 };
 
 export function authValue(patch: Partial<AuthValue> = {}): AuthValue {

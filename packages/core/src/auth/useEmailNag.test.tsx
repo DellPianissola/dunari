@@ -14,7 +14,6 @@ const USER = {
   name: 'Paul',
   email: 'paul@dunari.test',
   emailVerified: false,
-  canImportSheets: false,
 };
 
 function signedInAs(user: typeof USER | null) {

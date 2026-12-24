@@ -31,7 +31,6 @@ const PUBLIC_USER = {
   name: USER.name,
   email: USER.email,
   emailVerified: false,
-  canImportSheets: false,
 };
 const MINUTE = 60_000;
 

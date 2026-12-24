@@ -1,117 +1,179 @@
-import { Children, type ReactNode, use, useEffect, useState } from 'react';
+import {
+  Children,
+  isValidElement,
+  type ReactNode,
+  use,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import {
   Animated,
   type StyleProp,
   StyleSheet,
-  View,
   type ViewStyle,
 } from 'react-native';
-import { MOTION } from '../../../brand/theme';
-import { AtRest, EASE_IN_OUT, OnScreen, useReducedMotion } from '../motion';
-import { useTheme } from '../theme/theme';
+import {
+  AtRest,
+  EASE_IN_OUT,
+  OnScreen,
+  useReducedMotion,
+  useRuns,
+} from '../motion';
+import { SPACING } from '../theme/theme';
+import type { ViewRef } from './layer';
+import { placeOf, type RowPlace, type RowPlaces } from './rowPlaces';
 import { Turn } from './Turn';
 
-export const LEAVING_ROWS_ID = 'leaving-rows';
+export const LEAVING_ROW_ID = 'leaving-row';
 
-interface LeavingProps {
-  ground: 'surface' | 'background';
-  style?: StyleProp<ViewStyle>;
-  onGone: () => void;
-  children: ReactNode;
+const EMPTY_KEY = 'empty';
+const DROP = SPACING[4];
+const ASIDE = SPACING[8];
+
+interface Item {
+  key: string;
+  node: ReactNode;
 }
 
-function LeavingRows({ ground, style, onGone, children }: LeavingProps) {
-  const { colors } = useTheme();
-  const [opacity] = useState(() => new Animated.Value(1));
+interface Moves {
+  id: number;
+  shifts: ReadonlyMap<string, number>;
+  fresh: ReadonlySet<string>;
+  gone: (Item & { place: RowPlace })[];
+}
 
+function movesOf(
+  before: RowPlaces,
+  now: RowPlaces,
+  old: Item[],
+): Omit<Moves, 'id'> {
+  const shifts = new Map<string, number>();
+  const fresh = new Set<string>();
+  now.forEach(({ top }, key) => {
+    const was = before.get(key);
+    if (!was) fresh.add(key);
+    else if (was.top !== top) shifts.set(key, was.top - top);
+  });
+  const gone = old.flatMap((item) => {
+    const place = now.has(item.key) ? undefined : before.get(item.key);
+    return place ? [{ ...item, place }] : [];
+  });
+  return { shifts, fresh, gone };
+}
+
+const between = (progress: Animated.Value, start: number, end: number) =>
+  progress.interpolate({ inputRange: [0, 1], outputRange: [start, end] });
+
+function MovingRows({ items }: { items: Item[] }) {
+  const still = useReducedMotion();
+  const onScreen = use(OnScreen);
+  const rows = useRef(new Map<string, ViewRef>());
+  const places = useRef<RowPlaces | null>(null);
+  const last = useRef<Item[]>([]);
+  const count = useRef(0);
+  const [moves, run] = useRuns<Moves>(EASE_IN_OUT);
+  const keys = items.map((item) => item.key).join('|');
+
+  const follow = useEffectEvent(() => {
+    const before = places.current;
+    const now: RowPlaces = new Map();
+    rows.current.forEach((row, key) => now.set(key, placeOf(row)));
+    places.current = now;
+    if (!before || still || !onScreen) return;
+    run({ id: (count.current += 1), ...movesOf(before, now, last.current) });
+  });
+  useLayoutEffect(() => {
+    follow();
+  }, [keys]);
   useEffect(() => {
-    const leaving = Animated.timing(opacity, {
-      toValue: 0,
-      duration: MOTION.duration.slow,
-      easing: EASE_IN_OUT,
-      // On the native thread it would run ahead of the height in Grow.
-      useNativeDriver: false,
-    });
-    leaving.start(({ finished }) => {
-      if (finished) onGone();
-    });
-    return () => leaving.stop();
-  }, [opacity, onGone]);
+    last.current = items;
+  });
+
+  const placed = (key: string) => ({
+    opacity: moves.find(({ fresh }) => fresh.has(key))?.progress ?? 1,
+    transform: moves.map(({ progress, fresh, shifts }) => ({
+      translateY: between(
+        progress,
+        fresh.has(key) ? -DROP : (shifts.get(key) ?? 0),
+        0,
+      ),
+    })),
+  });
 
   return (
-    <Animated.View
-      testID={LEAVING_ROWS_ID}
-      pointerEvents="none"
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-      style={[
-        styles.leaving,
-        style,
-        { backgroundColor: colors[ground], opacity },
-      ]}
-    >
-      <AtRest value>{children}</AtRest>
-    </Animated.View>
+    <>
+      {items.map(({ key, node }) => (
+        <Animated.View
+          key={key}
+          ref={(row: ViewRef | null) => {
+            if (!row) return;
+            rows.current.set(key, row);
+            return () => {
+              rows.current.delete(key);
+            };
+          }}
+          collapsable={false}
+          onLayout={({ nativeEvent: { layout } }) =>
+            places.current?.set(key, { top: layout.y, height: layout.height })
+          }
+          style={placed(key)}
+        >
+          {node}
+        </Animated.View>
+      ))}
+      {moves.flatMap(({ id, progress, gone }) =>
+        gone.map(({ key, node, place }) => (
+          <Animated.View
+            key={`${LEAVING_ROW_ID}:${id}:${key}`}
+            testID={LEAVING_ROW_ID}
+            pointerEvents="none"
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+            style={[
+              styles.leaving,
+              place,
+              {
+                opacity: between(progress, 1, 0),
+                transform: [{ translateX: between(progress, 0, -ASIDE) }],
+              },
+            ]}
+          >
+            <AtRest value>{node}</AtRest>
+          </Animated.View>
+        )),
+      )}
+    </>
   );
 }
 
 interface Props {
   order?: string;
   empty?: ReactNode;
-  ground?: 'surface' | 'background';
   style?: StyleProp<ViewStyle>;
   children: ReactNode;
 }
 
-export function Rows({
-  order = '',
-  empty,
-  ground = 'surface',
-  style,
-  children,
-}: Props) {
-  const still = useReducedMotion();
-  const onScreen = use(OnScreen);
-  const count = Children.toArray(children).length;
-  const [seen, setSeen] = useState({ children, count });
-  const [leaving, setLeaving] = useState<{ id: number; rows: ReactNode }>({
-    id: 0,
-    rows: null,
-  });
-  const [gone] = useState(() => () => {
-    setLeaving(({ id }) => ({ id, rows: null }));
-  });
-
-  if (seen.children !== children) {
-    setSeen({ children, count });
-    if (count < seen.count && onScreen && !still) {
-      setLeaving({ id: leaving.id + 1, rows: seen.children });
-    }
-  }
+export function Rows({ order = '', empty, style, children }: Props) {
+  const nodes = Children.toArray(children);
+  const items = nodes.map((node, index) => ({
+    key: String((isValidElement(node) && node.key) || index),
+    node,
+  }));
+  const shown =
+    items.length === 0 && empty ? [{ key: EMPTY_KEY, node: empty }] : items;
 
   return (
-    <View>
-      <Turn order={order} style={style}>
-        {count === 0 ? empty : children}
-      </Turn>
-      {leaving.rows ? (
-        <LeavingRows
-          key={leaving.id}
-          ground={ground}
-          style={style}
-          onGone={gone}
-        >
-          {leaving.rows}
-        </LeavingRows>
-      ) : null}
-    </View>
+    <Turn whole order={order} style={style}>
+      <MovingRows items={shown} />
+    </Turn>
   );
 }
 
 const styles = StyleSheet.create({
   leaving: {
     position: 'absolute',
-    top: 0,
     left: 0,
     right: 0,
   },

@@ -6,7 +6,11 @@ import {
 
 const HOUR_MS = 60 * 60 * 1000;
 const LINK = 'https://dunari.test/confirmar-email#token=abc';
-const INPUT = { name: 'Chani', link: LINK, validForMs: 48 * HOUR_MS };
+const INPUT = {
+  webUrl: 'https://dunari.test',
+  link: LINK,
+  validForMs: 48 * HOUR_MS,
+};
 
 describe('account messages', () => {
   it.each([
@@ -19,10 +23,9 @@ describe('account messages', () => {
     expect(validFor(ms)).toBe(text);
   });
 
-  it('asks to confirm the e-mail, by name, with the link and how long it lasts', () => {
+  it('asks to confirm the e-mail with the link and how long it lasts', () => {
     const { subject, text } = confirmationMessage(INPUT);
     expect(subject).toBe('Confirme seu e-mail no Dunari');
-    expect(text).toContain('Olá, Chani.');
     expect(text.split('\n')).toContain(LINK);
     expect(text).toContain('vale por 48 horas');
     expect(text).toContain('ignore esta mensagem');
@@ -40,7 +43,7 @@ describe('account messages', () => {
   });
 
   it.each([confirmationMessage, passwordResetMessage])(
-    '%p is plain text with no address but the link',
+    '%p has a plain text with no address but the link',
     (build) => {
       const { text } = build(INPUT);
       expect(text).not.toMatch(/<[a-z]/i);

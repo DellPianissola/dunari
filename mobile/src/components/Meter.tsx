@@ -1,6 +1,9 @@
-import { StyleSheet, View } from 'react-native';
+import { useState } from 'react';
+import { Animated, StyleSheet, View } from 'react-native';
+import { MOTION } from '../../../brand/theme';
+import { useGlide } from '../motion';
 import { PILL_RADIUS, SPACING, useTheme } from '../theme/theme';
-import { useChartTween } from '../viewport';
+import { useSeen } from '../viewport';
 
 const FULL = 100;
 
@@ -13,22 +16,42 @@ interface Props {
 export function Meter({ label, percent, color }: Props) {
   const { colors } = useTheme();
   const now = Math.min(Math.max(percent, 0), FULL);
-  const { figures, ref, look } = useChartTween({ shown: now });
+  const { seen, ref, look } = useSeen();
+  const [width, setWidth] = useState(0);
+  const shown = useGlide(now, {
+    from: 0,
+    seen,
+    duration: MOTION.duration.count,
+  });
 
   return (
     <View
       ref={ref}
-      onLayout={look}
+      onLayout={(event) => {
+        setWidth(event.nativeEvent.layout.width);
+        look();
+      }}
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
       accessibilityValue={{ min: 0, max: FULL, now }}
       style={[styles.track, { backgroundColor: colors.surfaceRaised }]}
     >
-      <View
+      <Animated.View
         style={[
           styles.fill,
-          { width: `${figures.shown ?? 0}%`, backgroundColor: color },
+          {
+            opacity: width > 0 ? 1 : 0,
+            backgroundColor: color,
+            transform: [
+              {
+                translateX: shown.interpolate({
+                  inputRange: [0, FULL],
+                  outputRange: [-width, 0],
+                }),
+              },
+            ],
+          },
         ]}
       />
     </View>

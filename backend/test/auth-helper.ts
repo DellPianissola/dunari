@@ -25,9 +25,18 @@ export async function registerUser(
     .post('/auth/register')
     .send({ name, email, password: PASSWORD })
     .expect(201);
+  return signIn(app, email);
+}
+
+export async function signIn(
+  app: TestApp,
+  email: string,
+  password = PASSWORD,
+): Promise<TestUser> {
+  const server = app.getHttpServer();
   const login = await request(server)
     .post('/auth/login')
-    .send({ email, password: PASSWORD })
+    .send({ email, password })
     .expect(200);
   const { accessToken, refreshToken, user } = login.body as {
     accessToken: string;

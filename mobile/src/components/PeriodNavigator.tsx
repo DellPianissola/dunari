@@ -49,7 +49,7 @@ export function PeriodNavigator({
       ]}
     >
       {step('chevron-left', previousLabel, onPrevious)}
-      <Turn order={order}>
+      <Turn order={order} style={styles.period}>
         <Text
           accessibilityLiveRegion="polite"
           style={[styles.label, { color: colors.text }]}
@@ -76,7 +76,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  period: {
+    flexGrow: 1,
+    flexShrink: 1,
+  },
   label: {
+    textAlign: 'center',
     fontFamily: FONTS.semibold,
     fontSize: FONT_SIZE.input,
   },

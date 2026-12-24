@@ -8,7 +8,7 @@ import {
 import { inScreen, renderScreen } from '../../testing/render';
 import * as viewport from '../viewport';
 import { Grow, GROW_CONTENT_ID, GROW_ID } from './Grow';
-import { LEAVING_ROWS_ID, Rows } from './Rows';
+import { LEAVING_ROW_ID, Rows } from './Rows';
 
 jest.mock('../viewport', () => {
   const actual = jest.requireActual('../viewport');
@@ -79,7 +79,7 @@ describe('Grow', () => {
     await measured(100);
     await screen.rerender(page([]));
     expect(
-      screen.queryByTestId(LEAVING_ROWS_ID, { includeHiddenElements: true }),
+      screen.queryByTestId(LEAVING_ROW_ID, { includeHiddenElements: true }),
     ).toBeNull();
     await measured(20);
     expect(box()).toHaveStyle({ height: 20 });

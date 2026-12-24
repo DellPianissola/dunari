@@ -10,6 +10,7 @@ import {
   spaceValue,
 } from '../../../testing/fixtures';
 import { renderUi, wholeText } from '../../../testing/render';
+import { webConfig } from '../../runtime';
 import { useRoute } from '../../routes';
 import { AppShell } from './AppShell';
 
@@ -303,16 +304,29 @@ describe('AppShell', () => {
     expect(window.location.pathname).toBe('/metas');
   });
 
-  it('hides the spreadsheet import from who cannot use it', async () => {
+  it('says so when the import cannot be downloaded', async () => {
+    vi.doMock('../../components/ImportModal', () => {
+      throw new Error('chunk');
+    });
+    const notify = vi.spyOn(webConfig, 'notify').mockReturnValue();
     show();
     await openAccount();
-    expect(
-      screen.queryByRole('menuitem', { name: 'Importar planilha' }),
-    ).toBeNull();
+    fireEvent.click(
+      screen.getByRole('menuitem', { name: 'Importar planilha' }),
+    );
+
+    await waitFor(() =>
+      expect(notify).toHaveBeenCalledWith(
+        'Importar planilha',
+        'Não foi possível abrir. Tente de novo.',
+      ),
+    );
+    expect(heading('Visão mensal')).toBeVisible();
+    notify.mockRestore();
+    vi.doUnmock('../../components/ImportModal');
   });
 
-  it('offers the spreadsheet import to who can use it', async () => {
-    account.current = { ...PAUL, canImportSheets: true };
+  it('offers the spreadsheet import in the account menu', async () => {
     show();
     await openAccount();
 

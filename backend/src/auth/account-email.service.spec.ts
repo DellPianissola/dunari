@@ -123,6 +123,14 @@ describe('AccountEmailService', () => {
       });
     });
 
+    it('keeps the name out: anyone can type a link there for someone else to receive', async () => {
+      const named = { ...USER, name: 'ganhe em http://golpe.example' };
+      await build().sendConfirmation(named);
+
+      expect(sent[0].text).not.toContain('golpe.example');
+      expect(sent[0].html).not.toContain('golpe.example');
+    });
+
     it('survives a sender that fails, logging neither address, name nor token', async () => {
       send.mockRejectedValue(
         Object.assign(new Error(`refused ${USER.email}`), { code: 'EAUTH' }),

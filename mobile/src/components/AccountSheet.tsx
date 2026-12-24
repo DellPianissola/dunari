@@ -9,7 +9,6 @@ import { activeMembers } from '@dunari/core/lib/ledger';
 import { LEGAL_LINKS } from '@dunari/core/lib/legalLinks';
 import { MEMBER_TEXTS } from '@dunari/core/lib/members';
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
-import { useResize } from '../motion';
 import { SCENES } from '../../../brand/scene';
 import { APP_TEXTS } from '../texts';
 import { openWebPage, webPageAvailable } from '../webPages';
@@ -99,16 +98,11 @@ export function AccountSheet({ visible, onClose }: Props) {
   const [view, setView] = useState<AccountView>(HOME);
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(visible);
-  const resize = useResize();
   if (visible !== shown) {
     setShown(visible);
     if (visible) setView(HOME);
   }
 
-  const go = (next: AccountView) => {
-    resize();
-    setView(next);
-  };
   const back = backOf(view);
   const warning = signOutWarning(pending);
   if (view.name === 'signOut' && !warning && !busy) setView(HOME);
@@ -123,14 +117,14 @@ export function AccountSheet({ visible, onClose }: Props) {
         return (
           <Categories
             view={view.at}
-            onView={(at) => go({ name: 'categories', at })}
+            onView={(at) => setView({ name: 'categories', at })}
           />
         );
       case 'members':
         return (
           <Members
             view={view.at}
-            onView={(at) => go({ name: 'members', at })}
+            onView={(at) => setView({ name: 'members', at })}
             onClose={onClose}
           />
         );
@@ -139,7 +133,7 @@ export function AccountSheet({ visible, onClose }: Props) {
           <Deletion
             target="account"
             onDelete={deleteAccount}
-            onCancel={() => go(HOME)}
+            onCancel={() => setView(HOME)}
           />
         );
       case 'signOut':
@@ -166,7 +160,7 @@ export function AccountSheet({ visible, onClose }: Props) {
         />
         <Button
           label={ACCOUNT_TEXTS.cancel}
-          onPress={() => go(HOME)}
+          onPress={() => setView(HOME)}
           variant="quiet"
           disabled={busy}
         />
@@ -205,14 +199,14 @@ export function AccountSheet({ visible, onClose }: Props) {
           icon="account-multiple-outline"
           value={String(activeMembers(space.members).length)}
           disabled={busy}
-          onPress={() => go({ name: 'members', at: 'people' })}
+          onPress={() => setView({ name: 'members', at: 'people' })}
         />
         <MenuRow
           label={CATEGORY_TEXTS.open}
           icon="tag-multiple-outline"
           value={String(activeCategories(spaceCategories).length)}
           disabled={busy}
-          onPress={() => go({ name: 'categories', at: 'list' })}
+          onPress={() => setView({ name: 'categories', at: 'list' })}
         />
         {spaces.length > 1 ? (
           <MenuRow
@@ -220,14 +214,14 @@ export function AccountSheet({ visible, onClose }: Props) {
             icon="swap-horizontal"
             value={String(spaces.length)}
             disabled={busy}
-            onPress={() => go({ name: 'members', at: 'spaces' })}
+            onPress={() => setView({ name: 'members', at: 'spaces' })}
           />
         ) : null}
         <MenuRow
           label={MEMBER_TEXTS.join}
           icon="ticket-confirmation-outline"
           disabled={busy}
-          onPress={() => go({ name: 'members', at: 'join' })}
+          onPress={() => setView({ name: 'members', at: 'join' })}
         />
       </MenuGroup>
       <MenuGroup>
@@ -247,7 +241,9 @@ export function AccountSheet({ visible, onClose }: Props) {
           tone="muted"
           trailing={null}
           busy={busy}
-          onPress={warning === null ? leave : () => go({ name: 'signOut' })}
+          onPress={
+            warning === null ? leave : () => setView({ name: 'signOut' })
+          }
         />
         <MenuRow
           label={DELETION_TEXTS.account.open}
@@ -255,7 +251,7 @@ export function AccountSheet({ visible, onClose }: Props) {
           tone="negative"
           trailing={null}
           disabled={busy}
-          onPress={() => go({ name: 'delete' })}
+          onPress={() => setView({ name: 'delete' })}
         />
       </MenuGroup>
       <AppVersion />
@@ -268,7 +264,7 @@ export function AccountSheet({ visible, onClose }: Props) {
       title={titleOf(view)}
       step={String(depthOf(view))}
       aside={view.name === 'members' ? <MembersInfo view={view.at} /> : null}
-      onBack={back && !busy ? () => go(back) : undefined}
+      onBack={back && !busy ? () => setView(back) : undefined}
       onClose={onClose}
     >
       {panel()}

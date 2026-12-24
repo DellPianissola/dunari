@@ -1,9 +1,9 @@
-import { memo, type ReactNode, useEffect, useState } from 'react';
+import { memo, type ReactNode } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { donutArcs } from '@dunari/core/lib/chart';
 import { MOTION } from '../../../../brand/theme';
-import { EASE_OUT, useReducedMotion } from '../../motion';
+import { useGlide } from '../../motion';
 import { useSeen } from '../../viewport';
 import { SPACING, useTheme } from '../../theme/theme';
 
@@ -30,26 +30,11 @@ interface ArcProps {
 }
 
 const Arc = memo(function Arc({ color, hidden, seen }: ArcProps) {
-  const still = useReducedMotion();
-  const [offset] = useState(
-    () => new Animated.Value(still ? hidden : CIRCUMFERENCE),
-  );
-
-  useEffect(() => {
-    if (still) {
-      offset.setValue(hidden);
-      return;
-    }
-    if (!seen) return;
-    const sweep = Animated.timing(offset, {
-      toValue: hidden,
-      duration: MOTION.duration.count,
-      easing: EASE_OUT,
-      useNativeDriver: true,
-    });
-    sweep.start();
-    return () => sweep.stop();
-  }, [offset, hidden, seen, still]);
+  const offset = useGlide(hidden, {
+    from: CIRCUMFERENCE,
+    seen,
+    duration: MOTION.duration.count,
+  });
 
   return (
     <AnimatedCircle

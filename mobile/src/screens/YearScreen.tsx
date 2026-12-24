@@ -39,7 +39,7 @@ export function YearScreen({ year, onYear }: Props) {
         <YearBars rows={rows} />
       </Card>
       <Card>
-        <Turn order={String(year)}>
+        <Turn whole order={String(year)}>
           <YearTable rows={rows} />
         </Turn>
       </Card>

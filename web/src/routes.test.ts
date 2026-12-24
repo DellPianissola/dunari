@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   arrivedAfterReset,
   clearFragment,
@@ -52,6 +52,22 @@ describe('routes', () => {
 
     window.history.forward();
     await waitFor(() => expect(result.current).toBe('/ano'));
+  });
+
+  it('comes back to where the page was scrolled', async () => {
+    const { result } = renderHook(() => usePath());
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockReturnValue();
+    vi.stubGlobal('scrollY', 640);
+    act(() => navigate('/ano'));
+    vi.stubGlobal('scrollY', 120);
+
+    window.history.back();
+    await waitFor(() => expect(result.current).toBe('/'));
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 640);
+
+    window.history.forward();
+    await waitFor(() => expect(result.current).toBe('/ano'));
+    expect(scrollTo).toHaveBeenLastCalledWith(0, 120);
   });
 
   it('sends a signed-in person away from unknown and sign-in paths', () => {

@@ -14,7 +14,6 @@ export const PAUL = {
   name: 'Paul Atreides',
   email: 'paul@dunari.test',
   emailVerified: true,
-  canImportSheets: false,
 };
 
 export const SOLO: SpaceView = {

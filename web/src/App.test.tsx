@@ -1,5 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { setAccessToken } from '@dunari/core/api/client';
 import { FEED, PAUL, REJECTED, SIGNED_IN, SOLO } from '../testing/fixtures';
 import { NO_NETWORK, renderUi, type Routes, serve } from '../testing/render';
@@ -27,6 +27,8 @@ const screenTitle = (name: string) =>
   screen.findByRole('heading', { level: 1, name });
 
 describe('App', () => {
+  beforeAll(() => import('./pages/app/AppShell'));
+
   beforeEach(() => {
     setAccessToken(null);
     window.history.replaceState(null, '', '/');

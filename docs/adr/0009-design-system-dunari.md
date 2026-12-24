@@ -42,7 +42,10 @@ medida. A marca aprovada existe só como PNG.
   pura no `core`.
 - **Movimento** curto e funcional, sempre atrás de "reduzir movimento". A exceção é a landing, em
   que o movimento é a própria página (ADR 0010); a mesma preferência a transforma em quadros
-  parados.
+  parados. Troca de tela, de mês e de etapa desliza no sentido da navegação, com a tela antiga
+  saindo; linha de lista entra, sai e se desloca sozinha. Fade puro só onde não há direção.
+  Anima-se `transform` e `opacity`, na web pelo navegador e no app pela thread nativa; a exceção
+  é a altura de um cartão que cresce ou encolhe.
 - **Alvo de toque** de 44 px no mínimo, inclusive as colunas do gráfico anual, que a
   especificação aponta como estreitas.
 

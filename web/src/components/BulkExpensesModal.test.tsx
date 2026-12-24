@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SHARED, spaceValue } from '../../testing/fixtures';
+import { restoreMotion, stubMotion } from '../../testing/motion';
 import { renderUi } from '../../testing/render';
 import { BulkExpensesModal } from './BulkExpensesModal';
 
@@ -34,6 +35,19 @@ const add = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Adicionar gasto' }));
 
 describe('BulkExpensesModal', () => {
+  afterEach(restoreMotion);
+
+  it('animates a line in and fades a removed one out', () => {
+    const played = stubMotion();
+    open();
+    add();
+    const second = cell('Nome', 2).closest('.dunari-bulk-row');
+    expect(played.some(({ element }) => element === second)).toBe(true);
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^Remover/ })[1]);
+    expect(second).toHaveAttribute('data-leaving');
+  });
+
   it('adds a line only when asked, following the one above', async () => {
     open();
 
@@ -154,6 +168,26 @@ describe('BulkExpensesModal', () => {
     expect(lines()).toBe(1);
     expect(cell('Nome', 1)).toHaveValue('');
     expect(screen.getByLabelText('Remover linha, linha 1')).toBeDisabled();
+  });
+
+  it('moves the focus to the neighbour of a removed line', () => {
+    open();
+    const removal = (line: number) =>
+      screen.getByLabelText(`Remover linha, linha ${line}`);
+
+    type('Nome', 1, 'Feira');
+    add();
+    type('Nome', 2, 'Padaria');
+    add();
+    type('Nome', 3, 'Mercado');
+
+    fireEvent.click(removal(2));
+    expect(cell('Nome', 2)).toHaveValue('Mercado');
+    expect(removal(2)).toHaveFocus();
+    fireEvent.click(removal(2));
+    expect(removal(1)).toHaveFocus();
+    fireEvent.click(removal(1));
+    expect(cell('Nome', 1)).toHaveFocus();
   });
 
   it('asks who spent only in a shared space', () => {

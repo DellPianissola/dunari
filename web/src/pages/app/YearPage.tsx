@@ -9,7 +9,7 @@ import {
   shortMonth,
   type YearMonth,
 } from '@dunari/core/lib/month';
-import { SCREEN_TEXTS, SCREENS } from '@dunari/core/lib/screens';
+import { SCREEN_TEXTS, SCREEN_LABELS } from '@dunari/core/lib/screens';
 import {
   nextYearSort,
   sortedYearRows,
@@ -76,12 +76,14 @@ export function YearPage({ year, onYear, onOpenMonth }: Props) {
   const rows = yearRows(expenses, incomes, year, countedOpening(filtered));
   const totals = yearTotals(rows);
   const [sort, setSort] = useState(YEAR_ORDER);
-  const body = useListMotion<HTMLTableSectionElement>(TRAVELLING);
+  const body = useListMotion<HTMLTableSectionElement>({
+    moving: TRAVELLING,
+  });
 
   return (
     <>
       <PageHeader
-        title={SCREENS[2].label}
+        title={SCREEN_LABELS.year}
         nav={
           <StepNav
             label={String(year)}
@@ -93,77 +95,79 @@ export function YearPage({ year, onYear, onOpenMonth }: Props) {
         tools={<LedgerFilters />}
       />
 
-      <div className="dunari-grid" data-layout="stats">
-        <StatCard
-          label={SCREEN_TEXTS.incomes}
-          cents={totals.incomeCents}
-          tone="positive"
-        />
-        <StatCard
-          label={SCREEN_TEXTS.expenses}
-          cents={totals.expenseCents}
-          tone="accent"
-        />
-        <StatCard
-          label={SCREEN_TEXTS.yearBalance}
-          cents={totals.balanceCents}
-          tone="balance"
-        />
-      </div>
-
-      <Card
-        title={SCREEN_TEXTS.monthByMonth}
-        action={
-          <span className="dunari-key">
-            <i data-kind="income" /> {SCREEN_TEXTS.incomes}
-            <i data-kind="expense" /> {SCREEN_TEXTS.expenses}
-          </span>
-        }
-      >
-        <PairedBars
-          rows={rows.map((row) => ({
-            label: shortMonth(row.month),
-            first: row.incomeCents,
-            second: row.expenseCents,
-          }))}
-        />
-        <div className="dunari-table-wrap">
-          <table className="dunari-table">
-            <thead>
-              <tr>
-                {COLUMNS.map(({ column, label }) => (
-                  <SortHeader
-                    key={column}
-                    label={label}
-                    order={orderOf(sort, column)}
-                    onSort={() => setSort(nextYearSort(sort, column))}
-                  />
-                ))}
-              </tr>
-            </thead>
-            <tbody ref={body}>
-              {sortedYearRows(rows, sort).map((row) => (
-                <tr key={monthNumber(row.month)}>
-                  <th scope="row">
-                    <button
-                      type="button"
-                      onClick={() => onOpenMonth(row.month)}
-                    >
-                      {monthName(row.month)}
-                    </button>
-                  </th>
-                  <td>{formatCents(row.incomeCents)}</td>
-                  <td>{formatCents(row.expenseCents)}</td>
-                  <td data-tone={balanceTone(row.balanceCents)}>
-                    {formatCents(row.balanceCents)}
-                  </td>
-                  <td>{formatCents(row.accumulatedCents)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+      <div className="dunari-page">
+        <div className="dunari-grid" data-layout="stats">
+          <StatCard
+            label={SCREEN_TEXTS.incomes}
+            cents={totals.incomeCents}
+            tone="positive"
+          />
+          <StatCard
+            label={SCREEN_TEXTS.expenses}
+            cents={totals.expenseCents}
+            tone="accent"
+          />
+          <StatCard
+            label={SCREEN_TEXTS.yearBalance}
+            cents={totals.balanceCents}
+            tone="balance"
+          />
         </div>
-      </Card>
+
+        <Card
+          title={SCREEN_TEXTS.monthByMonth}
+          action={
+            <span className="dunari-key">
+              <i data-kind="income" /> {SCREEN_TEXTS.incomes}
+              <i data-kind="expense" /> {SCREEN_TEXTS.expenses}
+            </span>
+          }
+        >
+          <PairedBars
+            rows={rows.map((row) => ({
+              label: shortMonth(row.month),
+              first: row.incomeCents,
+              second: row.expenseCents,
+            }))}
+          />
+          <div className="dunari-table-wrap">
+            <table className="dunari-table">
+              <thead>
+                <tr>
+                  {COLUMNS.map(({ column, label }) => (
+                    <SortHeader
+                      key={column}
+                      label={label}
+                      order={orderOf(sort, column)}
+                      onSort={() => setSort(nextYearSort(sort, column))}
+                    />
+                  ))}
+                </tr>
+              </thead>
+              <tbody ref={body}>
+                {sortedYearRows(rows, sort).map((row) => (
+                  <tr key={monthNumber(row.month)}>
+                    <th scope="row">
+                      <button
+                        type="button"
+                        onClick={() => onOpenMonth(row.month)}
+                      >
+                        {monthName(row.month)}
+                      </button>
+                    </th>
+                    <td>{formatCents(row.incomeCents)}</td>
+                    <td>{formatCents(row.expenseCents)}</td>
+                    <td data-tone={balanceTone(row.balanceCents)}>
+                      {formatCents(row.balanceCents)}
+                    </td>
+                    <td>{formatCents(row.accumulatedCents)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Card>
+      </div>
     </>
   );
 }

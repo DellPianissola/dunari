@@ -81,14 +81,12 @@ export function AccountMenu({
           >
             {CATEGORY_TEXTS.open}
           </Menu.Item>
-          {user?.canImportSheets && (
-            <Menu.Item
-              leftSection={<IconFileImport aria-hidden size={ICON_SIZE.sm} />}
-              onClick={onImport}
-            >
-              {IMPORT_TEXTS.open}
-            </Menu.Item>
-          )}
+          <Menu.Item
+            leftSection={<IconFileImport aria-hidden size={ICON_SIZE.sm} />}
+            onClick={onImport}
+          >
+            {IMPORT_TEXTS.open}
+          </Menu.Item>
           <Menu.Item
             leftSection={<IconLogout aria-hidden size={ICON_SIZE.sm} />}
             onClick={() => (warning ? setConfirming(true) : void signOut())}

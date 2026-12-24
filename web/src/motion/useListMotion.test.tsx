@@ -5,8 +5,8 @@ import { useListMotion } from './useListMotion';
 
 const ROW = 40;
 
-function List({ items }: { items: string[] }) {
-  const list = useListMotion<HTMLUListElement>();
+function List({ items, order }: { items: string[]; order?: string }) {
+  const list = useListMotion<HTMLUListElement>({ order });
   return (
     <ul ref={list}>
       {items.map((item, index) => (
@@ -65,6 +65,22 @@ describe('useListMotion', () => {
 
     of(played, 'b')[0].animation.finish();
     expect(container.querySelector('[data-leaving]')).toBeNull();
+  });
+
+  it('comes from the side of the new month and leaves by the other', () => {
+    const played = stubMotion();
+    const { rerender } = render(<List items={['a']} order="2026-01" />);
+    const slide = (text: string, frame: number) =>
+      String(of(played, text)[0].frames[frame].transform);
+
+    rerender(<List items={['b']} order="2026-02" />);
+    expect(slide('b', 0)).toMatch(/^translateX\(\d/);
+    expect(slide('a', 1)).toMatch(/^translateX\(-/);
+
+    played.length = 0;
+    rerender(<List items={['c']} order="2026-01" />);
+    expect(slide('c', 0)).toMatch(/^translateX\(-/);
+    expect(slide('b', 1)).toMatch(/^translateX\(\d/);
   });
 
   it('stays still for whoever asked for less motion', () => {

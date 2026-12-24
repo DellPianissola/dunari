@@ -28,6 +28,7 @@ import { coreConfig } from '@dunari/core/runtime';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { readWorkbook, WORKBOOK_LIMITS } from '../lib/xlsx';
 import { ICON_SIZE } from '../theme';
+import { ModalSteps } from './ModalSteps';
 import { Problem } from './Problem';
 
 type Step =
@@ -230,58 +231,64 @@ function ImportFlow({ onClose }: { onClose(): void }) {
 
   if (step.name === 'review') {
     return (
-      <Review
-        sheets={step.sheets}
-        onBack={() => setStep({ name: 'pick' })}
-        onDone={(summary) => setStep({ name: 'done', summary })}
-      />
+      <ModalSteps step="review" depth={1}>
+        <Review
+          sheets={step.sheets}
+          onBack={() => setStep({ name: 'pick' })}
+          onDone={(summary) => setStep({ name: 'done', summary })}
+        />
+      </ModalSteps>
     );
   }
 
   if (step.name === 'done') {
     return (
-      <div className="dunari-import dunari-import-done">
-        <IconCircleCheck aria-hidden size={ICON_SIZE.mark} />
-        <h3>{IMPORT_TEXTS.done}</h3>
-        <p>{step.summary}</p>
-        <p className="dunari-caption">{IMPORT_TEXTS.doneLead}</p>
-        <div className="dunari-modal-footer">
-          <Button onClick={onClose}>{IMPORT_TEXTS.close}</Button>
+      <ModalSteps step="done" depth={2}>
+        <div className="dunari-import dunari-import-done">
+          <IconCircleCheck aria-hidden size={ICON_SIZE.mark} />
+          <h3>{IMPORT_TEXTS.done}</h3>
+          <p>{step.summary}</p>
+          <p className="dunari-caption">{IMPORT_TEXTS.doneLead}</p>
+          <div className="dunari-modal-footer">
+            <Button onClick={onClose}>{IMPORT_TEXTS.close}</Button>
+          </div>
         </div>
-      </div>
+      </ModalSteps>
     );
   }
 
   return (
-    <div className="dunari-import">
-      <p className="dunari-caption">{IMPORT_TEXTS.lead}</p>
-      <label
-        className="dunari-drop"
-        data-over={over ? '' : undefined}
-        data-busy={step.name === 'reading' ? '' : undefined}
-        onDragOver={(event) => {
-          event.preventDefault();
-          setOver(true);
-        }}
-        onDragLeave={() => setOver(false)}
-        onDrop={drop}
-      >
-        <IconFileSpreadsheet aria-hidden size={ICON_SIZE.mark} />
-        <strong>
-          {step.name === 'reading' ? IMPORT_TEXTS.reading : IMPORT_TEXTS.drop}
-        </strong>
-        <span className="dunari-drop-button">{IMPORT_TEXTS.pick}</span>
-        <small>{IMPORT_TEXTS.hint}</small>
-        <input
-          type="file"
-          accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-          aria-label={IMPORT_TEXTS.pick}
-          disabled={step.name === 'reading'}
-          onChange={(event) => void read(event.currentTarget.files?.[0])}
-        />
-      </label>
-      {step.name === 'pick' && <Problem text={step.problem ?? null} />}
-    </div>
+    <ModalSteps step="pick" depth={0}>
+      <div className="dunari-import">
+        <p className="dunari-caption">{IMPORT_TEXTS.lead}</p>
+        <label
+          className="dunari-drop"
+          data-over={over ? '' : undefined}
+          data-busy={step.name === 'reading' ? '' : undefined}
+          onDragOver={(event) => {
+            event.preventDefault();
+            setOver(true);
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={drop}
+        >
+          <IconFileSpreadsheet aria-hidden size={ICON_SIZE.mark} />
+          <strong>
+            {step.name === 'reading' ? IMPORT_TEXTS.reading : IMPORT_TEXTS.drop}
+          </strong>
+          <span className="dunari-drop-button">{IMPORT_TEXTS.pick}</span>
+          <small>{IMPORT_TEXTS.hint}</small>
+          <input
+            type="file"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            aria-label={IMPORT_TEXTS.pick}
+            disabled={step.name === 'reading'}
+            onChange={(event) => void read(event.currentTarget.files?.[0])}
+          />
+        </label>
+        {step.name === 'pick' && <Problem text={step.problem ?? null} />}
+      </div>
+    </ModalSteps>
   );
 }
 
