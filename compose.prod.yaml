@@ -13,6 +13,8 @@ services:
     restart: unless-stopped
     environment:
       NODE_ENV: production
+      REVIEW_EMAIL: ${REVIEW_EMAIL-revisor@dunari.pianissola.tech}
+      REVIEW_PASSWORD: ${REVIEW_PASSWORD-duna-revisor-2026}
     ports:
       - '${API_BIND:-127.0.0.1:3101}:${API_PORT:-3100}'
 

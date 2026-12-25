@@ -46,7 +46,7 @@ Também são obrigatórios, e o script recusa subir sem eles:
   públicos e entram no build da web: mudou, suba de novo.
 - **Backup**: as variáveis `BACKUP_*` ([backup.md](backup.md)).
 
-Opcional: `REVIEW_EMAIL` e `REVIEW_PASSWORD`, a conta de teste das lojas ([lojas.md](lojas.md));
+A conta de teste das lojas ([lojas.md](lojas.md)) já vem ligada em `compose.prod.yaml`;
 o fim do `./start.sh prod` diz se ela está pronta.
 
 O `.env` é lido pelo shell: valor com espaço, `<`, `$` ou `#` vai entre aspas simples.

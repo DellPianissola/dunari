@@ -57,15 +57,18 @@ out=$(start BACKUP_DISABLED=yes BACKUP_S3_BUCKET=) || fail "starts without backu
 grep -q "WARNING: BACKUP_DISABLED" <<<"$out" || fail "warns about the missing backup" "$out"
 if grep -q "profiles=backup" <<<"$out"; then fail "leaves the backup out" "$out"; fi
 
-review=(REVIEW_EMAIL=revisor@dunari.test REVIEW_PASSWORD=arrakis2026)
 printf '[review-account] email-taken\n[review-account] created\n' >"$work/bin/api.log"
-out=$(start "${review[@]}") || fail "starts with a review account" "$out"
+out=$(start) || fail "starts with a review account" "$out"
 grep -q '^\[review-account\] created' <<<"$out" || fail "says the review account is ready" "$out"
 if grep -q "WARNING: the store review" <<<"$out"; then fail "looks only at the last start" "$out"; fi
 
+echo '[review-account] closed' >"$work/bin/api.log"
+out=$(start REVIEW_EMAIL= REVIEW_PASSWORD=) || fail "starts with the review account off" "$out"
+if grep -q "WARNING: the store review" <<<"$out"; then fail "accepts the review account off" "$out"; fi
+
 for log in '[review-account] email-taken' ''; do
   echo "$log" >"$work/bin/api.log"
-  out=$(start "${review[@]}") || fail "starts without the review account" "$out"
+  out=$(start) || fail "starts without the review account" "$out"
   grep -q "WARNING: the store review.*$(sed 's/[][]/\\&/g' <<<"$log")" <<<"$out" || fail "warns that it is not ready" "$out"
 done
 

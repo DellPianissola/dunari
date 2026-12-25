@@ -1,8 +1,9 @@
 # Publicar nas lojas
 
-Estado em 2026-12-24: **nada publicado**. No Google Play, o app está criado como **pago**, com parte
-dos formulários salva e nada enviado para revisão; o primeiro build Android (1.0.0, código 2) está
-pronto no Expo. Na App Store, nada começou. Contas, termos e formulários são do dono.
+Estado em 2026-12-25: **nada publicado**. No Google Play, o app está criado como **pago**, com nada
+enviado para revisão. Faltam o login de teste, o público-alvo (18+), a segurança dos dados (em
+rascunho), as capturas de tela, a conta do comerciante e o preço. O build Android 1.1.0 (código 3)
+saiu da `main`. Na App Store, nada começou. Contas, termos e formulários são do dono.
 
 ## Antes
 
@@ -61,19 +62,18 @@ Têm de dizer o mesmo que `legal/privacidade.html`. Mudou a coleta, mudam os tr�
 | Criptografia (Apple) | Só a isenta; já declarado no `app.config.ts` |
 
 As duas lojas pedem uma **conta de teste** para a revisão. O deploy cria (ADR 0003), com
-lançamentos inventados, a partir de duas variáveis do `.env` da VPS:
-
-```bash
-REVIEW_EMAIL=revisor@<domínio>
-REVIEW_PASSWORD='<senha só desta conta>'
-```
+lançamentos inventados. O e-mail e a senha são fixos e públicos, em `compose.prod.yaml`
+(`REVIEW_EMAIL` e `REVIEW_PASSWORD`); quem definir as duas no `.env` da VPS usa outros.
 
 O endereço não precisa existir: nenhum e-mail é enviado para ele. Depois de `bash ./start.sh prod`,
 a última linha
 `[review-account]` diz `created`, `password-changed` ou `unchanged`; se a conta não ficou pronta, sai
 um `WARNING` com o motivo. São esses dois valores que vão em Detalhes do login.
 
-**Trocar o e-mail ou esvaziar as duas variáveis exclui a conta** no próximo deploy.
+**Trocar o e-mail, ou deixar as duas variáveis vazias no `.env`, exclui a conta** no próximo deploy.
+
+Como o login é público, qualquer pessoa pode mexer nos lançamentos ou excluir a conta: confira se ela
+entra antes de enviar para revisão. Se tiver sido excluída, um deploy a recria.
 
 ## Ficha
 
@@ -97,4 +97,5 @@ um `WARNING` com o motivo. São esses dois valores que vão em Detalhes do login
   >
   > O Dunari não se conecta ao seu banco e não movimenta dinheiro.
 
+- **Ícone e banner**: `mobile/store/icon.png` (512 × 512) e `mobile/store/feature.png` (1024 × 500).
 - **Capturas de tela**: faltam. Tirar de um aparelho com a conta de teste, nunca com dado real.
