@@ -1,7 +1,8 @@
 # ADR 0008 — Metas, objetivos, patrimônio e contas a vencer
 
 - **Status**: aceita (2026-12-19). Metas do mês revistas e implementadas em 2026-12-20, a
-  validar pelo dono; objetivos e saldo inicial implementados em 2026-12-21, a validar
+  validar pelo dono; objetivos e saldo inicial implementados em 2026-12-21, a validar.
+  Duração, sobra e mês passado das metas revistos em 2026-12-25 a pedido do dono
 - **Relacionadas**: 0005 (sobra, recorrência e dia), 0006 (tudo calculado no cliente)
 
 ## Contexto
@@ -18,22 +19,28 @@ especificação.
 
 - Um espaço tem **várias metas**. Investir e guardar são a mesma coisa para a conta: não há
   tipo de meta, só o nome que a pessoa dá.
-- Cada meta vale **todo mês** a partir do mês em que nasce, como um gasto recorrente
-  (ADR 0005): `startMonth` e `endMonth` opcional.
+- Cada meta vale **só no mês em que nasce** (o padrão), **até um mês** escolhido ou **todo mês**:
+  `startMonth` e `endMonth` opcional.
+- **Toda meta é "se der"**: é intenção, não dívida. A tela mostra o planejado e o percentual, sem
+  dizer quanto falta, e da sobra sai só o que foi guardado.
 - O valor do mês é **fixo + parte das entradas**: `fixedCents` mais `percentBps` (pontos-base,
   0 a 10000) da soma das entradas do mês. Vale um, o outro ou os dois; pelo menos um é maior
   que zero. A parte das entradas arredonda para o centavo mais próximo, em conta de inteiros.
-- Mudar o valor a partir de um mês **não reescreve o passado**: a meta antiga termina no mês
-  anterior e nasce outra a partir dali, levando o que já foi guardado daquele mês em diante.
-  Mudar só o nome reescreve a mesma linha.
-- Encerrar uma meta fecha no mês anterior e apaga o que foi guardado daquele mês em diante;
-  encerrada no mês em que nasceu, ela é apagada com tudo o que foi guardado nela.
+- Mudar o valor a partir de um mês **não reescreve o passado**: a meta antiga
+  termina no mês anterior e nasce outra a partir dali, levando o que já foi guardado daquele mês
+  em diante. Mudar só o nome reescreve a mesma linha. Encurtar a duração apaga o que foi
+  guardado depois do novo fim.
+- **Mês que já passou muda sozinho**: editar o valor ou tirar a meta num mês
+  anterior ao corrente vale só para ele. A meta se divide em até três linhas, e os outros meses
+  seguem com o que tinham, guardado incluído. A duração só muda do mês corrente em diante.
+- Encerrar uma meta no mês corrente ou num futuro fecha no mês anterior e apaga o que foi
+  guardado daquele mês em diante; encerrada no mês em que nasceu, ela é apagada com tudo o que foi guardado nela.
 - **Guardado** (`goal_contributions`): quanto a pessoa separou para aquela meta naquele mês.
   Há **um valor por meta e mês**: o servidor enterra o anterior quando chega outro, então dois
   aparelhos offline não somam em dobro. Guardado em mês fora da vigência da meta é recusado.
-- Planejado, guardado, falta, percentual coberto e "sobra depois das metas" (saldo do mês
-  menos o planejado) são derivados no cliente. No total do mês, o que passou do valor numa
-  meta não cobre a falta de outra.
+- Planejado, guardado, percentual coberto e "sobra depois das metas" (saldo do mês menos o
+  guardado) são derivados no cliente. No total do mês,
+  o que passou do valor numa meta não cobre a falta de outra.
 - A Visão mensal mostra o saldo do mês (antes das metas) e, ao lado, a sobra depois das metas.
   Filtro de lançamentos não muda o valor das metas nem a sobra: ela usa o saldo inteiro.
 - **Guardar não é gasto**: não entra em "gastos do mês" nem muda o saldo do mês.

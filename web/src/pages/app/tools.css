@@ -150,12 +150,14 @@
 }
 
 .dunari-bars-pair span[data-kind='planned'],
-.dunari-key i[data-kind='planned'] {
+.dunari-key i[data-kind='planned'],
+.dunari-tip i[data-kind='planned'] {
   background: color-mix(in srgb, var(--dunari-accent) 38%, transparent);
 }
 
 .dunari-bars-pair span[data-kind='done'],
-.dunari-key i[data-kind='done'] {
+.dunari-key i[data-kind='done'],
+.dunari-tip i[data-kind='done'] {
   background: var(--dunari-positive);
 }
 

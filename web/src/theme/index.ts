@@ -141,6 +141,8 @@ export const theme = createTheme({
       defaultProps: {
         radius: RADIUS.card,
         overlayProps: { blur: MODAL_OVERLAY_BLUR },
+        // Hiding the scroll bar restyles every element of the page.
+        removeScrollProps: { removeScrollBar: false },
         transitionProps: {
           transition: MODAL_TRANSITION,
           duration: MOTION.duration.base,
@@ -177,6 +179,26 @@ export const theme = createTheme({
           timingFunction: MOTION.easeOut,
         },
       },
+      styles: {
+        dropdown: {
+          background: color('surface'),
+          borderColor: color('border'),
+        },
+      },
+    },
+    TooltipFloating: {
+      classNames: { tooltip: 'dunari-tip' },
+      styles: {
+        tooltip: {
+          padding: `${SPACING[4]}px ${SPACING[5]}px`,
+          border: `1px solid ${color('border')}`,
+          borderRadius: RADIUS.control,
+          background: color('surface'),
+          boxShadow: 'var(--mantine-shadow-lg)',
+          color: color('text'),
+          fontSize: fontSize('small'),
+        },
+      },
     },
     Select: {
       defaultProps: {
@@ -192,9 +214,6 @@ export const theme = createTheme({
         dropdown: 'dunari-select-dropdown',
         option: 'dunari-select-option',
       },
-    },
-    SegmentedControl: {
-      classNames: { root: 'dunari-segmented' },
     },
   },
 });

@@ -42,7 +42,7 @@ const show = async (patch: Parameters<typeof spaceValue>[0] = {}) => {
   );
   await renderScreen(
     <LedgerFilterProvider>
-      <FilterBar />
+      <FilterBar sortable />
       <ExpenseList month={THIS_MONTH} onEdit={jest.fn()} />
       <IncomeList month={THIS_MONTH} onAdd={jest.fn()} onEdit={jest.fn()} />
     </LedgerFilterProvider>,
@@ -82,6 +82,25 @@ describe('FilterBar', () => {
     expect(
       screen.getByText('Nenhum gasto com estes filtros.'),
     ).toBeOnTheScreen();
+  });
+
+  it('splits what repeats and orders the expenses', async () => {
+    const small = expenseView({ id: 'e3', name: 'Academia', totalCents: 100 });
+    await show({ expenses: [rent, market, small] });
+    expect(screen.getByRole('header', { name: 'Todo mês' })).toBeOnTheScreen();
+    expect(
+      screen.getByRole('header', { name: 'Só deste mês' }),
+    ).toBeOnTheScreen();
+    const names = () =>
+      screen
+        .getAllByText(/^(Aluguel|Academia)$/)
+        .map((node) => node.children[0]);
+    expect(names()).toEqual(['Academia', 'Aluguel']);
+
+    await openFilters();
+    await fireEvent.press(field('Ordenar por'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Maior valor' }));
+    expect(names()).toEqual(['Aluguel', 'Academia']);
   });
 
   it('clears the search from the field', async () => {

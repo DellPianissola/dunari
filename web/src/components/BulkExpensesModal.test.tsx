@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SHARED, spaceValue } from '../../testing/fixtures';
 import { restoreMotion, stubMotion } from '../../testing/motion';
@@ -139,20 +139,149 @@ describe('BulkExpensesModal', () => {
     expect(cell('Valor', 2)).toHaveValue('18,50');
   });
 
-  it('walks down the column on Enter and opens a line after the last', async () => {
+  const settled = () => waitFor(() => expect(cell('Nome', 1)).toHaveFocus());
+  const press = (key: string, more = {}) => {
+    const target = document.activeElement as HTMLElement;
+    act(() => {
+      fireEvent.keyDown(target, { key, code: key, ...more });
+    });
+  };
+
+  it('fills one expense after another with Enter alone', async () => {
     const { addExpenses } = open();
+    await settled();
 
     type('Nome', 1, 'Feira');
-    add();
-    type('Nome', 2, 'Padaria');
-    fireEvent.keyDown(cell('Valor', 1), { key: 'Enter' });
-    expect(cell('Valor', 2)).toHaveFocus();
+    press('Enter');
+    expect(cell('Valor', 1)).toHaveFocus();
+    type('Valor', 1, '82,40');
+    press('Enter');
+    expect(cell('Categoria', 1)).toHaveFocus();
+    type('Categoria', 1, 'merc');
+    press('Enter');
+    expect(cell('Categoria', 1)).toHaveValue('Mercado');
+    await waitFor(() => expect(cell('Nome', 2)).toHaveFocus());
 
-    fireEvent.keyDown(cell('Valor', 2), { key: 'Enter' });
-    await waitFor(() => expect(cell('Valor', 3)).toHaveFocus());
-    fireEvent.keyDown(cell('Valor', 3), { key: 'Enter' });
-    expect(lines()).toBe(3);
+    press('Enter');
+    expect(
+      screen.getByRole('button', { name: 'Lançar 1 gasto' }),
+    ).toHaveFocus();
+    expect(lines()).toBe(2);
     expect(addExpenses).not.toHaveBeenCalled();
+  });
+
+  it('goes to the installments when the payment asks for them', async () => {
+    open();
+    await settled();
+    type('Nome', 1, 'Tênis');
+    act(() => cell('Pagamento', 1).focus());
+    type('Pagamento', 1, 'par');
+    press('Enter');
+    expect(cell('Parcelas', 1)).toHaveFocus();
+    expect(cell('Pagamento', 1)).toHaveValue('Parcelado');
+  });
+
+  it('launches with Ctrl+Enter, taking the option being typed', async () => {
+    const { addExpenses } = open();
+    await settled();
+    type('Nome', 1, 'Feira');
+    type('Valor', 1, '10');
+    act(() => cell('Categoria', 1).focus());
+    type('Categoria', 1, 'merc');
+    press('Enter', { ctrlKey: true });
+    expect(addExpenses).toHaveBeenCalledWith([
+      expect.objectContaining({ categoryId: 'market' }),
+    ]);
+  });
+
+  it('opens a line when Tab leaves the last field, and not from a blank one', async () => {
+    open();
+    await settled();
+    act(() => cell('Pagamento', 1).focus());
+    press('Tab');
+    expect(lines()).toBe(1);
+
+    type('Nome', 1, 'Feira');
+    press('Tab', { shiftKey: true });
+    expect(lines()).toBe(1);
+    press('Tab');
+    await waitFor(() => expect(cell('Nome', 2)).toHaveFocus());
+  });
+
+  it('keeps the category being typed when Tab leaves it', async () => {
+    open();
+    await settled();
+    act(() => cell('Categoria', 1).focus());
+    type('Categoria', 1, 'merc');
+    press('Tab');
+    expect(cell('Categoria', 1)).toHaveValue('Mercado');
+  });
+
+  it('walks the grid with the arrows', async () => {
+    open();
+    await settled();
+    type('Nome', 1, 'Feira');
+    type('Valor', 1, '10');
+    act(() => cell('Valor', 1).focus());
+    press('ArrowDown');
+    await waitFor(() => expect(cell('Valor', 2)).toHaveFocus());
+    press('ArrowDown');
+    expect(lines()).toBe(2);
+    press('ArrowUp');
+    expect(cell('Nome', 2)).toHaveFocus();
+    press('ArrowUp');
+    expect(cell('Nome', 1)).toHaveFocus();
+    press('ArrowRight');
+    expect(cell('Valor', 1)).toHaveFocus();
+    press('ArrowLeft');
+    expect(cell('Nome', 1)).toHaveFocus();
+  });
+
+  it('walks from the lines to the buttons and back', async () => {
+    open();
+    await settled();
+    const button = (name: string) => screen.getByRole('button', { name });
+    press('ArrowDown');
+    expect(button('Adicionar gasto')).toHaveFocus();
+    press('ArrowDown');
+    expect(button('Cancelar')).toHaveFocus();
+    press('ArrowRight');
+    expect(button('Cancelar')).toHaveFocus();
+    press('ArrowUp');
+    press('ArrowUp');
+    expect(cell('Nome', 1)).toHaveFocus();
+
+    type('Nome', 1, 'Feira');
+    act(() => button('Cancelar').focus());
+    press('ArrowRight');
+    expect(button('Lançar 1 gasto')).toHaveFocus();
+    press('ArrowLeft');
+    expect(button('Cancelar')).toHaveFocus();
+  });
+
+  it('repeats the typed day on the next lines', async () => {
+    open();
+    type('Nome', 1, 'Feira');
+    add();
+    type('Dia', 1, '10');
+    expect(cell('Dia', 2)).toHaveValue('10');
+    type('Nome', 2, 'Pão');
+    add();
+    expect(cell('Dia', 3)).toHaveValue('10');
+  });
+
+  it('leaves the arrows to the text while the caret is inside it', async () => {
+    open();
+    await settled();
+    type('Nome', 1, 'Feira');
+    const name = cell('Nome', 1) as HTMLInputElement;
+    act(() => name.focus());
+    act(() => name.setSelectionRange(2, 2));
+    press('ArrowRight');
+    expect(name).toHaveFocus();
+    act(() => name.setSelectionRange(5, 5));
+    press('ArrowRight');
+    expect(cell('Valor', 1)).toHaveFocus();
   });
 
   it('removes a line and keeps one when the last goes', () => {
@@ -188,6 +317,34 @@ describe('BulkExpensesModal', () => {
     expect(removal(1)).toHaveFocus();
     fireEvent.click(removal(1));
     expect(cell('Nome', 1)).toHaveFocus();
+  });
+
+  it('closes at once when nothing was typed', () => {
+    const { onClose } = open();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+    expect(onClose).toHaveBeenCalled();
+  });
+
+  it('asks before throwing away what was typed', async () => {
+    const { onClose } = open();
+    await settled();
+    type('Nome', 1, 'Feira');
+
+    press('Escape');
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('perde o que foi');
+    expect(screen.getByRole('button', { name: 'Continuar' })).toHaveFocus();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(cell('Nome', 1)).toHaveValue('Feira');
+    expect(cell('Nome', 1)).toHaveFocus();
+
+    press('Escape');
+    press('ArrowLeft');
+    const leave = screen.getByRole('button', { name: 'Descartar' });
+    expect(leave).toHaveFocus();
+    fireEvent.click(leave);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('asks who spent only in a shared space', () => {

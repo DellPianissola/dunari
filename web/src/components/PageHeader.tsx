@@ -1,8 +1,9 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useLayoutEffect } from 'react';
 import { Info } from './Info';
 import { slot, slotMotion } from '../motion/slotMotion';
 
 const useHeaderMotion = slotMotion();
+const HEIGHT = '--dunari-page-header';
 
 interface Props {
   title: string;
@@ -13,6 +14,16 @@ interface Props {
 
 export function PageHeader({ title, nav, tools, action }: Props) {
   const header = useHeaderMotion<HTMLElement>();
+  useLayoutEffect(() => {
+    const bar = header.current;
+    if (!bar) return;
+    const { style } = document.documentElement;
+    const measure = () => style.setProperty(HEIGHT, `${bar.offsetHeight}px`);
+    measure();
+    const watcher = new ResizeObserver(measure);
+    watcher.observe(bar);
+    return () => watcher.disconnect();
+  }, [header]);
   return (
     <header ref={header} className="dunari-page-header">
       <h1 {...slot(`title:${title}`)}>{title}</h1>

@@ -126,6 +126,7 @@ export function YearPage({ year, onYear, onOpenMonth }: Props) {
           <PairedBars
             rows={rows.map((row) => ({
               label: shortMonth(row.month),
+              title: monthName(row.month),
               first: row.incomeCents,
               second: row.expenseCents,
             }))}

@@ -102,13 +102,16 @@ html {
 }
 
 ::view-transition-old(root),
-::view-transition-old(dunari-nav) {
+::view-transition-old(dunari-nav),
+::view-transition-old(dunari-header) {
   display: none;
 }
 
 ::view-transition-new(root),
 ::view-transition-new(dunari-nav),
-::view-transition-group(dunari-nav) {
+::view-transition-new(dunari-header),
+::view-transition-group(dunari-nav),
+::view-transition-group(dunari-header) {
   animation: none;
 }
 

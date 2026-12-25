@@ -1,11 +1,12 @@
+import { Fragment } from 'react';
 import { categoryOf } from '@dunari/core/lib/categories';
 import {
   entryDay,
   entryDetails,
-  monthEntries,
   monthIncomes,
   monthSummary,
 } from '@dunari/core/lib/ledger';
+import { entryGroups } from '@dunari/core/lib/entryGroups';
 import { emptyText } from '@dunari/core/lib/filters';
 import { formatCents } from '@dunari/core/lib/money';
 import {
@@ -19,14 +20,31 @@ import { MotionList } from '../../components/MotionList';
 import { Card } from '../../components/PageHeader';
 import { useEntryModal } from '../../components/useEntryModal';
 import { IncomesCard } from './IncomesCard';
-import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
+import {
+  useFilteredSpace,
+  useLedgerFilter,
+} from '@dunari/core/sync/ledgerFilter';
+import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { EntrySort } from './EntrySort';
 import { MonthHeader, type PeriodProps } from './MonthHeader';
 
 export function EntriesPage({ month, onMonth }: PeriodProps) {
   const { space, categories, expenses, incomes, filtering, filteringIncomes } =
     useFilteredSpace();
   const { openExpense, openIncome, modal } = useEntryModal(month);
-  const entries = monthEntries(expenses, month);
+  const { order, setOrder } = useLedgerFilter();
+  const { expenses: all } = useSpace();
+  const groups = entryGroups({
+    shown: expenses,
+    all,
+    month,
+    order,
+    categories,
+  });
+  const count = groups.reduce(
+    (total, { entries }) => total + entries.length,
+    0,
+  );
   const summary = monthSummary(expenses, incomes, month);
 
   return (
@@ -41,12 +59,15 @@ export function EntriesPage({ month, onMonth }: PeriodProps) {
       <div className="dunari-page">
         <div className="dunari-grid" data-layout="ledger">
           <Card
+            className="dunari-card-pinned"
             title={SCREEN_TEXTS.entriesOfMonth}
             action={
-              <span className="dunari-caption">
-                {entryCount(entries.length)} ·{' '}
-                <Cents value={summary.expenseCents} />
-              </span>
+              <div className="dunari-ledger-tools">
+                <span className="dunari-caption">
+                  {entryCount(count)} · <Cents value={summary.expenseCents} />
+                </span>
+                <EntrySort order={order} onOrder={setOrder} />
+              </div>
             }
           >
             <MotionList
@@ -54,30 +75,44 @@ export function EntriesPage({ month, onMonth }: PeriodProps) {
               order={month}
               empty={emptyText('expenses', filtering)}
             >
-              {entries.map((entry) => (
-                <li key={entry.expense.id}>
-                  <button
-                    type="button"
-                    onClick={() => openExpense(entry.expense)}
-                  >
-                    <span className="dunari-ledger-day">
-                      {entryDay(entry, month)}
-                    </span>
-                    <CategoryBadge
-                      category={categoryOf(
-                        categories,
-                        entry.expense.categoryId,
-                      )}
-                    />
-                    <span className="dunari-ledger-name">
-                      <strong>{entry.expense.name}</strong>
-                      <small>{entryDetails(entry, categories, space)}</small>
-                    </span>
-                    <span className="dunari-figure">
-                      {formatCents(entry.cents)}
-                    </span>
-                  </button>
-                </li>
+              {groups.map((group) => (
+                <Fragment key={group.kind}>
+                  {groups.length > 1 && (
+                    <li className="dunari-ledger-group">
+                      <h3>{group.label}</h3>
+                      <span className="dunari-figure">
+                        {formatCents(group.cents)}
+                      </span>
+                    </li>
+                  )}
+                  {group.entries.map((entry) => (
+                    <li key={entry.expense.id}>
+                      <button
+                        type="button"
+                        onClick={() => openExpense(entry.expense)}
+                      >
+                        <span className="dunari-ledger-day">
+                          {entryDay(entry, month)}
+                        </span>
+                        <CategoryBadge
+                          category={categoryOf(
+                            categories,
+                            entry.expense.categoryId,
+                          )}
+                        />
+                        <span className="dunari-ledger-name">
+                          <strong>{entry.expense.name}</strong>
+                          <small>
+                            {entryDetails(entry, categories, space)}
+                          </small>
+                        </span>
+                        <span className="dunari-figure">
+                          {formatCents(entry.cents)}
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </Fragment>
               ))}
             </MotionList>
           </Card>

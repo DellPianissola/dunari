@@ -145,7 +145,7 @@ describe('MonthScreen', () => {
 
     expect(screen.getByLabelText('Gastos, R$ 300,00')).toBeOnTheScreen();
     expect(
-      screen.getByLabelText('Sobra depois das metas, R$ 2.680,00'),
+      screen.getByLabelText('Sobra depois das metas, R$ 3.530,00'),
     ).toBeOnTheScreen();
   });
 

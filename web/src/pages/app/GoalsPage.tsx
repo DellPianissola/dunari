@@ -13,7 +13,7 @@ import {
   GOAL_TEXTS,
   type GoalRow,
   doneChange,
-  goalRule,
+  goalCaption,
   goalsOfMonth,
   yearGoals,
 } from '@dunari/core/lib/goals';
@@ -36,7 +36,7 @@ import { MotionList } from '../../components/MotionList';
 import { StepNav } from '../../components/MonthNav';
 import { Card, PageHeader } from '../../components/PageHeader';
 import { StatCard } from '../../components/StatCard';
-import { useEntryTarget } from '../../components/useEntryModal';
+import { Targeted, useEntryTarget } from '../../components/entryTarget';
 import { ICON_SIZE } from '../../theme';
 import type { PeriodProps } from './MonthHeader';
 import { ObjectivesCard } from './ObjectivesCard';
@@ -102,7 +102,7 @@ function GoalItem({
         </span>
         <span className="dunari-ledger-name">
           <strong>{row.goal.name}</strong>
-          <small>{goalRule(row.goal)}</small>
+          <small>{goalCaption(row.goal)}</small>
         </span>
         <span className="dunari-figure">
           <Cents value={row.targetCents} />
@@ -117,20 +117,15 @@ function GoalItem({
             {GOAL_TEXTS.met}
           </p>
         ) : (
-          <>
-            <p className="dunari-goal-state">
-              {GOAL_TEXTS.remaining} {formatCents(row.remainingCents)}
-            </p>
-            {row.targetCents > 0 && (
-              <button
-                type="button"
-                className="dunari-link"
-                onClick={() => setGoalDone(row.goal.id, month, row.targetCents)}
-              >
-                {GOAL_TEXTS.markDone}
-              </button>
-            )}
-          </>
+          row.targetCents > 0 && (
+            <button
+              type="button"
+              className="dunari-link"
+              onClick={() => setGoalDone(row.goal.id, month, row.targetCents)}
+            >
+              {GOAL_TEXTS.markDone}
+            </button>
+          )
         )}
       </div>
     </li>
@@ -139,7 +134,7 @@ function GoalItem({
 
 export function GoalsPage({ month, onMonth }: PeriodProps) {
   const ledger = useSpace();
-  const { target, open, close } = useEntryTarget<GoalView>();
+  const editing = useEntryTarget<GoalView>();
   const { rows, totals, incomeCents, leftCents } = goalsOfMonth(ledger, month);
   const year = yearGoals(
     ledger.goals,
@@ -164,7 +159,7 @@ export function GoalsPage({ month, onMonth }: PeriodProps) {
           <Button
             leftSection={<IconPlus aria-hidden size={ICON_SIZE.md} />}
             size="md"
-            onClick={() => open()}
+            onClick={() => editing.open()}
           >
             {GOAL_TEXTS.newGoal}
           </Button>
@@ -198,9 +193,11 @@ export function GoalsPage({ month, onMonth }: PeriodProps) {
             title={GOAL_TEXTS.ofMonth}
             info={GOAL_TEXTS.lead}
             action={
-              <span className="dunari-caption">
-                {totals.percent}% {GOAL_TEXTS.ofPlanned}
-              </span>
+              totals.plannedCents > 0 && (
+                <span className="dunari-caption">
+                  {totals.percent}% {GOAL_TEXTS.ofPlanned}
+                </span>
+              )
             }
           >
             <MotionList
@@ -213,11 +210,15 @@ export function GoalsPage({ month, onMonth }: PeriodProps) {
                   key={row.goal.id}
                   row={row}
                   month={month}
-                  onEdit={open}
+                  onEdit={editing.open}
                 />
               ))}
             </MotionList>
-            <button type="button" className="dunari-add" onClick={() => open()}>
+            <button
+              type="button"
+              className="dunari-add"
+              onClick={() => editing.open()}
+            >
               <IconPlus aria-hidden size={ICON_SIZE.sm} />
               {GOAL_TEXTS.add}
             </button>
@@ -236,6 +237,7 @@ export function GoalsPage({ month, onMonth }: PeriodProps) {
               kinds={['planned', 'done']}
               rows={year.map((row) => ({
                 label: shortMonth(row.month).charAt(0),
+                title: monthName(row.month),
                 first: row.plannedCents,
                 second: row.doneCents,
               }))}
@@ -266,14 +268,18 @@ export function GoalsPage({ month, onMonth }: PeriodProps) {
 
         <ObjectivesCard month={month} />
 
-        <GoalModal
-          opened={target.opened}
-          turn={target.turn}
-          month={month}
-          incomeCents={incomeCents}
-          goal={target.item}
-          onClose={close}
-        />
+        <Targeted target={editing}>
+          {({ opened, turn, item }) => (
+            <GoalModal
+              opened={opened}
+              turn={turn}
+              month={month}
+              incomeCents={incomeCents}
+              goal={item}
+              onClose={editing.close}
+            />
+          )}
+        </Targeted>
       </div>
     </>
   );

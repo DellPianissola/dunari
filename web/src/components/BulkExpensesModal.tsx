@@ -1,12 +1,23 @@
 import {
   type ClipboardEvent,
   type FormEvent,
-  type KeyboardEvent,
+  type RefObject,
+  memo,
+  useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react';
-import { Button, Modal, Select, TextInput } from '@mantine/core';
+import { flushSync } from 'react-dom';
+import {
+  Button,
+  type ComboboxItem,
+  Modal,
+  type OptionsFilter,
+  Select,
+  TextInput,
+} from '@mantine/core';
 import { IconPlus, IconX } from '@tabler/icons-react';
 import { ACCOUNT_TEXTS } from '@dunari/core/lib/account';
 import {
@@ -14,6 +25,7 @@ import {
   buildBulk,
   BULK_TEXTS,
   type BulkRow,
+  changeRow,
   bulkStatus,
   bulkSummary,
   emptyBulkRow,
@@ -27,32 +39,61 @@ import { categoryOf, offeredCategories } from '@dunari/core/lib/categories';
 import { ENTRY_TEXTS, KIND_OPTIONS } from '@dunari/core/lib/entryForms';
 import { isShared, spenderOptions } from '@dunari/core/lib/ledger';
 import { monthLabel, type YearMonth } from '@dunari/core/lib/month';
+import { plainText } from '@dunari/core/lib/text';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { useListMotion } from '../motion/useListMotion';
 import { ICON_SIZE } from '../theme';
+import { type Column, enterCell, moveOnKey } from './bulkKeys';
 import { CategoryIcon, colorOf } from './CategoryIcon';
 import { Cents } from './Cents';
+import { Info } from './Info';
 
-interface FormProps {
+interface Props {
+  opened: boolean;
+  turn: number;
   month: YearMonth;
   onClose(): void;
 }
 
-type Column = 'name' | 'amount' | 'day' | 'parcels';
+interface FormProps {
+  month: YearMonth;
+  typed: RefObject<boolean>;
+  leaving: boolean;
+  onAsk(): void;
+  onStay(): void;
+  onClose(): void;
+}
 
 const MODAL_WIDTH = '72rem';
+
+const startingFirst: OptionsFilter = ({ options, search }) => {
+  const typed = plainText(search);
+  const place = (item: ComboboxItem) => plainText(item.label).indexOf(typed);
+  const found = (options as ComboboxItem[]).filter((item) => place(item) >= 0);
+  return [
+    ...found.filter((item) => place(item) === 0),
+    ...found.filter((item) => place(item) > 0),
+  ];
+};
+
+const TYPED_LIST = {
+  searchable: true,
+  selectFirstOptionOnChange: true,
+  allowDeselect: false,
+  filter: startingFirst,
+} as const;
 
 interface RowProps {
   row: BulkRow;
   index: number;
   missing: string | undefined;
   removable: boolean;
-  onChange(patch: Partial<BulkRow>): void;
-  onPaste(event: ClipboardEvent): void;
-  onRemove(): void;
+  onChange(key: string, patch: Partial<BulkRow>): void;
+  onPaste(event: ClipboardEvent, index: number): void;
+  onRemove(index: number): void;
 }
 
-function BulkRowFields({
+const BulkRowFields = memo(function BulkRowFields({
   row,
   index,
   missing,
@@ -61,6 +102,7 @@ function BulkRowFields({
   onPaste,
   onRemove,
 }: RowProps) {
+  const set = (patch: Partial<BulkRow>) => onChange(row.key, patch);
   const { categories, space } = useSpace();
   const shared = isShared(space);
   const line = BULK_TEXTS.row(index + 1);
@@ -77,10 +119,10 @@ function BulkRowFields({
         data-cell={`${index}:name`}
         data-autofocus={index === 0 ? true : undefined}
         value={row.name}
-        onChange={(event) => onChange({ name: event.currentTarget.value })}
+        onChange={(event) => set({ name: event.currentTarget.value })}
         error={Boolean(missing)}
         aria-errormessage={missing ? problem : undefined}
-        onPaste={onPaste}
+        onPaste={(event) => onPaste(event, index)}
       />
       <TextInput
         aria-label={`${BULK_TEXTS.amount}, ${line}`}
@@ -88,13 +130,14 @@ function BulkRowFields({
         placeholder={ENTRY_TEXTS.amountPlaceholder}
         data-cell={`${index}:amount`}
         value={row.amount}
-        onChange={(event) => onChange({ amount: event.currentTarget.value })}
+        onChange={(event) => set({ amount: event.currentTarget.value })}
       />
       <Select
         aria-label={`${BULK_TEXTS.category}, ${line}`}
         placeholder={BULK_TEXTS.pickCategory}
-        searchable
-        selectFirstOptionOnChange
+        {...TYPED_LIST}
+        openOnFocus={!row.categoryId}
+        data-cell={`${index}:category`}
         data={offeredCategories(categories, null).map((item) => ({
           value: item.id,
           label: item.name,
@@ -118,7 +161,7 @@ function BulkRowFields({
             </span>
           );
         }}
-        onChange={(categoryId) => onChange({ categoryId })}
+        onChange={(categoryId) => set({ categoryId })}
       />
       <TextInput
         aria-label={`${BULK_TEXTS.day}, ${line}`}
@@ -126,16 +169,18 @@ function BulkRowFields({
         placeholder={BULK_TEXTS.blank}
         data-cell={`${index}:day`}
         value={row.day}
-        onChange={(event) => onChange({ day: event.currentTarget.value })}
+        onChange={(event) => set({ day: event.currentTarget.value })}
       />
       <Select
         aria-label={`${BULK_TEXTS.kind}, ${line}`}
+        {...TYPED_LIST}
+        openOnFocus={false}
+        data-cell={`${index}:kind`}
         data={KIND_OPTIONS}
-        allowDeselect={false}
         value={row.kind}
         onChange={(kind) => {
           const picked = KIND_OPTIONS.find((option) => option.value === kind);
-          if (picked) onChange({ kind: picked.value });
+          if (picked) set({ kind: picked.value });
         }}
       />
       <TextInput
@@ -145,17 +190,17 @@ function BulkRowFields({
         disabled={!parcels}
         data-cell={`${index}:parcels`}
         value={parcels ? row.installments : ''}
-        onChange={(event) =>
-          onChange({ installments: event.currentTarget.value })
-        }
+        onChange={(event) => set({ installments: event.currentTarget.value })}
       />
       {shared && (
         <Select
           aria-label={`${BULK_TEXTS.spentBy}, ${line}`}
+          {...TYPED_LIST}
+          openOnFocus={false}
+          data-cell={`${index}:who`}
           data={spenderOptions(space.members)}
-          allowDeselect={false}
           value={row.spentBy}
-          onChange={(spentBy) => onChange({ spentBy: spentBy ?? row.spentBy })}
+          onChange={(spentBy) => set({ spentBy: spentBy ?? row.spentBy })}
         />
       )}
       <button
@@ -164,7 +209,8 @@ function BulkRowFields({
         data-cell={`${index}:remove`}
         aria-label={`${BULK_TEXTS.removeRow}, ${line}`}
         disabled={!removable}
-        onClick={onRemove}
+        tabIndex={-1}
+        onClick={() => onRemove(index)}
       >
         <IconX aria-hidden size={ICON_SIZE.sm} />
       </button>
@@ -175,83 +221,91 @@ function BulkRowFields({
       )}
     </div>
   );
-}
+});
 
 const isRemovable = (rows: BulkRow[], index: number) =>
   rows.length > 1 || !isBlankRow(rows[index]);
 
-function BulkForm({ month, onClose }: FormProps) {
+function BulkForm({
+  month,
+  typed,
+  leaving,
+  onAsk,
+  onStay,
+  onClose,
+}: FormProps) {
   const { categories, space, addExpenses } = useSpace();
   const form = useRef<HTMLFormElement>(null);
   const list = useListMotion<HTMLDivElement>();
   const keys = useRef(0);
-  const wanted = useRef<string | null>(null);
-  const newKey = () => `row-${(keys.current += 1)}`;
+  const wanted = useRef<{ row: number; column: Column } | null>(null);
+  const newKey = useCallback(() => `row-${(keys.current += 1)}`, []);
   const [rows, setRows] = useState<BulkRow[]>(() => [emptyBulkRow('row-0')]);
   const [tried, setTried] = useState(false);
   const shared = isShared(space);
   const build = buildBulk(rows, month);
   const status = bulkStatus(build);
 
-  const focus = (cell: string) =>
-    form.current?.querySelector<HTMLElement>(`[data-cell="${cell}"]`)?.focus();
+  useEffect(() => {
+    typed.current = build.filled > 0;
+  }, [typed, build.filled]);
+
+  const latest = useRef(rows);
+  useLayoutEffect(() => {
+    latest.current = rows;
+  }, [rows]);
 
   useEffect(() => {
-    if (!wanted.current) return;
-    focus(wanted.current);
+    if (!wanted.current || !form.current) return;
+    enterCell(form.current, wanted.current.row, wanted.current.column);
     wanted.current = null;
   }, [rows]);
 
-  const change = (key: string, patch: Partial<BulkRow>) =>
-    setRows((current) =>
-      current.map((row) => (row.key === key ? { ...row, ...patch } : row)),
-    );
+  const change = useCallback(
+    (key: string, patch: Partial<BulkRow>) =>
+      setRows((current) => changeRow(current, key, patch)),
+    [],
+  );
 
   function add(column: Column = 'name') {
-    wanted.current = `${rows.length}:${column}`;
+    wanted.current = { row: rows.length, column };
     setRows((current) => addRow(current, newKey));
   }
 
-  function remove(index: number) {
-    const rest = removeRow(rows, rows[index].key, newKey);
-    const next = Math.min(index, rest.length - 1);
-    wanted.current = `${next}:${isRemovable(rest, next) ? 'remove' : 'name'}`;
-    setRows(rest);
-  }
+  const remove = useCallback(
+    (index: number) => {
+      const current = latest.current;
+      const rest = removeRow(current, current[index].key, newKey);
+      const next = Math.min(index, rest.length - 1);
+      wanted.current = {
+        row: next,
+        column: isRemovable(rest, next) ? 'remove' : 'name',
+      };
+      setRows(rest);
+    },
+    [newKey],
+  );
 
-  function paste(event: ClipboardEvent, index: number) {
-    const pasted = rowsFromPaste(
-      event.clipboardData.getData('text'),
-      categories,
-      newKey,
-    );
-    if (!pasted) return;
-    event.preventDefault();
-    setRows((current) => pasteInto(current, index, pasted));
-  }
-
-  function step(event: KeyboardEvent<HTMLFormElement>) {
-    const target = event.target as HTMLElement;
-    if (event.key !== 'Enter' || target.tagName !== 'INPUT') return;
-    event.preventDefault();
-    if (event.ctrlKey || event.metaKey) {
-      form.current?.requestSubmit();
-      return;
-    }
-    const cell = target.dataset.cell;
-    if (!cell) return;
-    const [index, column] = cell.split(':');
-    const next = Number(index) + 1;
-    if (next < rows.length) focus(`${next}:${column}`);
-    else if (!isBlankRow(rows[Number(index)])) add(column as Column);
-  }
+  const paste = useCallback(
+    (event: ClipboardEvent, index: number) => {
+      const pasted = rowsFromPaste(
+        event.clipboardData.getData('text'),
+        categories,
+        newKey,
+      );
+      if (!pasted) return;
+      event.preventDefault();
+      setRows((current) => pasteInto(current, index, pasted));
+    },
+    [categories, newKey],
+  );
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (status) {
       setTried(true);
       const wrong = rows.findIndex((row) => build.missing[row.key]);
-      focus(`${Math.max(wrong, 0)}:name`);
+      if (form.current) enterCell(form.current, Math.max(wrong, 0), 'name');
       return;
     }
     addExpenses(build.entries);
@@ -264,10 +318,21 @@ function BulkForm({ month, onClose }: FormProps) {
       className="dunari-bulk"
       data-shared={shared ? '' : undefined}
       onSubmit={submit}
-      onKeyDown={step}
+      onKeyDownCapture={(event) =>
+        moveOnKey(event, {
+          form: event.currentTarget,
+          rowCount: rows.length,
+          full: isFull(rows),
+          isBlank: (row) => isBlankRow(rows[row]),
+          add,
+        })
+      }
       noValidate
     >
-      <p className="dunari-caption">{BULK_TEXTS.lead}</p>
+      <div className="dunari-explained">
+        <span className="dunari-form-label">{BULK_TEXTS.keys}</span>
+        <Info about={BULK_TEXTS.keys} text={BULK_TEXTS.keysHint} />
+      </div>
       <div ref={list} className="dunari-bulk-rows">
         <div aria-hidden className="dunari-bulk-row dunari-bulk-head">
           <span>{BULK_TEXTS.name}</span>
@@ -286,14 +351,15 @@ function BulkForm({ month, onClose }: FormProps) {
             index={index}
             missing={tried ? build.missing[row.key] : undefined}
             removable={isRemovable(rows, index)}
-            onChange={(patch) => change(row.key, patch)}
-            onPaste={(event) => paste(event, index)}
-            onRemove={() => remove(index)}
+            onChange={change}
+            onPaste={paste}
+            onRemove={remove}
           />
         ))}
         <button
           type="button"
           className="dunari-add"
+          data-stop="add"
           disabled={isFull(rows)}
           onClick={() => add()}
         >
@@ -306,41 +372,80 @@ function BulkForm({ month, onClose }: FormProps) {
         )}
       </div>
 
-      <div className="dunari-modal-footer">
-        <p className="dunari-bulk-total">
-          {bulkSummary(build.filled)}
-          <strong>
-            <Cents value={build.totalCents} />
-          </strong>
-        </p>
-        <Button variant="default" onClick={onClose}>
-          {ACCOUNT_TEXTS.cancel}
-        </Button>
-        <Button type="submit" disabled={build.filled === 0}>
-          {tried && status
-            ? status
-            : `${BULK_TEXTS.save} ${bulkSummary(build.filled)}`}
-        </Button>
-      </div>
+      {leaving ? (
+        <>
+          <p role="alert" className="dunari-confirm-text">
+            {BULK_TEXTS.leaveHint}
+          </p>
+          <div className="dunari-modal-footer">
+            <Button key="leave" color="red" data-stop="leave" onClick={onClose}>
+              {BULK_TEXTS.leave}
+            </Button>
+            <Button key="stay" autoFocus data-stop="stay" onClick={onStay}>
+              {BULK_TEXTS.stay}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <div className="dunari-modal-footer">
+          <p className="dunari-bulk-total">
+            {bulkSummary(build.filled)}
+            <strong>
+              <Cents value={build.totalCents} />
+            </strong>
+          </p>
+          <Button variant="default" data-stop="cancel" onClick={onAsk}>
+            {ACCOUNT_TEXTS.cancel}
+          </Button>
+          <Button
+            type="submit"
+            data-stop="launch"
+            disabled={build.filled === 0}
+          >
+            {tried && status
+              ? status
+              : `${BULK_TEXTS.save} ${bulkSummary(build.filled)}`}
+          </Button>
+        </div>
+      )}
     </form>
   );
 }
 
-interface Props extends FormProps {
-  opened: boolean;
-  turn: number;
-}
+export function BulkExpensesModal({ opened, turn, month, onClose }: Props) {
+  const typed = useRef(false);
+  const left = useRef<HTMLElement | null>(null);
+  const [askedTurn, setAskedTurn] = useState<number | null>(null);
+  const leaving = askedTurn === turn;
 
-export function BulkExpensesModal({ opened, turn, ...form }: Props) {
+  function ask() {
+    if (!typed.current) return onClose();
+    left.current = document.activeElement as HTMLElement | null;
+    setAskedTurn(turn);
+  }
+
+  function stay() {
+    flushSync(() => setAskedTurn(null));
+    left.current?.focus();
+  }
+
   return (
     <Modal
       opened={opened}
-      onClose={form.onClose}
-      title={`${BULK_TEXTS.title} · ${monthLabel(form.month)}`}
+      onClose={leaving ? stay : ask}
+      title={`${BULK_TEXTS.title} · ${monthLabel(month)}`}
       size={MODAL_WIDTH}
       centered
     >
-      <BulkForm key={turn} {...form} />
+      <BulkForm
+        key={turn}
+        month={month}
+        typed={typed}
+        leaving={leaving}
+        onAsk={ask}
+        onStay={stay}
+        onClose={onClose}
+      />
     </Modal>
   );
 }

@@ -5,6 +5,7 @@ import {
   buildBulk,
   BULK_TEXTS,
   type BulkRow,
+  changeRow,
   bulkStatus,
   bulkSummary,
   emptyBulkRow,
@@ -96,9 +97,7 @@ function BulkForm({ month, typedRef, leaving, onStay, onLeave }: FormProps) {
   }
 
   const change = (key: string, patch: Partial<BulkRow>) =>
-    setRows((current) =>
-      current.map((row) => (row.key === key ? { ...row, ...patch } : row)),
-    );
+    setRows((current) => changeRow(current, key, patch));
 
   function add() {
     const next = addRow(rows, newKey);

@@ -6,9 +6,9 @@ import {
   GOAL_TEXTS,
   type GoalRow as GoalRowData,
   doneChange,
-  goalRule,
+  goalCaption,
 } from '@dunari/core/lib/goals';
-import { formatAmount, formatCents } from '@dunari/core/lib/money';
+import { formatAmount } from '@dunari/core/lib/money';
 import type { YearMonth } from '@dunari/core/lib/month';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import {
@@ -87,12 +87,11 @@ export function GoalRow({ row, month, onEdit }: Props) {
   return (
     <ProgressItem
       name={goal.name}
-      caption={goal.percentBps > 0 ? goalRule(goal) : null}
+      caption={goalCaption(goal)}
       cents={row.targetCents}
       percent={row.percent}
       finished={row.met ? GOAL_TEXTS.met : null}
       start={`${row.percent}%`}
-      end={`${GOAL_TEXTS.remaining} ${formatCents(row.remainingCents)}`}
       onPress={() => onEdit(goal)}
     >
       <View style={styles.done}>

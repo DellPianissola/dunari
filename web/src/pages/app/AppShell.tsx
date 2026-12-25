@@ -22,6 +22,7 @@ import { IMPORT_TEXTS } from '@dunari/core/lib/sheetImport';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { BrandLockup } from '../../components/brand/BrandMark';
 import { CategoriesModal } from '../../components/CategoriesModal';
+import { Targeted, useEntryTarget } from '../../components/entryTarget';
 import { MembersModal } from '../../components/MembersModal';
 import { isPlainClick, navigate, SCREEN_PATHS, screenAt } from '../../routes';
 import { webConfig } from '../../runtime';
@@ -52,17 +53,17 @@ export function AppShell({ path }: { path: string }) {
   const screen = screenAt(path);
   const [month, setMonth] = useState<YearMonth>(() => monthOf(new Date()));
   const year = yearOf(month);
-  const [importing, setImporting] = useState(false);
+  const importing = useEntryTarget<never>();
   const [ImportModal, setImportModal] = useState<ImportModalType | null>(null);
-  const [categoriesOpen, setCategoriesOpen] = useState(false);
-  const [membersOpen, setMembersOpen] = useState(false);
+  const categories = useEntryTarget<never>();
+  const members = useEntryTarget<never>();
   useLeaveGuard(pending > 0);
 
   async function openImport() {
     try {
       const loaded = await import('../../components/ImportModal');
       flushSync(() => setImportModal(() => loaded.ImportModal));
-      setImporting(true);
+      importing.open();
     } catch {
       webConfig.notify(IMPORT_TEXTS.title, SCREEN_TEXTS.openFailed);
     }
@@ -110,8 +111,8 @@ export function AppShell({ path }: { path: string }) {
             spaceName={space.name}
             pending={pending}
             onImport={() => void openImport()}
-            onCategories={() => setCategoriesOpen(true)}
-            onMembers={() => setMembersOpen(true)}
+            onCategories={() => categories.open()}
+            onMembers={() => members.open()}
           />
         </div>
       </aside>
@@ -136,16 +137,22 @@ export function AppShell({ path }: { path: string }) {
         </LedgerFilterProvider>
       </main>
       {ImportModal && (
-        <ImportModal opened={importing} onClose={() => setImporting(false)} />
+        <Targeted target={importing}>
+          {({ opened }) => (
+            <ImportModal opened={opened} onClose={importing.close} />
+          )}
+        </Targeted>
       )}
-      <CategoriesModal
-        opened={categoriesOpen}
-        onClose={() => setCategoriesOpen(false)}
-      />
-      <MembersModal
-        opened={membersOpen}
-        onClose={() => setMembersOpen(false)}
-      />
+      <Targeted target={categories}>
+        {({ opened }) => (
+          <CategoriesModal opened={opened} onClose={categories.close} />
+        )}
+      </Targeted>
+      <Targeted target={members}>
+        {({ opened }) => (
+          <MembersModal opened={opened} onClose={members.close} />
+        )}
+      </Targeted>
     </div>
   );
 }

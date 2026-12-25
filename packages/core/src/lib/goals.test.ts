@@ -1,38 +1,25 @@
-import type {
-  ContributionView,
-  GoalView,
-  IncomeView,
-} from '@dunari/contracts/ledger';
+import { contribution, goal } from '../../testing/goals';
+import type { GoalView, IncomeView } from '@dunari/contracts/ledger';
 import {
   buildGoal,
   doneChange,
   emptyGoalForm,
   goalActiveIn,
-  goalDoneDrafts,
-  goalEndDrafts,
+  goalCaption,
   goalFormOf,
+  goalLabels,
   goalRule,
   goalTargetCents,
   goalsCaption,
   goalsOfMonth,
   goalTotals,
   leftAfterGoals,
-  goalSaveDrafts,
   monthGoals,
   percentLabel,
+  repeatOptions,
+  untilOptions,
   yearGoals,
 } from './goals';
-
-const goal = (over: Partial<GoalView> = {}): GoalView => ({
-  id: 'goal',
-  name: 'Reserva',
-  fixedCents: 50000,
-  percentBps: 0,
-  startMonth: '2026-03',
-  endMonth: null,
-  deleted: false,
-  ...over,
-});
 
 const income = (
   month: string,
@@ -45,23 +32,6 @@ const income = (
   amountCents,
   memberId: null,
   deleted: false,
-});
-
-const contribution = (
-  over: Partial<ContributionView> = {},
-): ContributionView => ({
-  id: 'c1',
-  goalId: 'goal',
-  month: '2026-03',
-  amountCents: 20000,
-  deleted: false,
-  ...over,
-});
-
-let ids = 0;
-const newId = () => `new-${(ids += 1)}`;
-beforeEach(() => {
-  ids = 0;
 });
 
 describe('goalActiveIn', () => {
@@ -170,15 +140,17 @@ describe('leftAfterGoals', () => {
     '2026-03',
   );
 
-  it('takes what was planned, not what was set aside, from the balance', () => {
-    expect(leftAfterGoals(400000, rows)).toBe(250000);
-    expect(leftAfterGoals(100000, rows)).toBe(-50000);
+  it('takes what was set aside, not what was planned, from the balance', () => {
+    expect(leftAfterGoals(400000, rows)).toBe(350000);
+    expect(leftAfterGoals(10000, rows)).toBe(-40000);
     expect(leftAfterGoals(100000, [])).toBe(100000);
   });
 
   it('says how much the goals of the month take', () => {
-    expect(goalsCaption(rows)).toBe('R$ 1.500,00 em 2 metas');
-    expect(goalsCaption(rows.slice(0, 1))).toBe('R$ 500,00 em 1 meta');
+    expect(goalsCaption(rows)).toBe('R$ 500,00 guardados em 2 metas');
+    expect(goalsCaption(rows.slice(0, 1))).toBe(
+      'R$ 500,00 guardados em 1 meta',
+    );
     expect(goalsCaption([])).toBe('Nenhuma meta neste mês');
   });
 });
@@ -248,8 +220,21 @@ describe('labels', () => {
   });
 });
 
+describe('goalCaption', () => {
+  it('says for how long the goal is worth, and the share when there is one', () => {
+    expect(goalCaption(goal())).toBe('Todo mês');
+    expect(goalCaption(goal({ endMonth: '2026-03' }))).toBe('Só em março');
+    expect(goalCaption(goal({ endMonth: '2027-02' }))).toBe(
+      'Até fevereiro de 2027',
+    );
+    expect(goalCaption(goal({ fixedCents: 0, percentBps: 1000 }))).toBe(
+      '10% das entradas · Todo mês',
+    );
+  });
+});
+
 describe('buildGoal', () => {
-  const filled = { ...emptyGoalForm(), name: ' Reserva ' };
+  const filled = { ...emptyGoalForm('2026-03'), name: ' Reserva ' };
 
   it('takes a fixed value, a share, or both', () => {
     expect(buildGoal({ ...filled, fixed: '500' }, '2026-03')).toEqual({
@@ -258,7 +243,7 @@ describe('buildGoal', () => {
         fixedCents: 50000,
         percentBps: 0,
         startMonth: '2026-03',
-        endMonth: null,
+        endMonth: '2026-03',
       },
     });
     expect(buildGoal({ ...filled, percent: '12,5' }, '2026-03')).toMatchObject({
@@ -283,183 +268,68 @@ describe('buildGoal', () => {
 
   it('keeps the months of the goal being edited', () => {
     const original = goal({ endMonth: '2026-09' });
-    expect(buildGoal(goalFormOf(original), '2026-06', original)).toMatchObject({
+    expect(
+      buildGoal(goalFormOf(original, '2026-06'), '2026-06', original),
+    ).toMatchObject({
       fields: { startMonth: '2026-03', endMonth: '2026-09' },
     });
   });
 
   it('reads a goal back into the form', () => {
-    expect(goalFormOf(goal({ fixedCents: 0, percentBps: 1250 }))).toEqual({
+    expect(
+      goalFormOf(goal({ fixedCents: 0, percentBps: 1250 }), '2026-03'),
+    ).toEqual({
       name: 'Reserva',
       fixed: '',
       percent: '12,5',
+      repeat: 'ALWAYS',
+      until: '2026-04',
     });
-    expect(goalFormOf(goal())).toMatchObject({ fixed: '500,00', percent: '' });
+    expect(goalFormOf(goal({ endMonth: '2026-03' }), '2026-03')).toMatchObject({
+      fixed: '500,00',
+      percent: '',
+      repeat: 'ONCE',
+    });
+    expect(goalFormOf(goal({ endMonth: '2026-08' }), '2026-03')).toMatchObject({
+      repeat: 'UNTIL',
+      until: '2026-08',
+    });
+  });
+
+  it('is worth this month alone, up to a month, or every month', () => {
+    const asked = { ...filled, fixed: '500' };
+    expect(
+      buildGoal({ ...asked, repeat: 'UNTIL', until: '2026-08' }, '2026-03'),
+    ).toMatchObject({ fields: { endMonth: '2026-08' } });
+    expect(buildGoal({ ...asked, repeat: 'ALWAYS' }, '2026-03')).toMatchObject({
+      fields: { endMonth: null },
+    });
   });
 });
 
-describe('goalSaveDrafts', () => {
-  const { id: _id, deleted: _deleted, ...kept } = goal();
-  const changed = { ...kept, fixedCents: 80000 };
-
-  it('creates a goal under a new id', () => {
-    expect(goalSaveDrafts(null, changed, '2026-03', [], newId)).toEqual([
-      { type: 'goal.put', id: 'new-1', data: changed },
-    ]);
+describe('repeat choices', () => {
+  it('says that a running goal keeps the months before this one', () => {
+    const first = (original: GoalView | null, month: string) =>
+      repeatOptions(month, original)[0].label;
+    expect(first(null, '2026-03')).toBe('Só este mês');
+    expect(first(goal(), '2026-03')).toBe('Só este mês');
+    expect(first(goal(), '2026-06')).toBe('Até este mês');
   });
 
-  it('starts a new value from this month on and keeps the past', () => {
-    expect(goalSaveDrafts(goal(), changed, '2026-06', [], newId)).toEqual([
-      { type: 'goal.put', id: 'goal', data: { ...kept, endMonth: '2026-05' } },
-      {
-        type: 'goal.put',
-        id: 'new-1',
-        data: { ...changed, startMonth: '2026-06' },
-      },
-    ]);
+  it('offers the months ahead and keeps a chosen one beyond them', () => {
+    const near = untilOptions('2026-12', '2027-01');
+    expect(near).toHaveLength(24);
+    expect(near[0]).toEqual({ value: '2027-01', label: 'Janeiro 2027' });
+    expect(untilOptions('2026-12', '2031-01').at(-1)?.value).toBe('2031-01');
+    expect(untilOptions('2199-11', '2199-12')).toHaveLength(1);
   });
 
-  it('carries what was set aside from this month on to the new value', () => {
-    const drafts = goalSaveDrafts(
-      goal(),
-      changed,
-      '2026-06',
-      [
-        contribution({ id: 'past', month: '2026-05' }),
-        contribution({ id: 'now', month: '2026-06', amountCents: 30000 }),
-        contribution({ id: 'later', month: '2026-07' }),
-        contribution({ id: 'gone', month: '2026-06', deleted: true }),
-        contribution({ id: 'other', month: '2026-06', goalId: 'x' }),
-      ],
-      newId,
-    );
-    expect(drafts.slice(2)).toEqual([
-      {
-        type: 'contribution.put',
-        id: 'now',
-        data: { goalId: 'new-1', month: '2026-06', amountCents: 30000 },
-      },
-      {
-        type: 'contribution.put',
-        id: 'later',
-        data: { goalId: 'new-1', month: '2026-07', amountCents: 20000 },
-      },
-    ]);
-  });
-
-  it('rewrites in place in the month the goal started', () => {
-    expect(goalSaveDrafts(goal(), changed, '2026-03', [], newId)).toEqual([
-      { type: 'goal.put', id: 'goal', data: changed },
-    ]);
-  });
-
-  it('rewrites in place when only the name changes', () => {
-    const renamed = { ...kept, name: 'Colchão' };
-    expect(goalSaveDrafts(goal(), renamed, '2026-06', [], newId)).toEqual([
-      { type: 'goal.put', id: 'goal', data: renamed },
-    ]);
-  });
-
-  it('does not reopen a goal that already ended', () => {
-    const ended = goal({ endMonth: '2026-05' });
-    const fields = { ...changed, endMonth: '2026-05' };
-    expect(goalSaveDrafts(ended, fields, '2026-08', [], newId)).toEqual([
-      { type: 'goal.put', id: 'goal', data: fields },
-    ]);
-  });
-});
-
-describe('goalEndDrafts', () => {
-  it('closes the goal on the month before when it has a past', () => {
-    expect(goalEndDrafts(goal(), [], '2026-06')).toEqual([
-      {
-        type: 'goal.put',
-        id: 'goal',
-        data: expect.objectContaining({ endMonth: '2026-05' }),
-      },
-    ]);
-  });
-
-  it('takes back what was set aside from the closing month on', () => {
-    const drafts = goalEndDrafts(
-      goal(),
-      [
-        contribution({ id: 'past', month: '2026-05' }),
-        contribution({ id: 'now', month: '2026-06' }),
-        contribution({ id: 'later', month: '2026-07' }),
-      ],
-      '2026-06',
-    );
-    expect(drafts.slice(0, -1)).toEqual([
-      { type: 'contribution.delete', id: 'now' },
-      { type: 'contribution.delete', id: 'later' },
-    ]);
-  });
-
-  it('removes a goal that started this month, with what was put in it', () => {
-    expect(
-      goalEndDrafts(
-        goal(),
-        [
-          contribution(),
-          contribution({ id: 'other', goalId: 'x' }),
-          contribution({ id: 'gone', deleted: true }),
-        ],
-        '2026-03',
-      ),
-    ).toEqual([
-      { type: 'contribution.delete', id: 'c1' },
-      { type: 'goal.delete', id: 'goal' },
-    ]);
-  });
-
-  it('removes a goal ended before it started', () => {
-    expect(goalEndDrafts(goal(), [contribution()], '2026-01')).toEqual([
-      { type: 'contribution.delete', id: 'c1' },
-      { type: 'goal.delete', id: 'goal' },
-    ]);
-  });
-});
-
-describe('goalDoneDrafts', () => {
-  it('creates the amount of the month', () => {
-    expect(goalDoneDrafts('goal', [], '2026-03', 30000, newId)).toEqual([
-      {
-        type: 'contribution.put',
-        id: 'new-1',
-        data: { goalId: 'goal', month: '2026-03', amountCents: 30000 },
-      },
-    ]);
-  });
-
-  it('rewrites the one it has and folds the extras into it', () => {
-    expect(
-      goalDoneDrafts(
-        'goal',
-        [
-          contribution(),
-          contribution({ id: 'c2' }),
-          contribution({ id: 'april', month: '2026-04' }),
-          contribution({ id: 'other', goalId: 'x' }),
-        ],
-        '2026-03',
-        45000,
-        newId,
-      ),
-    ).toEqual([
-      { type: 'contribution.delete', id: 'c2' },
-      {
-        type: 'contribution.put',
-        id: 'c1',
-        data: { goalId: 'goal', month: '2026-03', amountCents: 45000 },
-      },
-    ]);
-  });
-
-  it('removes everything when the amount goes to zero', () => {
-    expect(
-      goalDoneDrafts('goal', [contribution()], '2026-03', 0, newId),
-    ).toEqual([{ type: 'contribution.delete', id: 'c1' }]);
+  it('says that only the month on screen changes', () => {
+    expect(goalLabels(false, '2026-06').remove).toBe('Encerrar meta');
+    expect(goalLabels(true, '2026-06')).toMatchObject({
+      remove: 'Tirar deste mês',
+      removeHint: expect.stringContaining('só de junho 2026'),
+    });
   });
 });
 
@@ -504,7 +374,7 @@ describe('goalsOfMonth', () => {
     expect(view.rows.map((row) => row.targetCents)).toEqual([90000]);
     expect(view.totals.doneCents).toBe(20000);
     expect(view.incomeCents).toBe(400000);
-    expect(view.leftCents).toBe(310000);
+    expect(view.leftCents).toBe(380000);
   });
 
   it('leaves the whole balance in a month without goals', () => {

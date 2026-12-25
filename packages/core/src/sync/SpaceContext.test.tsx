@@ -136,6 +136,9 @@ function mount() {
   );
 }
 
+const inDecember = () =>
+  jest.useFakeTimers({ now: new Date(2026, 11, 15), advanceTimers: true });
+
 async function ready() {
   const view = mount();
   await screen.findByText(/^gastos/);
@@ -167,7 +170,10 @@ describe('SpaceProvider', () => {
     jest.mocked(pushChanges).mockReset().mockImplementation(applied);
   });
 
-  afterEach(() => configureCore(base));
+  afterEach(() => {
+    configureCore(base);
+    jest.useRealTimers();
+  });
 
   it('shows the loading node, then the space with its data', async () => {
     jest.mocked(pullChanges).mockResolvedValue(feed({ expenses: [RENT] }));
@@ -386,6 +392,7 @@ describe('SpaceProvider', () => {
   });
 
   it('moves what was set aside along when a goal changes its value', async () => {
+    inDecember();
     const { id: _id, deleted: _deleted, ...kept } = GOAL;
     jest.mocked(pullChanges).mockResolvedValue(feed({ goals: [GOAL] }));
     await ready();
@@ -412,6 +419,7 @@ describe('SpaceProvider', () => {
   });
 
   it('takes back what was set aside when a goal ends', async () => {
+    inDecember();
     jest.mocked(pullChanges).mockResolvedValue(feed({ goals: [GOAL] }));
     await ready();
 

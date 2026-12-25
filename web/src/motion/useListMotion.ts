@@ -2,7 +2,15 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { SPACING } from '../../../brand/theme';
 import { MOTION } from '../theme';
 import { canAnimate, play, settle } from './flip';
-import { enter, GHOST, leave, move, type Place, placeOf } from './places';
+import {
+  enter,
+  GHOST,
+  leave,
+  moveAll,
+  type Place,
+  placeOf,
+  type Step,
+} from './places';
 
 const RESIZE = 'dunari-list-resize';
 const RESIZING = { duration: MOTION.duration.slow, easing: MOTION.easeOut };
@@ -24,6 +32,16 @@ function itemsOf(root: HTMLElement): HTMLElement[] {
 const placesOf = (root: HTMLElement) =>
   new Map(itemsOf(root).map((item) => [item, placeOf(item)]));
 
+function onScreen(top: number) {
+  return (...places: Place[]) =>
+    top + Math.min(...places.map((place) => place.top)) < window.innerHeight &&
+    top + Math.max(...places.map((place) => place.top + place.height)) >= 0;
+}
+
+function originOf([first]: Iterable<HTMLElement>): number {
+  return first?.offsetParent?.getBoundingClientRect().top ?? 0;
+}
+
 function resize(root: HTMLElement, rested: number) {
   const running = root
     .getAnimations()
@@ -31,7 +49,8 @@ function resize(root: HTMLElement, rested: number) {
   const was = running ? root.offsetHeight : rested;
   settle(root, RESIZE);
   const now = root.offsetHeight;
-  if (was === now) return now;
+  const top = root.getBoundingClientRect().top;
+  if (was === now || top + Math.min(was, now) > window.innerHeight) return now;
 
   play(
     root,
@@ -82,18 +101,26 @@ export function useListMotion<T extends HTMLElement>({
       height.current = root.offsetHeight;
       return;
     }
+    const seen = onScreen(originOf(now.keys()));
+    const entering: HTMLElement[] = [];
+    const steps: Step[] = [];
+    for (const [element, place] of now) {
+      const was = before.get(element);
+      if (!seen(place, was ?? place)) continue;
+      if (was) steps.push({ element, was, now: place });
+      else entering.push(element);
+    }
     height.current = resize(root, height.current);
 
     for (const [item, place] of before) {
-      if (!now.has(item) && !item.isConnected) {
+      if (!now.has(item) && !item.isConnected && seen(place)) {
         leave(root, item, place, aside(-direction || -1));
       }
     }
-    for (const [item, place] of now) {
-      const was = before.get(item);
-      if (was) move(item, was, place, moving);
-      else enter(item, direction ? aside(direction) : DROP);
-    }
+    moveAll(steps, moving);
+    entering.forEach((item) =>
+      enter(item, direction ? aside(direction) : DROP),
+    );
   });
 
   return list;

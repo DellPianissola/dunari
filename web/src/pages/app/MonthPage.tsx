@@ -31,6 +31,7 @@ import {
 } from '@dunari/core/lib/objectives';
 import {
   addMonths,
+  monthName,
   monthNumber,
   shortMonth,
   yearOf,
@@ -49,7 +50,8 @@ import { MotionList } from '../../components/MotionList';
 import { OpeningModal } from '../../components/OpeningModal';
 import { Card } from '../../components/PageHeader';
 import { StatCard } from '../../components/StatCard';
-import { useEntryModal, useEntryTarget } from '../../components/useEntryModal';
+import { Targeted, useEntryTarget } from '../../components/entryTarget';
+import { useEntryModal } from '../../components/useEntryModal';
 import { categoryColor } from '../../theme';
 import { IncomesCard } from './IncomesCard';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
@@ -127,6 +129,7 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
             <AreaLine
               values={rows.map((row) => row.accumulatedCents)}
               labels={rows.map((row) => shortMonth(row.month))}
+              titles={rows.map((row) => monthName(row.month))}
               highlight={position}
             />
           </Card>
@@ -208,13 +211,7 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
             {categoryRows.length ? (
               <div className="dunari-donut-row">
                 <div className="dunari-donut-wrap">
-                  <Donut
-                    slices={categoryRows.map((row) => ({
-                      key: row.key,
-                      value: row.cents,
-                      color: row.color,
-                    }))}
-                  />
+                  <Donut slices={categoryRows} />
                   <p>
                     <strong>
                       <Cents value={summary.expenseCents} />
@@ -261,13 +258,7 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
               <p className="dunari-empty">{emptyText('expenses', filtering)}</p>
             ) : (
               <>
-                <StackedBar
-                  slices={memberRows.map((row) => ({
-                    key: row.key,
-                    value: row.cents,
-                    color: row.color,
-                  }))}
-                />
+                <StackedBar slices={memberRows} />
                 <Legend rows={memberRows} />
               </>
             )}
@@ -282,12 +273,16 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
           />
         </div>
         {modal}
-        <OpeningModal
-          opened={opening.target.opened}
-          turn={opening.target.turn}
-          month={month}
-          onClose={opening.close}
-        />
+        <Targeted target={opening}>
+          {({ opened, turn }) => (
+            <OpeningModal
+              opened={opened}
+              turn={turn}
+              month={month}
+              onClose={opening.close}
+            />
+          )}
+        </Targeted>
       </div>
     </>
   );

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { act, fireEvent, screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   contribution,
   expense,
@@ -43,13 +43,21 @@ const item = (name: string) =>
   screen.getByText(name).closest('li') as HTMLElement;
 
 describe('GoalsPage', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(2026, 11, 15));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('adds up what was planned, what was done and what is left after it', () => {
     const { container } = show();
     const figures = [
       ...container.querySelectorAll('.dunari-stat .dunari-figure'),
     ].map((figure) => figure.textContent);
 
-    expect(figures).toEqual(['R$ 1.100,00', 'R$ 200,00', 'R$ 900,00']);
+    expect(figures).toEqual(['R$ 1.100,00', 'R$ 200,00', 'R$ 1.800,00']);
     expect(screen.getByText('18% do planejado')).toBeVisible();
   });
 
@@ -57,14 +65,15 @@ describe('GoalsPage', () => {
     show();
 
     const invest = within(item('Tesouro'));
-    expect(invest.getByText('R$ 100,00 + 10% das entradas')).toBeVisible();
+    expect(
+      invest.getByText('R$ 100,00 + 10% das entradas · Todo mês'),
+    ).toBeVisible();
     expect(invest.getByText('R$ 600,00')).toBeVisible();
     const save = within(item('Reserva'));
     expect(save.getByRole('progressbar', { name: 'Reserva' })).toHaveAttribute(
       'aria-valuenow',
       '40',
     );
-    expect(save.getByText('Falta R$ 300,00')).toBeVisible();
   });
 
   it('saves what was set aside when the field loses focus', () => {
@@ -134,13 +143,13 @@ describe('GoalsPage', () => {
   it('invites to the first goal when there is none', () => {
     show({ goals: [], contributions: [] });
 
-    expect(screen.queryByText(/O que guardar todo mês/)).toBeNull();
+    expect(screen.queryByText(/O que guardar no mês/)).toBeNull();
 
     fireEvent.click(
       screen.getByRole('button', { name: 'Informação: Metas do mês' }),
     );
 
-    expect(screen.getByText(/O que guardar todo mês/)).toBeVisible();
+    expect(screen.getByText(/O que guardar no mês/)).toBeVisible();
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);
   });
 
@@ -174,10 +183,47 @@ describe('GoalsPage', () => {
         fixedCents: 20000,
         percentBps: 500,
         startMonth: '2026-12',
-        endMonth: null,
+        endMonth: '2026-12',
       },
       '2026-12',
     );
+  });
+
+  it('repeats a goal up to a chosen month', async () => {
+    const { saveGoal } = show();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar meta' }));
+    const dialog = within(await screen.findByRole('dialog'));
+    fireEvent.change(dialog.getByLabelText('Nome'), {
+      target: { value: 'Casa' },
+    });
+    fireEvent.change(dialog.getByLabelText('% das entradas'), {
+      target: { value: '10' },
+    });
+    expect(dialog.queryByLabelText('Último mês')).toBeNull();
+    fireEvent.click(dialog.getByRole('radio', { name: 'Até outro mês' }));
+    fireEvent.click(dialog.getByRole('textbox', { name: 'Último mês' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Março 2027' }));
+    fireEvent.click(dialog.getByRole('button', { name: 'Salvar meta' }));
+
+    expect(saveGoal).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({ endMonth: '2027-03' }),
+      '2026-12',
+    );
+  });
+
+  it('says that a month that has passed changes alone', async () => {
+    vi.setSystemTime(new Date(2027, 1, 10));
+    show();
+
+    fireEvent.click(screen.getByRole('button', { name: /Tesouro/ }));
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(dialog.getByText(/muda só em dezembro 2026/)).toBeVisible();
+    expect(dialog.queryByRole('radio', { name: 'Todo mês' })).toBeNull();
+    expect(
+      dialog.getByRole('button', { name: 'Tirar deste mês' }),
+    ).toBeVisible();
   });
 
   it('edits a goal and ends it only after a confirmation', async () => {

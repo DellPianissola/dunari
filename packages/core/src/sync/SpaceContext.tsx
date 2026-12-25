@@ -25,8 +25,12 @@ import type { SpaceView } from '@dunari/contracts/spaces';
 import { isOffline } from '../api/client';
 import { listSpaces, pullChanges, pushChanges } from '../api/spaces';
 import { type ExpenseWrite, expenseWrites } from '../lib/entryForms';
-import { goalDoneDrafts, goalEndDrafts, goalSaveDrafts } from '../lib/goals';
-import type { YearMonth } from '../lib/month';
+import {
+  goalDoneDrafts,
+  goalEndDrafts,
+  goalSaveDrafts,
+} from '../lib/goalDrafts';
+import { monthOf, type YearMonth } from '../lib/month';
 import { openingOf } from '../lib/objectives';
 import { accountStore } from '../auth/localAccount';
 import {
@@ -167,6 +171,12 @@ const putExpense = ({ id, fields }: ExpenseWrite): Draft => ({
 function actionsOf(store: SpaceStore): SpaceActions {
   const newId = () => coreConfig().randomUuid();
   const saved = () => store.getSnapshot().contributions;
+  const editIn = (month: YearMonth) => ({
+    month,
+    today: monthOf(new Date()),
+    contributions: saved(),
+    newId,
+  });
   return {
     saveExpense: (original, fields, month) =>
       void store.apply(
@@ -181,9 +191,9 @@ function actionsOf(store: SpaceStore): SpaceActions {
         entries.map((fields) => putExpense({ id: newId(), fields })),
       ),
     saveGoal: (original, fields, month) =>
-      void store.apply(goalSaveDrafts(original, fields, month, saved(), newId)),
+      void store.apply(goalSaveDrafts(original, fields, editIn(month))),
     endGoal: (goal, month) =>
-      void store.apply(goalEndDrafts(goal, saved(), month)),
+      void store.apply(goalEndDrafts(goal, editIn(month))),
     setGoalDone: (goalId, month, amountCents) =>
       void store.apply(
         goalDoneDrafts(goalId, saved(), month, amountCents, newId),

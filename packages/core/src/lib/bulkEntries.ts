@@ -12,7 +12,9 @@ import { counted, plainText } from './text';
 
 export const BULK_TEXTS = {
   title: 'Novos gastos',
-  lead: 'Uma linha por gasto. Enter abre a próxima; colar da planilha preenche várias.',
+  keys: 'Teclado',
+  keysHint:
+    'Enter segue por nome, valor e categoria e abre o próximo gasto; numa linha vazia, vai para o botão de lançar. Tab passa por todos os campos. As setas andam entre campos, linhas e botões. Na categoria, digite para achar ou aperte espaço para abrir a lista. Colar de uma planilha preenche várias linhas.',
   name: 'Nome',
   amount: 'Valor',
   category: 'Categoria',
@@ -52,6 +54,7 @@ export function emptyBulkRow(key: string, previous?: BulkRow): BulkRow {
     ...emptyExpenseForm(),
     spentBy: previous?.spentBy ?? emptyExpenseForm().spentBy,
     categoryId: previous?.categoryId ?? null,
+    day: previous?.day ?? '',
     key,
   };
 }
@@ -66,6 +69,25 @@ export function isFull(rows: BulkRow[]): boolean {
 
 export function addRow(rows: BulkRow[], newKey: () => string): BulkRow[] {
   return isFull(rows) ? rows : [...rows, emptyBulkRow(newKey(), rows.at(-1))];
+}
+
+export function changeRow(
+  rows: BulkRow[],
+  key: string,
+  patch: Partial<BulkRow>,
+): BulkRow[] {
+  const at = rows.findIndex((row) => row.key === key);
+  if (at < 0) return rows;
+  const { day } = rows[at];
+  const follows = (row: BulkRow) => isBlankRow(row) && row.day === day;
+  const stop = rows.findIndex((row, index) => index > at && !follows(row));
+  const end = stop < 0 ? rows.length : stop;
+  return rows.map((row, index) => {
+    if (index === at) return { ...row, ...patch };
+    return patch.day !== undefined && index > at && index < end
+      ? { ...row, day: patch.day }
+      : row;
+  });
 }
 
 export function pasteInto(

@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { expense, income, SHARED, spaceValue } from '../../../testing/fixtures';
+import { LedgerFilterProvider } from '@dunari/core/sync/ledgerFilter';
 import { renderUi, wholeText } from '../../../testing/render';
 import { EntriesPage } from './EntriesPage';
 
@@ -37,7 +38,11 @@ function show(patch: Parameters<typeof spaceValue>[0] = {}) {
     ...patch,
   }) as never;
   const onMonth = vi.fn();
-  renderUi(<EntriesPage month="2026-02" onMonth={onMonth} />);
+  renderUi(
+    <LedgerFilterProvider>
+      <EntriesPage month="2026-02" onMonth={onMonth} />
+    </LedgerFilterProvider>,
+  );
   return onMonth;
 }
 
@@ -61,6 +66,60 @@ describe('EntriesPage', () => {
       '·AluguelMoradia · À vistaR$ 1.000,00',
     );
     expect(screen.queryByText('Feira')).toBeNull();
+  });
+
+  it('splits what repeats every month from what is only of this one', () => {
+    show({
+      expenses: [
+        ...EXPENSES,
+        expense({ id: 'x', startMonth: '2026-02', name: 'Cinema', day: 3 }),
+        expense({ id: 'n1', startMonth: '2026-01', name: 'Internet' }),
+        expense({ id: 'n2', startMonth: '2026-02', name: 'Internet' }),
+      ],
+    });
+
+    const [ledger] = screen.getAllByRole('list');
+    expect(Array.from(ledger.children).map((row) => row.textContent)).toEqual([
+      'Todo mêsR$ 1.000,00',
+      '·InternetMoradia · À vistaR$ 1.000,00',
+      'ParcelasR$ 1.000,00',
+      '28SofáMoradia · Parcela 2 de 3R$ 1.000,00',
+      'Só deste mêsR$ 1.000,00',
+      '03CinemaMoradia · À vistaR$ 1.000,00',
+    ]);
+  });
+
+  it('has no group heading when there is only one', () => {
+    show();
+    expect(screen.queryByRole('heading', { level: 3 })).toBeNull();
+  });
+
+  it('orders the expenses as picked', async () => {
+    show({
+      expenses: [
+        expense({ id: 'a', startMonth: '2026-02', name: 'Bar', day: 1 }),
+        expense({
+          id: 'b',
+          startMonth: '2026-02',
+          name: 'Tênis',
+          day: 2,
+          totalCents: 900000,
+        }),
+      ],
+    });
+    const names = () =>
+      screen
+        .getAllByRole('button', { name: /Bar|Tênis/ })
+        .map((row) => row.querySelector('strong')?.textContent);
+    expect(names()).toEqual(['Bar', 'Tênis']);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Ordenar por: Primeiros dias' }),
+    );
+    fireEvent.click(
+      await screen.findByRole('menuitem', { name: 'Maior valor' }),
+    );
+    expect(names()).toEqual(['Tênis', 'Bar']);
   });
 
   it('adds who spent when the space is shared', () => {

@@ -15,7 +15,7 @@ import { MotionList } from '../../components/MotionList';
 import { Meter } from '../../components/Meter';
 import { ObjectiveModal } from '../../components/ObjectiveModal';
 import { Card } from '../../components/PageHeader';
-import { useEntryTarget } from '../../components/useEntryModal';
+import { Targeted, useEntryTarget } from '../../components/entryTarget';
 import { ICON_SIZE } from '../../theme';
 
 function ObjectiveItem({
@@ -101,19 +101,27 @@ export function ObjectivesCard({ month }: { month: YearMonth }) {
         <IconPlus aria-hidden size={ICON_SIZE.sm} />
         {OBJECTIVE_TEXTS.add}
       </button>
-      <ObjectiveModal
-        opened={editing.target.opened}
-        turn={editing.target.turn}
-        objective={editing.target.item}
-        onClose={editing.close}
-      />
-      <DepositModal
-        opened={depositing.target.opened}
-        turn={depositing.target.turn}
-        objective={depositing.target.item}
-        month={month}
-        onClose={depositing.close}
-      />
+      <Targeted target={editing}>
+        {({ opened, turn, item }) => (
+          <ObjectiveModal
+            opened={opened}
+            turn={turn}
+            objective={item}
+            onClose={editing.close}
+          />
+        )}
+      </Targeted>
+      <Targeted target={depositing}>
+        {({ opened, turn, item }) => (
+          <DepositModal
+            opened={opened}
+            turn={turn}
+            objective={item}
+            month={month}
+            onClose={depositing.close}
+          />
+        )}
+      </Targeted>
     </Card>
   );
 }

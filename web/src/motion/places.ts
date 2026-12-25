@@ -50,31 +50,40 @@ function placedWith(element: HTMLElement, width: number): Place {
   return place;
 }
 
-export function move(
-  element: HTMLElement,
-  was: Place,
-  now: Place,
+export interface Step {
+  element: HTMLElement;
+  was: Place;
+  now: Place;
+}
+
+export function moveAll(
+  steps: Step[],
   timing: KeyframeAnimationOptions = MOVING,
 ) {
-  const offset = offsetOf(element);
-  settle(element, MOVE);
-  const resized = was.width !== now.width;
-  const start = resized ? placedWith(element, was.width) : now;
-  const x = was.left - start.left + offset.x;
-  const y = was.top - start.top + offset.y;
-  if (x === 0 && y === 0 && !resized) return;
-  play(
-    element,
-    MOVE,
-    [
-      {
-        transform: `translate(${x}px, ${y}px)`,
-        ...(resized && sized(was.width)),
-      },
-      { transform: 'none', ...(resized && sized(now.width)) },
-    ],
-    timing,
+  const offsets = steps.map(({ element }) => offsetOf(element));
+  steps.forEach(({ element }) => settle(element, MOVE));
+  const starts = steps.map(({ element, was, now }) =>
+    was.width === now.width ? now : placedWith(element, was.width),
   );
+  steps.forEach(({ element, was, now }, index) => {
+    const start = starts[index];
+    const resized = was.width !== now.width;
+    const x = was.left - start.left + offsets[index].x;
+    const y = was.top - start.top + offsets[index].y;
+    if (x === 0 && y === 0 && !resized) return;
+    play(
+      element,
+      MOVE,
+      [
+        {
+          transform: `translate(${x}px, ${y}px)`,
+          ...(resized && sized(was.width)),
+        },
+        { transform: 'none', ...(resized && sized(now.width)) },
+      ],
+      timing,
+    );
+  });
 }
 
 export function enter(element: HTMLElement, from = SMALL) {

@@ -44,6 +44,22 @@ describe('useListMotion', () => {
     );
   });
 
+  it('leaves alone the rows that start and end off the screen', () => {
+    const played = stubMotion();
+    const many = Array.from({ length: 60 }, (_, index) => `row ${index}`);
+    const { rerender } = render(<List items={many} />);
+    rerender(
+      <List
+        items={[many[1], many[0], ...many.slice(2, 58), 'row 59', 'row 58']}
+      />,
+    );
+
+    expect(played.map(({ element }) => element.textContent)).toEqual([
+      'row 1',
+      'row 0',
+    ]);
+  });
+
   it('fades a new row in and leaves the still ones alone', () => {
     const played = stubMotion();
     const { rerender } = render(<List items={['a']} />);

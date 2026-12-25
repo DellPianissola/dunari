@@ -1,5 +1,5 @@
 import { type FormEvent, useId, useState } from 'react';
-import { Modal, TextInput } from '@mantine/core';
+import { Modal, Select, TextInput } from '@mantine/core';
 import type { GoalView } from '@dunari/contracts/ledger';
 import { ENTRY_TEXTS, NAME_MAX_LENGTH } from '@dunari/core/lib/entryForms';
 import {
@@ -8,13 +8,19 @@ import {
   GOAL_TEXTS,
   type GoalFormValues,
   goalFormOf,
+  goalLabels,
   goalTargetCents,
+  isPastEdit,
+  pastEditHint,
+  repeatOptions,
+  untilOptions,
 } from '@dunari/core/lib/goals';
-import { monthLabel, type YearMonth } from '@dunari/core/lib/month';
+import { formatCents } from '@dunari/core/lib/money';
+import { monthLabel, monthOf, type YearMonth } from '@dunari/core/lib/month';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
-import { Cents } from './Cents';
 import { EntryFooter } from './EntryFormParts';
 import { Info } from './Info';
+import { Segmented } from './Segmented';
 
 interface FormProps {
   month: YearMonth;
@@ -26,11 +32,12 @@ interface FormProps {
 function GoalForm({ month, incomeCents, goal, onClose }: FormProps) {
   const { saveGoal, endGoal } = useSpace();
   const [values, setValues] = useState<GoalFormValues>(() =>
-    goal ? goalFormOf(goal) : emptyGoalForm(),
+    goal ? goalFormOf(goal, month) : emptyGoalForm(month),
   );
   const set = (patch: Partial<GoalFormValues>) =>
     setValues((current) => ({ ...current, ...patch }));
   const ruleId = useId();
+  const past = isPastEdit(goal, month, monthOf(new Date()));
   const built = buildGoal(values, month, goal);
   const fields = 'fields' in built ? built.fields : null;
 
@@ -84,18 +91,42 @@ function GoalForm({ month, incomeCents, goal, onClose }: FormProps) {
         </div>
       </div>
 
+      {past ? (
+        <p className="dunari-caption">{pastEditHint(month)}</p>
+      ) : (
+        <fieldset>
+          <legend>{GOAL_TEXTS.repeat}</legend>
+          <Segmented
+            label={GOAL_TEXTS.repeat}
+            options={repeatOptions(month, goal)}
+            value={values.repeat}
+            onChange={(repeat) => set({ repeat })}
+          />
+        </fieldset>
+      )}
+      {!past && values.repeat === 'UNTIL' && (
+        <Select
+          label={GOAL_TEXTS.until}
+          size="md"
+          allowDeselect={false}
+          data={untilOptions(month, values.until)}
+          value={values.until}
+          onChange={(until) => set({ until: until ?? values.until })}
+        />
+      )}
+
       <div className="dunari-goal-preview" data-ready={fields ? '' : undefined}>
         <span>
           <strong>{monthLabel(month)}</strong>
         </span>
         <span className="dunari-figure" data-size="lg">
-          <Cents value={fields ? goalTargetCents(fields, incomeCents) : 0} />
+          {formatCents(fields ? goalTargetCents(fields, incomeCents) : 0)}
         </span>
       </div>
 
       <EntryFooter
         missing={'missing' in built ? built.missing : null}
-        labels={GOAL_TEXTS}
+        labels={goalLabels(past, month)}
         onRemove={
           goal
             ? () => {
