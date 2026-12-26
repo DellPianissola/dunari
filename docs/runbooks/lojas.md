@@ -1,8 +1,9 @@
 # Publicar nas lojas
 
-Estado em 2026-12-24: **nada publicado**. No Google Play, o app está criado como **pago**, com parte
-dos formulários salva e nada enviado para revisão; o primeiro build Android (1.0.0, código 2) está
-pronto no Expo. Na App Store, nada começou. Contas, termos e formulários são do dono.
+Estado em 2026-12-25: **nada público**. No Google Play, o app está criado como **pago**, e a 1.1.0
+(código 3), que saiu da `main`, está no teste interno. Nada foi enviado para revisão. As declarações
+e os textos e imagens da página estão salvos. Faltam a conta do comerciante, o preço e o teste
+fechado. Na App Store, nada começou. Contas, termos e formulários são do dono.
 
 ## Antes
 
@@ -11,8 +12,13 @@ pronto no Expo. Na App Store, nada começou. Contas, termos e formulários são 
   pago**; dá para cobrar dentro dele depois.
 - Traçado da marca aprovado (ADR 0009): os ícones em `mobile/assets/` saíram dele.
 - App conferido num aparelho Android e num iPhone, inclusive exclusão de conta.
-- Contas: Apple Developer Program (anual), Google Play Console (taxa única) e Expo. Conta pessoal
-  nova no Google Play exige teste fechado antes da produção; conferir a regra atual no Console.
+- Contas: Apple Developer Program (anual), Google Play Console (taxa única) e Expo.
+- Teste fechado no Google Play, exigido antes da produção: 12 pessoas inscritas por 14 dias seguidos
+  ([regra](https://support.google.com/googleplay/android-developer/answer/14151465)). **Com o app pago,
+  elas precisam comprá-lo**; de graça só no teste interno, que não conta para as 12. Quem está no interno
+  sai dele antes de entrar no fechado
+  ([regra](https://support.google.com/googleplay/android-developer/answer/9845334)). Como cobrar nesse
+  teste está em aberto (ADR 0010).
 
 ## Configurar o EAS
 
@@ -34,9 +40,13 @@ pronto no Expo. Na App Store, nada começou. Contas, termos e formulários são 
    npx eas-cli@28 build --profile production --platform ios
    ```
 
-4. O primeiro envio ao Google Play também é manual, pelo Console. Depois, `eas credentials` guarda
-   a chave de serviço do Google e a chave da App Store Connect.
-5. No GitHub, o segredo `EXPO_TOKEN`.
+4. No projeto no Expo, em **Credentials**, as chaves das lojas:
+   - Google: **feita**. É a mesma do Citria (`citria-play-publisher`), com acesso no Dunari só a
+     rascunho e faixas de teste.
+   - App Store Connect: **falta**.
+5. No GitHub, o segredo `EXPO_TOKEN`: **feito**.
+
+O envio pelo workflow ainda não rodou nenhuma vez; a 1.1.0 subiu à mão.
 
 Daí em diante: Actions → **App release** → `production`, na `main`. Com `submit`, o build vai para o
 TestFlight e para a faixa interna do Google Play, como rascunho. Promover para o público é sempre
@@ -61,19 +71,18 @@ Têm de dizer o mesmo que `legal/privacidade.html`. Mudou a coleta, mudam os tr�
 | Criptografia (Apple) | Só a isenta; já declarado no `app.config.ts` |
 
 As duas lojas pedem uma **conta de teste** para a revisão. O deploy cria (ADR 0003), com
-lançamentos inventados, a partir de duas variáveis do `.env` da VPS:
-
-```bash
-REVIEW_EMAIL=revisor@<domínio>
-REVIEW_PASSWORD='<senha só desta conta>'
-```
+lançamentos inventados. O e-mail e a senha são fixos e públicos, em `compose.prod.yaml`
+(`REVIEW_EMAIL` e `REVIEW_PASSWORD`); quem definir as duas no `.env` da VPS usa outros.
 
 O endereço não precisa existir: nenhum e-mail é enviado para ele. Depois de `bash ./start.sh prod`,
 a última linha
 `[review-account]` diz `created`, `password-changed` ou `unchanged`; se a conta não ficou pronta, sai
 um `WARNING` com o motivo. São esses dois valores que vão em Detalhes do login.
 
-**Trocar o e-mail ou esvaziar as duas variáveis exclui a conta** no próximo deploy.
+**Trocar o e-mail, ou deixar as duas variáveis vazias no `.env`, exclui a conta** no próximo deploy.
+
+Como o login é público, qualquer pessoa pode mexer nos lançamentos ou excluir a conta: confira se ela
+entra antes de enviar para revisão. Se tiver sido excluída, um deploy a recria.
 
 ## Ficha
 
@@ -97,4 +106,11 @@ um `WARNING` com o motivo. São esses dois valores que vão em Detalhes do login
   >
   > O Dunari não se conecta ao seu banco e não movimenta dinheiro.
 
-- **Capturas de tela**: faltam. Tirar de um aparelho com a conta de teste, nunca com dado real.
+- **Ícone e banner**: `mobile/store/icon.png` (512 × 512) e `mobile/store/feature.png` (1024 × 500).
+- **Capturas de tela**: `mobile/store/phone-1.png` a `phone-6.png` (1080 × 1920), do app 1.1.0 com os
+  dados de exemplo; nunca usar dado real. A 2 e a 6 foram refeitas depois do envio: falta trocá-las no
+  Console.
+- **Refazer as capturas**: numa cópia do repositório, instalar `react-native-web`, tirar o
+  `expo-secure-store` e a base local de `mobile/src/runtime.ts` e rodar `npx expo export --platform web`.
+  Servir `mobile/dist` com uma API falsa que devolve o `sampleLedger` do backend, e capturar no Edge sem
+  janela em 405 × 720 com escala 8/3.

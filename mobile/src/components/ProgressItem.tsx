@@ -18,7 +18,7 @@ interface Props {
   percent: number;
   finished: string | null;
   start: string;
-  end: string;
+  end?: string;
   onPress: () => void;
   children?: ReactNode;
 }

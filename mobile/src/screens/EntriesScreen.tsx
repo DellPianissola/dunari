@@ -26,6 +26,7 @@ export function EntriesScreen({
 }: Props) {
   return (
     <ScreenScroll
+      sortable
       navigator={<MonthNavigator month={month} onChange={onMonth} />}
     >
       <Button

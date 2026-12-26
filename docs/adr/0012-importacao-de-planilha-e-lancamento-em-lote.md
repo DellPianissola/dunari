@@ -58,8 +58,13 @@ por gasto.
 
 - "Novo gasto" na web abre uma grade, uma linha por gasto, que grava todas num lote só. O
   formulário de um gasto ficou só para editar.
-- Linha nova entra pelo botão "Adicionar gasto" ou por Enter na última, e herda a categoria e
-  quem gastou da anterior.
+- Linha nova entra pelo botão "Adicionar gasto" ou pelo teclado, e herda a categoria, o dia e
+  quem gastou da anterior. Dia digitado depois também desce para as linhas em branco logo abaixo.
+- **Tudo pelo teclado** (2026-12-25, a pedido do dono). Enter segue pelo obrigatório (nome, valor,
+  categoria) e abre a próxima linha; numa linha vazia no fim, leva ao botão de lançar; Ctrl+Enter
+  lança. Tab passa por todos os campos e, no último, abre outra linha. As setas andam entre
+  campos e linhas quando o cursor está na ponta do texto e a lista está fechada, e entre a grade e os botões. Nas listas,
+  digitar filtra pelo começo do nome e Enter, Tab ou seta para o lado ficam com a opção marcada.
 - Parcelamento que já começou: `3/10` na coluna de parcelas lança a partir da parcela 3.
 - Colar linhas copiadas de uma planilha preenche a grade: o valor, o nome, a categoria pelo
   nome e o dia são reconhecidos em qualquer ordem de coluna. O único número da linha é o
@@ -78,7 +83,8 @@ por gasto.
 ## Em aberto
 
 - **Fixos como recorrentes?** Vieram como um gasto à vista por mês, fiel ao histórico. Juntar
-  os que se repetem num gasto recorrente economiza linhas, mas muda de valor mês a mês.
+  os que se repetem num gasto recorrente economiza linhas, mas muda de valor mês a mês. Enquanto
+  isso, a tela de Lançamentos já os mostra como "Todo mês" (ADR 0009).
 - **Investimento que também está nos fixos** contaria duas vezes na planilha; aqui a meta não
   mexe no saldo, mas o gasto fixo continua valendo. O dono confere depois de importar.
 - **Outros formatos de planilha** não são reconhecidos: o leitor conhece os cabeçalhos desta.

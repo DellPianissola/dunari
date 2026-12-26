@@ -4,6 +4,7 @@ import {
   bulkStatus,
   bulkSummary,
   addRow,
+  changeRow,
   BULK_TEXTS,
   type BulkRow,
   emptyBulkRow,
@@ -49,13 +50,14 @@ const row = (over: Partial<BulkRow> = {}): BulkRow => ({
 });
 
 describe('rows', () => {
-  it('starts blank and keeps who spent and the category of the row above', () => {
-    const above = row({ spentBy: 'paul' });
+  it('starts blank and keeps the day, who spent and the category of the row above', () => {
+    const above = row({ spentBy: 'paul', day: '10' });
     expect(isBlankRow(emptyBulkRow('a'))).toBe(true);
     expect(emptyBulkRow('b', above)).toMatchObject({
       key: 'b',
       name: '',
       amount: '',
+      day: '10',
       spentBy: 'paul',
       categoryId: 'market',
     });
@@ -69,6 +71,26 @@ describe('rows', () => {
       categoryId: 'market',
       spentBy: 'paul',
     });
+  });
+
+  it('repeats a typed day on the blank rows right below', () => {
+    const rows = [
+      row({ key: 'a' }),
+      emptyBulkRow('b'),
+      emptyBulkRow('c'),
+      row({ key: 'd' }),
+      emptyBulkRow('e'),
+    ];
+    const days = (list: BulkRow[]) => list.map((item) => item.day);
+    const typed = changeRow(changeRow(rows, 'a', { day: '1' }), 'a', {
+      day: '10',
+    });
+    expect(days(typed)).toEqual(['10', '10', '10', '', '']);
+
+    const own = changeRow(typed, 'b', { day: '12' });
+    expect(days(own)).toEqual(['10', '12', '12', '', '']);
+    expect(days(changeRow(own, 'a', { day: '9' }))[1]).toBe('12');
+    expect(days(changeRow(own, 'a', { name: 'Pão' }))).toEqual(days(own));
   });
 
   it('puts what was pasted where the cursor is, over a blank row', () => {

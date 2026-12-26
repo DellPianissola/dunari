@@ -13,8 +13,8 @@ Os perfis de loja entraram na Fase 5.
   `packages/core` (ADR 0001, 0009).
 - Compose de dev e de produção, entrypoints, dois papéis no banco (ADR 0011).
 - Hooks de git, prettier, ESLint por pacote e CI.
-- CD escrito e desligado: `deploy.yml` só entra na VPS com a variável `DEPLOY_ENABLED`
-  (`docs/runbooks/deploy.md`).
+- CD ligado em 2026-12-25 pela variável `DEPLOY_ENABLED` (`docs/runbooks/deploy.md`); falta o primeiro
+  deploy por ele.
 - Logo em vetor (pendência da ADR 0009).
 
 ## Fase 1 — Conta e espaço
@@ -69,7 +69,8 @@ Adiantada em parte em 2026-12-20, a pedido do dono.
 
 ## Fase 5 — Abrir ao público
 
-Web e API no ar desde 2026-12-24 (`docs/runbooks/deploy.md`); nada nas lojas.
+Web e API no ar desde 2026-12-24 (`docs/runbooks/deploy.md`); nada público nas lojas, e a 1.1.0 no
+teste interno do Google Play.
 
 - Landing pré-renderizada, uma travessia pelas dunas, e páginas legais (ADR 0010). Conferidas no
   navegador em tamanho de desktop, tablet e celular; falta num aparelho.

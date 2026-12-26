@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { canAnimate } from './flip';
-import { enter, GHOST, leave, move, type Place, placeOf } from './places';
+import { enter, GHOST, leave, moveAll, type Place, placeOf } from './places';
 
 const SLOT = 'data-motion';
 
@@ -45,7 +45,9 @@ export function slotMotion() {
         for (const [key, { element, place }] of now) {
           const was = before.get(key);
           if (!was) enter(element);
-          else if (was.element !== element) move(element, was.place, place);
+          else if (was.element !== element) {
+            moveAll([{ element, was: was.place, now: place }]);
+          }
         }
       }
       return () => {

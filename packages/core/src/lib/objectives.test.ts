@@ -57,7 +57,9 @@ describe('objectiveRows', () => {
       reached: false,
     });
     expect(row.deposits.map((item) => item.id)).toEqual(['d2', 'd1']);
-    expect(objectiveProgress(row)).toBe('R$ 3.333,33 de R$ 10.000,00');
+    expect(objectiveProgress(row)).toBe(
+      'R$\u00a03.333,33 de R$\u00a010.000,00',
+    );
   });
 
   it('stops at the target when more than it was saved', () => {

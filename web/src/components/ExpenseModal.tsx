@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import { Modal, SegmentedControl, TextInput } from '@mantine/core';
+import { Modal, TextInput } from '@mantine/core';
 import type { ExpenseView } from '@dunari/contracts/ledger';
 import { offeredCategories } from '@dunari/core/lib/categories';
 import {
@@ -22,6 +22,7 @@ import {
   NameInput,
   SpenderChoices,
 } from './EntryFormParts';
+import { Segmented } from './Segmented';
 
 interface FormProps {
   month: YearMonth;
@@ -84,11 +85,11 @@ function ExpenseForm({ month, expense, onClose }: FormProps) {
 
       <fieldset>
         <legend>{ENTRY_TEXTS.kind}</legend>
-        <SegmentedControl
-          fullWidth
-          data={KIND_OPTIONS}
+        <Segmented
+          label={ENTRY_TEXTS.kind}
+          options={KIND_OPTIONS}
           value={values.kind}
-          onChange={(kind) => set({ kind: kind as ExpenseFormValues['kind'] })}
+          onChange={(kind) => set({ kind })}
         />
       </fieldset>
 

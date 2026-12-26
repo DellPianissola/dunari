@@ -5,11 +5,16 @@ import {
   emptyGoalForm,
   GOAL_TEXTS,
   goalFormOf,
+  goalLabels,
   goalsOfMonth,
   goalTargetCents,
+  isPastEdit,
+  pastEditHint,
+  repeatOptions,
+  untilOptions,
 } from '@dunari/core/lib/goals';
 import { formatCents } from '@dunari/core/lib/money';
-import { monthLabel, type YearMonth } from '@dunari/core/lib/month';
+import { monthLabel, monthOf, type YearMonth } from '@dunari/core/lib/month';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import {
   BORDER_WIDTH,
@@ -26,8 +31,11 @@ import {
   NameField,
   useFormValues,
 } from './EntrySheet';
+import { MutedLine } from './Card';
+import { Choice } from './Choice';
 import { Explained } from './Explained';
 import { FieldCell, FieldRow } from './FieldRow';
+import { Select } from './Select';
 import { TextField } from './TextField';
 
 interface Props {
@@ -54,8 +62,9 @@ function GoalForm({ goal, month, onClose }: Omit<Props, 'visible'>) {
   const { colors } = useTheme();
   const ledger = useSpace();
   const { values, set } = useFormValues(() =>
-    goal ? goalFormOf(goal) : emptyGoalForm(),
+    goal ? goalFormOf(goal, month) : emptyGoalForm(month),
   );
+  const past = isPastEdit(goal, month, monthOf(new Date()));
   const built = buildGoal(values, month, goal);
   const fields = 'fields' in built ? built.fields : null;
   const { incomeCents } = goalsOfMonth(ledger, month);
@@ -64,7 +73,7 @@ function GoalForm({ goal, month, onClose }: Omit<Props, 'visible'>) {
   return (
     <EntryForm
       built={built}
-      labels={GOAL_TEXTS}
+      labels={goalLabels(past, month)}
       onSave={(saved) => ledger.saveGoal(goal, saved, month)}
       onRemove={goal ? () => ledger.endGoal(goal, month) : undefined}
       onClose={onClose}
@@ -93,6 +102,24 @@ function GoalForm({ goal, month, onClose }: Omit<Props, 'visible'>) {
           />
         </FieldCell>
       </FieldRow>
+      {past ? (
+        <MutedLine text={pastEditHint(month)} />
+      ) : (
+        <Choice
+          label={GOAL_TEXTS.repeat}
+          options={repeatOptions(month, goal)}
+          value={values.repeat}
+          onChange={(repeat) => set({ repeat })}
+        />
+      )}
+      {!past && values.repeat === 'UNTIL' ? (
+        <Select
+          label={GOAL_TEXTS.until}
+          options={untilOptions(month, values.until)}
+          value={values.until}
+          onChange={(until) => set({ until })}
+        />
+      ) : null}
       <View
         style={[
           styles.preview,

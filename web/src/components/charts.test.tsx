@@ -1,6 +1,57 @@
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderUi } from '../../testing/render';
-import { AreaLine, Donut, PairedBars } from './charts';
+import { AreaLine, Donut, PairedBars, StackedBar } from './charts';
+
+const slice = (name: string, cents: number, color: string) => ({
+  key: name,
+  name,
+  cents,
+  color,
+  percent: 25,
+});
+const tip = () => document.querySelector('.dunari-tip');
+
+describe('chart values on hover', () => {
+  it('shows both bars of the month and hides on the way out', () => {
+    renderUi(
+      <PairedBars
+        rows={[{ label: 'JAN', title: 'Janeiro', first: 20000, second: 10000 }]}
+      />,
+    );
+    const month = screen.getByText('JAN').parentElement as HTMLElement;
+    expect(tip()).toBeEmptyDOMElement();
+    fireEvent.mouseEnter(month);
+    expect(tip()).toHaveTextContent('JaneiroEntradasR$ 200,00GastosR$ 100,00');
+    fireEvent.mouseLeave(month);
+    expect(tip()).toBeEmptyDOMElement();
+  });
+
+  it('shows the balance of the month under the pointer', () => {
+    const { container } = renderUi(
+      <AreaLine
+        values={[100, -5000]}
+        labels={['A', 'B']}
+        titles={['Janeiro', 'Fevereiro']}
+        highlight={0}
+      />,
+    );
+    fireEvent.mouseEnter(container.querySelectorAll('.dunari-area-zone')[1]);
+    expect(tip()).toHaveTextContent('Fevereiro-R$ 50,00');
+    expect(container.querySelector('.dunari-area-hover')).not.toBeNull();
+  });
+
+  it.each([
+    ['donut', Donut, 'circle[stroke="red"]'],
+    ['stacked bar', StackedBar, '.dunari-stacked span'],
+  ])('names the slice of the %s', (_, Chart, part) => {
+    const { container } = renderUi(
+      <Chart slices={[slice('Moradia', 30000, 'red')]} />,
+    );
+    fireEvent.mouseEnter(container.querySelector(part) as Element);
+    expect(tip()).toHaveTextContent('MoradiaR$ 300,0025%');
+  });
+});
 
 describe('AreaLine', () => {
   it('puts the dot on the highlighted month, not on the last one', () => {
@@ -8,6 +59,7 @@ describe('AreaLine', () => {
       <AreaLine
         values={[0, 150, 100, 50, 0]}
         labels={['A', 'B', 'C', 'D', 'E']}
+        titles={['Aa', 'Bb', 'Cc', 'Dd', 'Ee']}
         highlight={1}
       />,
     );
@@ -19,7 +71,7 @@ describe('AreaLine', () => {
 
   it('draws no dot for a month the series does not have', () => {
     const { container } = renderUi(
-      <AreaLine values={[]} labels={[]} highlight={3} />,
+      <AreaLine values={[]} labels={[]} titles={[]} highlight={3} />,
     );
 
     expect(container.querySelector('.dunari-area-dot')).toBeNull();
@@ -31,9 +83,9 @@ describe('Donut', () => {
     const { container } = renderUi(
       <Donut
         slices={[
-          { key: 'a', value: 300, color: 'red' },
-          { key: 'b', value: 0, color: 'blue' },
-          { key: 'c', value: 100, color: 'green' },
+          slice('a', 300, 'red'),
+          slice('b', 0, 'blue'),
+          slice('c', 100, 'green'),
         ]}
       />,
     );
@@ -51,8 +103,8 @@ describe('PairedBars', () => {
     const { container } = renderUi(
       <PairedBars
         rows={[
-          { label: 'JAN', first: 200, second: 100 },
-          { label: 'FEV', first: 0, second: 50 },
+          { label: 'JAN', title: 'Janeiro', first: 200, second: 100 },
+          { label: 'FEV', title: 'Fevereiro', first: 0, second: 50 },
         ]}
       />,
     );

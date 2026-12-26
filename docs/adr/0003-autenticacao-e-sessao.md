@@ -103,12 +103,14 @@ Fora da primeira versão: login social, segundo fator, entrar por código.
 - O revisor da Play e da App Store precisa entrar sem ler e-mail nenhum. O entrypoint de produção
   roda `dist/sample-data/seed-review-account.cli.js`, ligado por `REVIEW_EMAIL` e
   `REVIEW_PASSWORD`. Falhar não derruba a API.
+- O login é fixo e público, em `compose.prod.yaml` (2026-12-25, a pedido do dono): a conta só alcança
+  o próprio espaço de exemplo e não troca de senha. O risco aceito é alguém mexer nela ou excluí-la.
 - A conta nasce confirmada e com um espaço de exemplo: gastos e entradas do ano corrente e do
   seguinte, aportes da meta e do objetivo só até o mês da criação. O exemplo entra uma vez só: o que
   o revisor mudar fica.
 - `users.review_account` marca a conta, e só esse comando liga a marca. Ele recusa o e-mail de uma
   conta sem ela, então um erro de digitação nunca troca a senha de uma pessoa.
-- A senha segue o `.env`: mudou, troca e encerra as sessões. Sem as variáveis, ou com outro
+- A senha segue a configuração: mudou, troca e encerra as sessões. Com as variáveis vazias, ou com outro
   e-mail, a conta antiga é excluída.
 - Conta marcada não recebe e-mail, nem o de recuperar a senha: o endereço pode não existir, e a
   devolução pesaria na reputação do domínio.

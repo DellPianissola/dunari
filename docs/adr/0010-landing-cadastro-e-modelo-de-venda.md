@@ -88,6 +88,8 @@ tabela.
 ## Em aberto
 
 - O preço.
+- **Teste fechado do Google Play**: com o app pago, os 12 testadores precisam comprá-lo
+  ([lojas.md](../runbooks/lojas.md)).
 - **Restrição do Google Play**: app publicado como gratuito não pode virar pago depois; o
   contrário pode. Se o caminho A for uma possibilidade real, a decisão vem antes da primeira
   publicação.

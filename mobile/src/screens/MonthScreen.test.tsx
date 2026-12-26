@@ -106,9 +106,9 @@ describe('MonthScreen', () => {
         .getAllByLabelText(/À vista|Todo mês/)
         .map((row) => row.props.accessibilityLabel),
     ).toEqual([
-      'Aluguel, Todo mês, R$ 2.170,00',
-      'Feira, À vista, R$ 300,00',
-      'Luz, À vista, R$ 200,00',
+      'Aluguel, Todo mês, R$\u00a02.170,00',
+      'Feira, À vista, R$\u00a0300,00',
+      'Luz, À vista, R$\u00a0200,00',
     ]);
   });
 
@@ -145,7 +145,7 @@ describe('MonthScreen', () => {
 
     expect(screen.getByLabelText('Gastos, R$ 300,00')).toBeOnTheScreen();
     expect(
-      screen.getByLabelText('Sobra depois das metas, R$ 2.680,00'),
+      screen.getByLabelText('Sobra depois das metas, R$ 3.530,00'),
     ).toBeOnTheScreen();
   });
 

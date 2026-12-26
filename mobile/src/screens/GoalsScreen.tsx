@@ -84,7 +84,7 @@ export function GoalsScreen({
             icon="plus"
           />
         }
-        aside={rows.length ? `${totals.percent}%` : undefined}
+        aside={totals.plannedCents > 0 ? `${totals.percent}%` : undefined}
       >
         <Rows
           style={styles.rows}

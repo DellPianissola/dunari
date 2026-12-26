@@ -1,6 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  contribution,
   expense,
   goal,
   income,
@@ -115,27 +116,29 @@ describe('MonthPage', () => {
     ).toHaveTextContent('R$ 1.050,00');
   });
 
-  it('shows what is left before and after the planned goals', () => {
+  it('shows what is left before and after what was set aside', () => {
     show({
       goals: [
         goal({ fixedCents: 20000 }),
         goal({ id: 'g2', fixedCents: 0, percentBps: 1000 }),
       ],
+      contributions: [contribution({ goalId: 'g2', amountCents: 10000 })],
     });
 
     const before = stat('Saldo do mês');
     const after = stat('Sobra depois das metas');
     expect(before).toHaveTextContent('R$ 850,00');
     expect(before).toHaveTextContent('Antes das metas');
-    expect(after).toHaveTextContent('R$ 350,00');
-    expect(after).toHaveTextContent('R$ 500,00 em 2 metas');
+    expect(after).toHaveTextContent('R$ 750,00');
+    expect(after).toHaveTextContent('R$ 100,00 guardados em 2 metas');
   });
 
   it('takes the goals from the whole balance while the ledger is filtered', () => {
     space.current = spaceValue({
       expenses: EXPENSES,
       incomes: INCOMES,
-      goals: [goal({ fixedCents: 20000 })],
+      goals: [goal()],
+      contributions: [contribution({ amountCents: 20000 })],
     }) as never;
     showOnlyMarket();
 
@@ -181,11 +184,11 @@ describe('MonthPage', () => {
     expect(
       biggest.getAllByRole('button').map((row) => row.textContent),
     ).toEqual([
-      'AluguelTodo mêsR$ 1.800,00',
-      'FeiraÀ vistaR$ 200,00',
-      'CaféÀ vistaR$ 50,00',
-      'InternetÀ vistaR$ 40,00',
-      'GásÀ vistaR$ 30,00',
+      'AluguelTodo mêsR$\u00a01.800,00',
+      'FeiraÀ vistaR$\u00a0200,00',
+      'CaféÀ vistaR$\u00a050,00',
+      'InternetÀ vistaR$\u00a040,00',
+      'GásÀ vistaR$\u00a030,00',
     ]);
   });
 
@@ -194,9 +197,9 @@ describe('MonthPage', () => {
 
     const rows = within(card('Quem gastou')).getAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
-      'Paul AtreidesR$ 1.800,0084%',
-      'ChaniR$ 200,009%',
-      'Os doisR$ 150,007%',
+      'Paul AtreidesR$\u00a01.800,0084%',
+      'ChaniR$\u00a0200,009%',
+      'Os doisR$\u00a0150,007%',
     ]);
     expect(rows.map((row) => row.querySelector('i')?.style.background)).toEqual(
       [

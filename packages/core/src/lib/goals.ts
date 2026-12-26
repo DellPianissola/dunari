@@ -1,16 +1,23 @@
 import type {
   ContributionView,
-  Draft,
   GoalFields,
   GoalView,
   IncomeView,
 } from '@dunari/contracts/ledger';
 import type { SpaceData } from '../sync/spaceStore';
-import { type Built, fieldsOf } from './entryForms';
+import type { Built } from './entryForms';
 import { monthIncomes, monthSummary } from './ledger';
 import { GOAL_LIMITS, LEDGER_LIMITS } from './limits';
 import { formatAmount, formatCents, parseCents } from './money';
-import { addMonths, monthsOfYear, type YearMonth } from './month';
+import {
+  addMonths,
+  monthLabel,
+  monthName,
+  monthsOfYear,
+  YEAR_RANGE,
+  type YearMonth,
+  yearOf,
+} from './month';
 import { counted } from './text';
 
 export const GOAL_TEXTS = {
@@ -25,18 +32,22 @@ export const GOAL_TEXTS = {
   percentPlaceholder: '0',
   rule: 'Quanto por mês',
   ruleHint: 'Use um valor fixo, uma parte das entradas ou os dois somados.',
+  repeat: 'Vale para',
+  until: 'Último mês',
+  everyMonth: 'Todo mês',
   planned: 'Planejado no mês',
   done: 'Guardado',
-  remaining: 'Falta',
   afterGoals: 'Sobra depois das metas',
   beforeGoals: 'Antes das metas',
   noGoals: 'Nenhuma meta neste mês',
-  lead: 'O que guardar todo mês. Para juntar um valor total, sem prazo, use um objetivo.',
+  lead: 'O que guardar no mês. Para juntar um valor total, sem prazo, use um objetivo.',
   save: 'Salvar meta',
   remove: 'Encerrar meta',
   removeHint:
     'A meta para de valer a partir deste mês. Os meses anteriores ficam como estão.',
   confirmRemove: 'Encerrar',
+  removePast: 'Tirar deste mês',
+  confirmRemovePast: 'Tirar',
   markDone: 'Marcar como cumprida',
   doneLabel: 'Quanto você já separou',
   met: 'Meta cumprida',
@@ -52,10 +63,16 @@ const BPS_PER_PERCENT = 100;
 const BPS_SCALE = 100 * BPS_PER_PERCENT;
 const PERCENT = /^\d{1,3}([.,]\d{1,2})?$/;
 
+export type GoalRepeat = 'ONCE' | 'UNTIL' | 'ALWAYS';
+
+const UNTIL_MONTHS = 24;
+
 export interface GoalFormValues {
   name: string;
   fixed: string;
   percent: string;
+  repeat: GoalRepeat;
+  until: YearMonth;
 }
 
 export interface GoalRow {
@@ -155,7 +172,7 @@ export function goalTotals(rows: GoalRow[]): GoalTotals {
 }
 
 export function leftAfterGoals(balanceCents: number, rows: GoalRow[]): number {
-  return balanceCents - goalTotals(rows).plannedCents;
+  return balanceCents - goalTotals(rows).doneCents;
 }
 
 export interface MonthGoals {
@@ -190,7 +207,7 @@ export function goalsOfMonth(
 
 export function goalsCaption(rows: GoalRow[]): string {
   if (rows.length === 0) return GOAL_TEXTS.noGoals;
-  return `${formatCents(goalTotals(rows).plannedCents)} em ${counted(rows.length, 'meta', 'metas')}`;
+  return `${formatCents(goalTotals(rows).doneCents)} guardados em ${counted(rows.length, 'meta', 'metas')}`;
 }
 
 export function yearGoals(
@@ -228,15 +245,86 @@ export function goalRule(
   return parts.join(' + ');
 }
 
-export function emptyGoalForm(): GoalFormValues {
-  return { name: '', fixed: '', percent: '' };
+function goalPeriod({ startMonth, endMonth }: GoalView): string {
+  if (endMonth === null) return GOAL_TEXTS.everyMonth;
+  const last = monthName(endMonth).toLowerCase();
+  return startMonth === endMonth
+    ? `Só em ${last}`
+    : `Até ${last} de ${yearOf(endMonth)}`;
 }
 
-export function goalFormOf(goal: GoalView): GoalFormValues {
+export function goalCaption(goal: GoalView): string {
+  const period = goalPeriod(goal);
+  return goal.percentBps > 0 ? `${goalRule(goal)} · ${period}` : period;
+}
+
+export function emptyGoalForm(month: YearMonth): GoalFormValues {
+  return {
+    name: '',
+    fixed: '',
+    percent: '',
+    repeat: 'ONCE',
+    until: addMonths(month, 1),
+  };
+}
+
+function repeatOf(goal: GoalView, month: YearMonth): GoalRepeat {
+  if (goal.endMonth === null) return 'ALWAYS';
+  return goal.endMonth === month ? 'ONCE' : 'UNTIL';
+}
+
+export function goalFormOf(goal: GoalView, month: YearMonth): GoalFormValues {
+  const repeat = repeatOf(goal, month);
   return {
     name: goal.name,
     fixed: goal.fixedCents > 0 ? formatAmount(goal.fixedCents) : '',
     percent: goal.percentBps > 0 ? percentText(goal.percentBps) : '',
+    repeat,
+    until:
+      repeat === 'UNTIL' && goal.endMonth ? goal.endMonth : addMonths(month, 1),
+  };
+}
+
+export function repeatOptions(
+  month: YearMonth,
+  original: GoalView | null,
+): { value: GoalRepeat; label: string }[] {
+  const running = original !== null && original.startMonth < month;
+  return [
+    { value: 'ONCE', label: running ? 'Até este mês' : 'Só este mês' },
+    { value: 'UNTIL', label: 'Até outro mês' },
+    { value: 'ALWAYS', label: GOAL_TEXTS.everyMonth },
+  ];
+}
+
+export function untilOptions(
+  month: YearMonth,
+  chosen: YearMonth,
+): { value: YearMonth; label: string }[] {
+  const months = Array.from({ length: UNTIL_MONTHS }, (_, at) =>
+    addMonths(month, at + 1),
+  ).filter((option) => yearOf(option) <= YEAR_RANGE.max);
+  return (months.includes(chosen) ? months : [...months, chosen]).map(
+    (value) => ({ value, label: monthLabel(value) }),
+  );
+}
+
+export const isPastEdit = (
+  goal: GoalView | null,
+  month: YearMonth,
+  today: YearMonth,
+): boolean => goal !== null && month < today;
+
+export const pastEditHint = (month: YearMonth): string =>
+  `O valor muda só em ${monthLabel(month).toLowerCase()}. Os outros meses ficam como estão.`;
+
+export function goalLabels(past: boolean, month: YearMonth) {
+  if (!past) return GOAL_TEXTS;
+  return {
+    save: GOAL_TEXTS.save,
+    remove: GOAL_TEXTS.removePast,
+    confirmRemove: GOAL_TEXTS.confirmRemovePast,
+    removeHint: `A meta sai só de ${monthLabel(month).toLowerCase()}, com o que foi guardado nele. Os outros meses ficam como estão.`,
   };
 }
 
@@ -246,6 +334,14 @@ function parsePercentBps(text: string): number | null {
   const [whole, fraction = ''] = clean.replace(',', '.').split('.');
   const bps = Number(whole) * BPS_PER_PERCENT + Number(fraction.padEnd(2, '0'));
   return bps > 0 && bps <= GOAL_LIMITS.maxPercentBps ? bps : null;
+}
+
+function endOf(
+  { repeat, until }: GoalFormValues,
+  month: YearMonth,
+): YearMonth | null {
+  if (repeat === 'ALWAYS') return null;
+  return repeat === 'ONCE' ? month : until;
 }
 
 export function buildGoal(
@@ -274,100 +370,9 @@ export function buildGoal(
       fixedCents,
       percentBps,
       startMonth: original?.startMonth ?? month,
-      endMonth: original?.endMonth ?? null,
+      endMonth: endOf(values, month),
     },
   };
-}
-
-const fromMonthOn = (
-  contributions: ContributionView[],
-  goalId: string,
-  month: YearMonth,
-): ContributionView[] =>
-  contributions.filter(
-    (item) => !item.deleted && item.goalId === goalId && item.month >= month,
-  );
-
-const removed = (items: ContributionView[]): Draft[] =>
-  items.map(({ id }) => ({ type: 'contribution.delete', id }));
-
-export function goalSaveDrafts(
-  original: GoalView | null,
-  fields: GoalFields,
-  month: YearMonth,
-  contributions: ContributionView[],
-  newId: () => string,
-): Draft[] {
-  if (!original) return [{ type: 'goal.put', id: newId(), data: fields }];
-  const startsNewTarget =
-    (fields.fixedCents !== original.fixedCents ||
-      fields.percentBps !== original.percentBps) &&
-    month > original.startMonth &&
-    (original.endMonth === null || month <= original.endMonth);
-  if (!startsNewTarget) {
-    return [{ type: 'goal.put', id: original.id, data: fields }];
-  }
-  const id = newId();
-  return [
-    {
-      type: 'goal.put',
-      id: original.id,
-      data: {
-        ...fieldsOf(original),
-        name: fields.name,
-        endMonth: addMonths(month, -1),
-      },
-    },
-    { type: 'goal.put', id, data: { ...fields, startMonth: month } },
-    ...fromMonthOn(contributions, original.id, month).map((item): Draft => ({
-      type: 'contribution.put',
-      id: item.id,
-      data: { goalId: id, month: item.month, amountCents: item.amountCents },
-    })),
-  ];
-}
-
-export function goalEndDrafts(
-  goal: GoalView,
-  contributions: ContributionView[],
-  month: YearMonth,
-): Draft[] {
-  if (month <= goal.startMonth) {
-    return [
-      ...removed(fromMonthOn(contributions, goal.id, goal.startMonth)),
-      { type: 'goal.delete', id: goal.id },
-    ];
-  }
-  return [
-    ...removed(fromMonthOn(contributions, goal.id, month)),
-    {
-      type: 'goal.put',
-      id: goal.id,
-      data: { ...fieldsOf(goal), endMonth: addMonths(month, -1) },
-    },
-  ];
-}
-
-export function goalDoneDrafts(
-  goalId: string,
-  contributions: ContributionView[],
-  month: YearMonth,
-  amountCents: number,
-  newId: () => string,
-): Draft[] {
-  const mine = contributions.filter(
-    (item) => !item.deleted && item.goalId === goalId && item.month === month,
-  );
-  if (amountCents <= 0) return removed(mine);
-  const [kept, ...extra] = mine;
-  return [
-    ...removed(extra),
-    {
-      type: 'contribution.put',
-      id: kept?.id ?? newId(),
-      data: { goalId, month, amountCents },
-    },
-  ];
 }
 
 function parseDoneCents(text: string): number | null {

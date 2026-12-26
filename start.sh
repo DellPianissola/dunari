@@ -126,13 +126,11 @@ if [ "$MODE" = "prod" ]; then
     exit 1
   fi
 
-  if [ -n "${REVIEW_EMAIL:-}${REVIEW_PASSWORD:-}" ]; then
-    review=$(docker logs dunari-api 2>&1 | grep -F '[review-account]' | tail -n 1 || true)
-    case "$review" in
-      *' created' | *' unchanged' | *' password-changed') echo "$review" ;;
-      *) echo "WARNING: the store review account is not ready. ${review:-docker logs dunari-api says nothing about it.}" >&2 ;;
-    esac
-  fi
+  review=$(docker logs dunari-api 2>&1 | grep -F '[review-account]' | tail -n 1 || true)
+  case "$review" in
+    *' created' | *' unchanged' | *' password-changed' | *' closed') echo "$review" ;;
+    *) echo "WARNING: the store review account is not ready. ${review:-docker logs dunari-api says nothing about it.}" >&2 ;;
+  esac
 
   echo
   echo "Up and running (prod)."

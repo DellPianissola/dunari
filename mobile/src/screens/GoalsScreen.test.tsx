@@ -61,11 +61,10 @@ describe('GoalsScreen', () => {
     expect(screen.getByLabelText('Planejado, R$ 1.150,00')).toBeOnTheScreen();
     expect(screen.getByLabelText('Guardado, R$ 300,00')).toBeOnTheScreen();
     expect(
-      screen.getByLabelText('Sobra depois das metas, R$ 3.180,00'),
+      screen.getByLabelText('Sobra depois das metas, R$ 4.030,00'),
     ).toBeOnTheScreen();
     expect(screen.getByText('Metas do mês')).toBeOnTheScreen();
     expect(screen.getAllByText('26%')).toHaveLength(2);
-    expect(screen.getByText('Falta R$ 850,00')).toBeOnTheScreen();
     expect(screen.getByRole('progressbar', { name: 'Reserva' })).toHaveProp(
       'accessibilityValue',
       { min: 0, max: 100, now: 26 },
@@ -157,7 +156,7 @@ describe('GoalsScreen', () => {
 
     await fireEvent.press(
       screen.getByLabelText(
-        'Reserva, R$ 500,00 + 10% das entradas, R$ 1.150,00',
+        'Reserva, R$ 500,00 + 10% das entradas · Todo mês, R$ 1.150,00',
       ),
     );
     expect(onEditGoal).toHaveBeenCalledWith(goal);
@@ -176,7 +175,7 @@ describe('GoalsScreen', () => {
     await fireEvent.press(
       screen.getByRole('button', { name: 'Informação: Metas do mês' }),
     );
-    expect(screen.getByText(/O que guardar todo mês/)).toBeOnTheScreen();
+    expect(screen.getByText(/O que guardar no mês/)).toBeOnTheScreen();
     expect(screen.queryByText('0%')).toBeNull();
   });
 

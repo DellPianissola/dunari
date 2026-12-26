@@ -50,16 +50,16 @@ describe('YearPage', () => {
     show();
 
     expect(cells('Janeiro').map((cell) => cell.textContent)).toEqual([
-      'R$ 1.000,00',
-      'R$ 1.500,00',
-      '-R$ 500,00',
-      '-R$ 500,00',
+      'R$\u00a01.000,00',
+      'R$\u00a01.500,00',
+      '-R$\u00a0500,00',
+      '-R$\u00a0500,00',
     ]);
     expect(cells('Fevereiro').map((cell) => cell.textContent)).toEqual([
-      'R$ 1.000,00',
-      'R$ 400,00',
-      'R$ 600,00',
-      'R$ 100,00',
+      'R$\u00a01.000,00',
+      'R$\u00a0400,00',
+      'R$\u00a0600,00',
+      'R$\u00a0100,00',
     ]);
   });
 

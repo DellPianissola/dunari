@@ -1,6 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { freezeToday, THIS_MONTH } from '../../testing/clock';
 import { renderScreen } from '../../testing/render';
+import { choose } from '../../testing/select';
 import { goalView, incomeView, spaceValue } from '../../testing/space';
 import { GoalSheet } from './GoalSheet';
 
@@ -8,10 +10,11 @@ jest.mock('@dunari/core/sync/SpaceContext', () => ({
   useSpace: jest.fn(),
 }));
 
-const MONTH = '2026-12';
+const MONTH = THIS_MONTH;
 const space = spaceValue({ incomes: [incomeView()] });
 const button = (name: string) => screen.getByRole('button', { name });
 
+freezeToday();
 beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(useSpace).mockReturnValue(space);
@@ -44,11 +47,43 @@ describe('GoalSheet', () => {
         fixedCents: 50000,
         percentBps: 1000,
         startMonth: MONTH,
-        endMonth: null,
+        endMonth: MONTH,
       },
       MONTH,
     );
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('repeats a goal up to a chosen month', async () => {
+    await renderScreen(
+      <GoalSheet visible goal={null} month={MONTH} onClose={jest.fn()} />,
+    );
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Casa');
+    await fireEvent.changeText(screen.getByLabelText('Valor fixo'), '500');
+    await fireEvent.press(screen.getByRole('radio', { name: 'Até outro mês' }));
+    await choose('Último mês', 'Março 2027');
+    await fireEvent.press(button('Salvar meta'));
+
+    expect(space.saveGoal).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({ endMonth: '2027-03' }),
+      MONTH,
+    );
+  });
+
+  it('says that a month that has passed changes alone', async () => {
+    await renderScreen(
+      <GoalSheet
+        visible
+        goal={goalView()}
+        month="2026-11"
+        onClose={jest.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/muda só em novembro 2026/)).toBeOnTheScreen();
+    expect(screen.queryByRole('radio', { name: 'Todo mês' })).toBeNull();
+    expect(button('Tirar deste mês')).toBeOnTheScreen();
   });
 
   it('refuses a share of the incomes above the whole', async () => {

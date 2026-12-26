@@ -37,7 +37,14 @@ medida. A marca aprovada existe só como PNG.
   gráfico ou formulário.
 - **Navegação**: quatro destinos (Mês, Lançamentos, Ano e Metas, ADR 0008). App com barra
   inferior; web com barra lateral a partir de ~900 px e a mesma barra inferior abaixo disso.
+- **Lançamentos em grupos** (2026-12-25, a pedido do dono): "Todo mês", "Parcelas" e "Só deste mês",
+  com o total de cada um. Gasto à vista sem dia que se repete, com o mesmo nome e categoria, no mês
+  anterior ou no seguinte entra em "Todo mês": é como os fixos da planilha chegam (ADR 0012). A
+  ordem escolhida vale dentro de cada grupo e volta ao padrão quando o app reabre.
+- **Título, período e filtros ficam presos no topo** ao rolar; na web, só a partir de 901 px, e
+  com eles o cabeçalho de "Gastos do mês" (total e ordenação).
 - **Web**: Mantine com tema derivado dos tokens. **App**: `StyleSheet` com hook de tema.
+- **Gráficos** mostram os valores ao passar o mouse na web (2026-12-25).
 - **Gráficos**: recharts (`@mantine/charts`) na web; `react-native-svg` no app, com a geometria
   pura no `core`.
 - **Movimento** curto e funcional, sempre atrás de "reduzir movimento". A exceção é a landing, em

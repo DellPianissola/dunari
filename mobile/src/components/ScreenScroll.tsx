@@ -16,10 +16,16 @@ const SCROLL_EVERY_MS = 50;
 interface Props {
   navigator: ReactNode;
   filtered?: boolean;
+  sortable?: boolean;
   children: ReactNode;
 }
 
-export function ScreenScroll({ navigator, filtered = true, children }: Props) {
+export function ScreenScroll({
+  navigator,
+  filtered = true,
+  sortable,
+  children,
+}: Props) {
   const { colors } = useTheme();
   const { status, sync } = useSpace();
   const [pulled, setPulled] = useState(false);
@@ -59,7 +65,7 @@ export function ScreenScroll({ navigator, filtered = true, children }: Props) {
             {/* A sticky child loses its own style to a wrapper: gap goes inside. */}
             <View testID={SCREEN_CONTROLS_ID} style={styles.controls}>
               {navigator}
-              {filtered ? <FilterBar /> : null}
+              {filtered ? <FilterBar sortable={sortable} /> : null}
             </View>
           </View>
           {children}

@@ -6,6 +6,7 @@ import {
   listedCategories,
 } from '@dunari/core/lib/categories';
 import { KIND_OPTIONS, NAME_MAX_LENGTH } from '@dunari/core/lib/entryForms';
+import { ENTRY_ORDER_TEXTS, ENTRY_ORDERS } from '@dunari/core/lib/entryGroups';
 import {
   FILTER_TEXTS,
   filtersLabel,
@@ -32,13 +33,13 @@ import {
 import { Button } from './Button';
 import { CATEGORY_ICON_NAMES } from './categoryIcons';
 import { Icon } from './Icon';
-import { SelectMany } from './Select';
+import { Select, SelectMany } from './Select';
 import { Sheet, SheetBody, SheetFooter } from './Sheet';
 
-export function FilterBar() {
+export function FilterBar({ sortable = false }: { sortable?: boolean }) {
   const { name, colors } = useTheme();
   const { categories, space } = useSpace();
-  const { filter, setFilter } = useLedgerFilter();
+  const { filter, setFilter, order, setOrder } = useLedgerFilter();
   const [open, setOpen] = useState(false);
   const count = pickedCount(filter);
   const active = count > 0;
@@ -111,6 +112,14 @@ export function FilterBar() {
         onClose={() => setOpen(false)}
       >
         <SheetBody>
+          {sortable ? (
+            <Select
+              label={ENTRY_ORDER_TEXTS.order}
+              options={[...ENTRY_ORDERS]}
+              value={order}
+              onChange={setOrder}
+            />
+          ) : null}
           <SelectMany
             label={FILTER_TEXTS.kind}
             placeholder={APP_TEXTS.any}

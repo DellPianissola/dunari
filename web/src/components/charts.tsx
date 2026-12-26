@@ -1,79 +1,155 @@
-import { type CSSProperties, useId } from 'react';
+import {
+  type CSSProperties,
+  type ReactElement,
+  type ReactNode,
+  useId,
+  useState,
+} from 'react';
+import { Tooltip } from '@mantine/core';
 import { barPercent, donutArcs } from '@dunari/core/lib/chart';
+import { GOAL_TEXTS } from '@dunari/core/lib/goals';
+import { formatCents } from '@dunari/core/lib/money';
+import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { color } from '../theme';
+import type { LegendRow } from './Legend';
 
-export interface Slice {
-  key: string;
-  value: number;
-  color: string;
+interface TipLine {
+  name?: string;
+  mark?: ReactNode;
+  cents: number;
+  percent?: number;
+}
+
+interface TipContent {
+  title?: string;
+  lines: TipLine[];
+}
+
+function ChartTip({
+  tip,
+  children,
+}: {
+  tip: TipContent | null;
+  children: ReactElement;
+}) {
+  return (
+    <Tooltip.Floating
+      disabled={!tip}
+      label={
+        tip && (
+          <>
+            {tip.title && <strong>{tip.title}</strong>}
+            {tip.lines.map(({ name, mark, cents, percent }, index) => (
+              <span key={index}>
+                {mark}
+                {name}
+                <b>{formatCents(cents)}</b>
+                {percent !== undefined && <small>{percent}%</small>}
+              </span>
+            ))}
+          </>
+        )
+      }
+    >
+      {children}
+    </Tooltip.Floating>
+  );
+}
+
+function useHovered() {
+  const [hovered, setHovered] = useState<number | null>(null);
+  const hover = (index: number) => ({
+    onMouseEnter: () => setHovered(index),
+    onMouseLeave: () => setHovered(null),
+  });
+  return { hovered, hover };
+}
+
+function sliceTip(slice: LegendRow | undefined): TipContent | null {
+  return slice
+    ? {
+        lines: [{ ...slice, mark: <i style={{ background: slice.color }} /> }],
+      }
+    : null;
 }
 
 const TAU = Math.PI * 2;
 const DONUT = { box: 100, radius: 38, size: 188, gap: 1.2, minArc: 0.4 };
 const AREA = { width: 600, height: 150, top: 12, bottom: 8, fillOpacity: 0.28 };
 
-export function Donut({ slices }: { slices: Slice[] }) {
+export function Donut({ slices }: { slices: LegendRow[] }) {
+  const { hovered, hover } = useHovered();
   const center = DONUT.box / 2;
   const length = TAU * DONUT.radius;
   const arcs = donutArcs(
-    slices.map((slice) => slice.value),
+    slices.map((slice) => slice.cents),
     length,
   );
 
   return (
-    <svg
-      aria-hidden
-      viewBox={`0 0 ${DONUT.box} ${DONUT.box}`}
-      width={DONUT.size}
-      height={DONUT.size}
-      className="dunari-donut"
-    >
-      <circle
-        cx={center}
-        cy={center}
-        r={DONUT.radius}
-        className="dunari-donut-track"
-      />
-      {slices.map((slice, index) =>
-        arcs[index].length > 0 ? (
-          <circle
-            key={slice.key}
-            cx={center}
-            cy={center}
-            r={DONUT.radius}
-            stroke={slice.color}
-            strokeDasharray={`${Math.max(arcs[index].length - DONUT.gap, DONUT.minArc)} ${length}`}
-            strokeDashoffset={-arcs[index].offset}
-          />
-        ) : null,
-      )}
-    </svg>
+    <ChartTip tip={sliceTip(slices[hovered ?? -1])}>
+      <svg
+        aria-hidden
+        viewBox={`0 0 ${DONUT.box} ${DONUT.box}`}
+        width={DONUT.size}
+        height={DONUT.size}
+        className="dunari-donut"
+      >
+        <circle
+          cx={center}
+          cy={center}
+          r={DONUT.radius}
+          className="dunari-donut-track"
+        />
+        {slices.map((slice, index) =>
+          arcs[index].length > 0 ? (
+            <circle
+              key={slice.key}
+              cx={center}
+              cy={center}
+              r={DONUT.radius}
+              stroke={slice.color}
+              strokeDasharray={`${Math.max(arcs[index].length - DONUT.gap, DONUT.minArc)} ${length}`}
+              strokeDashoffset={-arcs[index].offset}
+              {...hover(index)}
+            />
+          ) : null,
+        )}
+      </svg>
+    </ChartTip>
   );
 }
 
-export function StackedBar({ slices }: { slices: Slice[] }) {
+export function StackedBar({ slices }: { slices: LegendRow[] }) {
+  const { hovered, hover } = useHovered();
   return (
-    <div aria-hidden className="dunari-stacked">
-      {slices.map((slice) => (
-        <span
-          key={slice.key}
-          style={{ flexGrow: slice.value, background: slice.color }}
-        />
-      ))}
-    </div>
+    <ChartTip tip={sliceTip(slices[hovered ?? -1])}>
+      <div aria-hidden className="dunari-stacked">
+        {slices.map((slice, index) => (
+          <span
+            key={slice.key}
+            style={{ flexGrow: slice.cents, background: slice.color }}
+            {...hover(index)}
+          />
+        ))}
+      </div>
+    </ChartTip>
   );
 }
 
 export function AreaLine({
   values,
   labels,
+  titles,
   highlight,
 }: {
   values: number[];
   labels: string[];
+  titles: string[];
   highlight: number;
 }) {
   const gradient = useId();
+  const { hovered, hover } = useHovered();
   const { width, height, top, bottom } = AREA;
   const min = Math.min(0, ...values);
   const max = Math.max(1, ...values);
@@ -85,58 +161,76 @@ export function AreaLine({
     .map((value, index) => `${index ? 'L' : 'M'}${x(index)} ${y(value)}`)
     .join(' ');
   const marked = values[highlight];
+  const place = (index: number) =>
+    ({
+      '--x': (x(index) / width) * 100,
+      '--y': (y(values[index]) / height) * 100,
+    }) as CSSProperties;
+  const tip = hovered !== null && {
+    title: titles[hovered],
+    lines: [{ cents: values[hovered] }],
+  };
 
   return (
     <div className="dunari-area">
-      <div className="dunari-area-plot">
-        <svg
-          aria-hidden
-          viewBox={`0 0 ${width} ${height}`}
-          preserveAspectRatio="none"
-        >
-          <defs>
-            <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-              <stop
-                offset="0"
-                stopColor={color('accent')}
-                stopOpacity={AREA.fillOpacity}
-              />
-              <stop offset="1" stopColor={color('accent')} stopOpacity="0" />
-            </linearGradient>
-          </defs>
-          {min < 0 && (
-            <line
-              x1="0"
-              x2={width}
-              y1={y(0)}
-              y2={y(0)}
-              className="dunari-area-zero"
-            />
-          )}
-          <path
-            d={`${line} L${width} ${height} L0 ${height} Z`}
-            fill={`url(#${gradient})`}
-          />
-          <path
-            d={line}
-            className="dunari-area-line"
-            vectorEffect="non-scaling-stroke"
-          />
-        </svg>
-        {marked !== undefined && (
-          <span
-            className="dunari-area-marker"
-            style={
-              {
-                '--x': (x(highlight) / width) * 100,
-                '--y': (y(marked) / height) * 100,
-              } as CSSProperties
-            }
+      <ChartTip tip={tip || null}>
+        <div className="dunari-area-plot">
+          <svg
+            aria-hidden
+            viewBox={`0 0 ${width} ${height}`}
+            preserveAspectRatio="none"
           >
-            <span className="dunari-area-dot" />
-          </span>
-        )}
-      </div>
+            <defs>
+              <linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
+                <stop
+                  offset="0"
+                  stopColor={color('accent')}
+                  stopOpacity={AREA.fillOpacity}
+                />
+                <stop offset="1" stopColor={color('accent')} stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            {min < 0 && (
+              <line
+                x1="0"
+                x2={width}
+                y1={y(0)}
+                y2={y(0)}
+                className="dunari-area-zero"
+              />
+            )}
+            <path
+              d={`${line} L${width} ${height} L0 ${height} Z`}
+              fill={`url(#${gradient})`}
+            />
+            <path
+              d={line}
+              className="dunari-area-line"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          {marked !== undefined && (
+            <span className="dunari-area-marker" style={place(highlight)}>
+              <span className="dunari-area-dot" />
+            </span>
+          )}
+          {hovered !== null && hovered !== highlight && (
+            <span className="dunari-area-hover" style={place(hovered)} />
+          )}
+          {values.map((_, index) => (
+            <span
+              key={index}
+              aria-hidden
+              className="dunari-area-zone"
+              style={{
+                left: `${((index - 0.5) / steps) * 100}%`,
+                width: `${100 / steps}%`,
+              }}
+              {...hover(index)}
+            />
+          ))}
+        </div>
+      </ChartTip>
       <div className="dunari-area-labels">
         {labels.map((label) => (
           <span key={label}>{label}</span>
@@ -150,9 +244,23 @@ export type BarKind = 'income' | 'expense' | 'planned' | 'done';
 
 export interface BarPair {
   label: string;
+  title: string;
   first: number;
   second: number;
 }
+
+const KIND_LABELS: Record<BarKind, string> = {
+  income: SCREEN_TEXTS.incomes,
+  expense: SCREEN_TEXTS.expenses,
+  planned: GOAL_TEXTS.plannedShort,
+  done: GOAL_TEXTS.doneShort,
+};
+
+const barLine = (kind: BarKind, cents: number): TipLine => ({
+  name: KIND_LABELS[kind],
+  mark: <i data-kind={kind} />,
+  cents,
+});
 
 function barStyle(value: number, peak: number): CSSProperties {
   return { '--bar': `${barPercent(value, peak)}%` } as CSSProperties;
@@ -167,21 +275,33 @@ export function PairedBars({
 }) {
   const peak = Math.max(...rows.flatMap((row) => [row.first, row.second]));
   const [first, second] = kinds;
+  const { hovered, hover } = useHovered();
+  const hoveredRow = rows[hovered ?? -1];
+  const tip = hoveredRow && {
+    title: hoveredRow.title,
+    lines: [
+      barLine(first, hoveredRow.first),
+      barLine(second, hoveredRow.second),
+    ],
+  };
   return (
-    <div aria-hidden className="dunari-bars">
-      {rows.map((row, order) => (
-        <div
-          key={order}
-          className="dunari-bars-month"
-          style={{ '--order': order } as CSSProperties}
-        >
-          <div className="dunari-bars-pair">
-            <span data-kind={first} style={barStyle(row.first, peak)} />
-            <span data-kind={second} style={barStyle(row.second, peak)} />
+    <ChartTip tip={tip ?? null}>
+      <div aria-hidden className="dunari-bars">
+        {rows.map((row, order) => (
+          <div
+            key={order}
+            className="dunari-bars-month"
+            style={{ '--order': order } as CSSProperties}
+            {...hover(order)}
+          >
+            <div className="dunari-bars-pair">
+              <span data-kind={first} style={barStyle(row.first, peak)} />
+              <span data-kind={second} style={barStyle(row.second, peak)} />
+            </div>
+            <small>{row.label}</small>
           </div>
-          <small>{row.label}</small>
-        </div>
-      ))}
-    </div>
+        ))}
+      </div>
+    </ChartTip>
   );
 }
