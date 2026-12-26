@@ -35,7 +35,8 @@ produto.
 - **CI** (GitHub Actions): lint, tipos, testes e build de cada pacote; e2e do backend com
   Postgres efêmero (Testcontainers); auditoria de dependências e de segredos.
 - **Fluxo**: trabalho na `develop`; a `main` só anda por PR e cada merge nela publica.
-- **App**: EAS Build e EAS Submit; o endereço da API de produção é embutido no build.
+- **App**: EAS Build e EAS Submit, disparados pelo merge que troca a versão do
+  app; o endereço da API de produção é embutido no build.
 - **`GET /health`** confere o banco e é o que o monitor externo consulta.
 - **`GET /version`** diz a versão da API, sem sessão. A web mostra a dela ao lado: as duas sobem
   separadas, e um deploy pela metade aparece na tela.

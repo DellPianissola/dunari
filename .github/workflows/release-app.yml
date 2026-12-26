@@ -1,6 +1,10 @@
 name: App release
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - mobile/package.json
   workflow_dispatch:
     inputs:
       profile:
@@ -22,7 +26,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      release: ${{ steps.compare.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: compare
+        name: App version changed
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          after=$(jq -r .version mobile/package.json)
+          before=''
+          if [ "$EVENT" = push ]; then
+            before=$(git show "$BEFORE:mobile/package.json" | jq -r .version)
+          fi
+          echo "app: ${before:-manual} -> $after"
+          if [ "$before" != "$after" ]; then release=true; else release=false; fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
   checks:
+    needs: [version]
+    if: needs.version.outputs.release == 'true'
     uses: ./.github/workflows/checks.yml
 
   build:
@@ -36,14 +66,15 @@ jobs:
         working-directory: mobile
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-      PROFILE: ${{ inputs.profile }}
-      PLATFORM: ${{ inputs.platform }}
+      PROFILE: ${{ inputs.profile || 'production' }}
+      PLATFORM: ${{ inputs.platform || 'android' }}
+      SUBMIT: ${{ github.event_name == 'push' || (inputs.submit && inputs.profile == 'production') }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/install
       - name: Build
-        if: ${{ !(inputs.submit && inputs.profile == 'production') }}
+        if: env.SUBMIT != 'true'
         run: npx --yes eas-cli@28 build --non-interactive --no-wait --profile "$PROFILE" --platform "$PLATFORM"
       - name: Build and submit
-        if: ${{ inputs.submit && inputs.profile == 'production' }}
+        if: env.SUBMIT == 'true'
         run: npx --yes eas-cli@28 build --non-interactive --no-wait --auto-submit --profile "$PROFILE" --platform "$PLATFORM"
