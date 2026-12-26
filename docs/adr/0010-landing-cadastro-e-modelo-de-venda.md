@@ -1,7 +1,7 @@
 # ADR 0010 — Landing, cadastro e modelo de venda
 
 - **Status**: aceita (2026-12-19). Landing, páginas legais e `Entitlements` implementadas em
-  2026-12-23, a validar; app pago para baixar, cobrança na web em aberto
+  2026-12-23, a validar; tudo gratuito desde 2026-12-26, IA por assinatura depois
 - **Relacionadas**: 0001 (web), 0003 (cadastro), 0004 (exclusão de conta)
 
 ## Contexto
@@ -51,6 +51,14 @@ Recomendação: **C agora, com a porta pronta para B**.
 gratuito ainda dá para voltar; o contrário, nunca. A web segue gratuita, com o problema descrito na
 tabela.
 
+**Revisto em 2026-12-26: C, tudo gratuito agora, IA por assinatura depois.** O dono não vai investir
+em divulgação, e pagar antes de testar fecharia a busca da loja e o boca a boca. No Google Play o
+app passou a gratuito nesse dia.
+
+**Tom, no mesmo dia**: a landing, a entrada e a ficha da loja dizem "sozinho ou em família", e que
+ninguém fica devendo a ninguém: não há acerto de contas entre membros. Dentro do app o nome segue
+"espaço" (ADR 0008).
+
 ## Como ficou (2026-12-23)
 
 - O build da web gera cinco páginas: a landing (`/`), as três legais (`/privacidade`, `/termos`,
@@ -87,17 +95,13 @@ tabela.
 
 ## Em aberto
 
-- O preço.
-- **Teste fechado do Google Play**: com o app pago, os 12 testadores precisam comprá-lo
-  ([lojas.md](../runbooks/lojas.md)).
-- **Restrição do Google Play**: app publicado como gratuito não pode virar pago depois; o
-  contrário pode. Se o caminho A for uma possibilidade real, a decisão vem antes da primeira
-  publicação.
-- A web é gratuita para sempre, ou acompanha o que for cobrado no app?
+- O que a IA faz e quanto custa, quando existir.
 
 ## Consequências
 
+- No Google Play, app publicado como gratuito não vira pago depois: cobrar no futuro é só por compra
+  ou assinatura dentro do app.
 - Uma compra feita na loja precisa valer para a conta, não para o aparelho; isso exige
-  validação de recibo no servidor em qualquer caminho pago.
+  validação de recibo no servidor quando a IA for cobrada.
 - Venda dentro do app passa pela loja, que fica com a comissão dela.
 - A IA, quando existir, é a primeira coisa que a porta `Entitlements` restringe.

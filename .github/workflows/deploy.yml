@@ -5,11 +5,6 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Never cancel a deploy halfway.
-concurrency:
-  group: deploy
-  cancel-in-progress: false
-
 jobs:
   checks:
     uses: ./.github/workflows/checks.yml
@@ -20,14 +15,24 @@ jobs:
     if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Never cancel a deploy halfway.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
     steps:
       - name: Deploy over SSH
         env:
           SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
           VPS_HOST: ${{ secrets.VPS_HOST }}
           VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
+          [ -n "$VPS_KNOWN_HOSTS" ] || {
+            echo "::error::falta o segredo VPS_KNOWN_HOSTS (docs/runbooks/deploy.md)"
+            exit 1
+          }
           mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
           printf '%s\n' "$SSH_KEY" > ~/.ssh/cd_key
           chmod 600 ~/.ssh/cd_key
           echo "chave publica correspondente ao segredo VPS_SSH_KEY:"
@@ -35,5 +40,40 @@ jobs:
             echo "::error::VPS_SSH_KEY nao e uma chave privada valida (cole o arquivo inteiro, com as linhas BEGIN/END)"
             exit 1
           }
-          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
-          ssh -i ~/.ssh/cd_key -o IdentitiesOnly=yes -o BatchMode=yes "$VPS_USER@$VPS_HOST" 'bash /opt/dunari/infra/deploy.sh'
+          ssh -i ~/.ssh/cd_key -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes "$VPS_USER@$VPS_HOST" 'bash /opt/dunari/infra/deploy.sh'
+
+  version:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      release: ${{ steps.compare.outputs.release }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: compare
+        name: App version changed
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          if ! previous=$(git show "$BEFORE:mobile/package.json" 2>/dev/null); then
+            echo "::warning::versao anterior do app ilegivel; para gerar o pacote, rode App release a mao"
+            echo "release=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          before=$(jq -r .version <<<"$previous")
+          after=$(jq -r .version mobile/package.json)
+          echo "app: $before -> $after"
+          if [ "$before" != "$after" ]; then release=true; else release=false; fi
+          echo "release=$release" >> "$GITHUB_OUTPUT"
+
+  app:
+    needs: [checks, version]
+    if: needs.version.outputs.release == 'true'
+    uses: ./.github/workflows/release-app.yml
+    with:
+      profile: production
+      platform: android
+      submit: true
+    secrets: inherit

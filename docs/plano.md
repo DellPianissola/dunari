@@ -82,7 +82,7 @@ teste interno do Google Play.
 - Perfis de build, ícones e workflow das lojas (`docs/runbooks/lojas.md`). Primeiro build
   Android gerado.
 - **Falta, e depende do dono**: bucket e chave do backup, ensaio com backup real, revisão do
-  texto legal, aprovação do traçado da marca, preço do app (ADR 0010) e a publicação nas lojas.
+  texto legal, aprovação do traçado da marca e a publicação nas lojas. O app é gratuito (ADR 0010).
 
 ## Depois
 

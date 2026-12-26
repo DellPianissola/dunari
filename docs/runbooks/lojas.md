@@ -1,24 +1,23 @@
 # Publicar nas lojas
 
-Estado em 2026-12-25: **nada público**. No Google Play, o app está criado como **pago**, e a 1.1.0
-(código 3), que saiu da `main`, está no teste interno. Nada foi enviado para revisão. As declarações
-e os textos e imagens da página estão salvos. Faltam a conta do comerciante, o preço e o teste
-fechado. Na App Store, nada começou. Contas, termos e formulários são do dono.
+Estado em 2026-12-26: **nada público**. No Google Play, o app é **gratuito** desde 2026-12-26, e a
+1.1.0 (código 3), que saiu da `main`, está no teste interno. Nada foi enviado para revisão. As
+declarações e os textos e imagens da página estão salvos. Faltam o teste fechado e a declaração do
+status de comerciante, que o Google exige de toda conta até fevereiro de 2027, sob pena de remover os
+apps. Na App Store, nada começou. Contas, termos e formulários são do dono.
 
 ## Antes
 
 - Produção no ar com domínio, e-mail e backup ([deploy.md](deploy.md), [backup.md](backup.md)).
-- Modelo de venda: pago para baixar (ADR 0010). **No Google Play, app publicado como gratuito nunca vira
+- Modelo de venda: gratuito (ADR 0010). **No Google Play, app publicado como gratuito nunca vira
   pago**; dá para cobrar dentro dele depois.
 - Traçado da marca aprovado (ADR 0009): os ícones em `mobile/assets/` saíram dele.
 - App conferido num aparelho Android e num iPhone, inclusive exclusão de conta.
 - Contas: Apple Developer Program (anual), Google Play Console (taxa única) e Expo.
 - Teste fechado no Google Play, exigido antes da produção: 12 pessoas inscritas por 14 dias seguidos
-  ([regra](https://support.google.com/googleplay/android-developer/answer/14151465)). **Com o app pago,
-  elas precisam comprá-lo**; de graça só no teste interno, que não conta para as 12. Quem está no interno
-  sai dele antes de entrar no fechado
-  ([regra](https://support.google.com/googleplay/android-developer/answer/9845334)). Como cobrar nesse
-  teste está em aberto (ADR 0010).
+  ([regra](https://support.google.com/googleplay/android-developer/answer/14151465)). O teste interno
+  não conta para as 12. Quem está no interno sai dele antes de entrar no fechado
+  ([regra](https://support.google.com/googleplay/android-developer/answer/9845334)).
 
 ## Configurar o EAS
 
@@ -89,7 +88,7 @@ entra antes de enviar para revisão. Se tiver sido excluída, um deploy a recria
 
 - **Nome**: Dunari
 - **Subtítulo** (30): Gastos, entradas e metas
-- **Descrição curta** (80): Controle os gastos do mês e do ano, sozinho ou com quem divide as contas.
+- **Descrição curta** (80): Controle os gastos do mês e do ano, sozinho ou em família.
 - **Categoria**: Finanças
 - **Descrição**:
 
@@ -100,7 +99,7 @@ entra antes de enviar para revisão. Se tiver sido excluída, um deploy a recria
   >
   > • Gastos à vista, parcelados e recorrentes
   > • Metas do mês e objetivos com aportes
-  > • Espaço dividido, com quem gastou em cada lançamento
+  > • Espaço para a família, com quem gastou em cada lançamento
   > • Funciona sem internet e sincroniza depois
   > • Tema claro e escuro
   > • Sem anúncios e sem rastreadores

@@ -11,7 +11,8 @@ abrir a outras pessoas.
    mobile, infra).
 3. O merge na `main` dispara `deploy.yml`: roda os checks de novo e, se a variável
    `DEPLOY_ENABLED` do repositório for `true`, entra na VPS por SSH e roda `infra/deploy.sh`.
-4. Se o merge troca a versão do app, `release-app.yml` gera o pacote do Android ([lojas.md](lojas.md)).
+4. Na mesma execução, depois dos mesmos checks e ao lado do deploy, `release-app.yml` gera o pacote
+   do Android se o merge troca a versão do app ([lojas.md](lojas.md)).
 
 Os checks rodam duas vezes de propósito: sem proteção de branch o GitHub deixa mergear PR
 vermelha, e o que impede código sem verificação de chegar à produção é o `needs: [checks]`.
@@ -84,9 +85,14 @@ No GitHub, em Settings → Secrets and variables → Actions:
 | Secret | `VPS_SSH_KEY` | a chave privada inteira, com as linhas BEGIN/END |
 | Secret | `VPS_HOST` | endereço da VPS |
 | Secret | `VPS_USER` | usuário dono de `/opt/dunari` |
+| Secret | `VPS_KNOWN_HOSTS` | a saída de `ssh-keyscan -t ed25519 <o mesmo valor de VPS_HOST>` |
 | Variable | `DEPLOY_ENABLED` | `true` |
 
 Sem `DEPLOY_ENABLED`, o merge na `main` só roda os checks.
+
+O deploy só entra na máquina cuja chave está em `VPS_KNOWN_HOSTS`, e falha sem o segredo. Antes de
+gravar, compare a impressão digital com a da VPS (`ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`).
+Trocou a chave do host ou o endereço, o segredo muda junto.
 
 ### 4. Conferir
 
