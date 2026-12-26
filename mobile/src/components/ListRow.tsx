@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { NO_DAY } from '@dunari/core/lib/ledger';
 import { formatCents } from '@dunari/core/lib/money';
+import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import {
   FONT_SIZE,
   FONTS,
@@ -13,41 +15,51 @@ import {
 import { Icon } from './Icon';
 
 interface Props {
+  day?: string;
   leading?: ReactNode;
   name: string;
   caption?: string | null;
   cents: number;
   amountColor?: string;
   plain?: boolean;
+  divided?: boolean;
   onPress: () => void;
 }
 
 export function ListRow({
+  day,
   leading,
   name,
   caption,
   cents,
   amountColor,
   plain = false,
+  divided = !plain,
   onPress,
 }: Props) {
   const { colors } = useTheme();
   const amount = formatCents(cents);
+  const dated = day && day !== NO_DAY ? `${SCREEN_TEXTS.day} ${day}` : null;
 
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={[name, caption, amount].filter(Boolean).join(', ')}
+      accessibilityLabel={[dated, name, caption, amount]
+        .filter(Boolean)
+        .join(', ')}
       onPress={onPress}
       style={({ pressed }) => [
         styles.row,
-        plain ? null : styles.divided,
+        divided ? styles.divided : null,
         {
           borderColor: colors.border,
           opacity: pressed ? OPACITY.pressedRow : 1,
         },
       ]}
     >
+      {day ? (
+        <Text style={[styles.day, { color: colors.muted }]}>{day}</Text>
+      ) : null}
       {leading}
       <View style={styles.texts}>
         <Text numberOfLines={1} style={[styles.name, { color: colors.text }]}>
@@ -55,7 +67,7 @@ export function ListRow({
         </Text>
         {caption ? (
           <Text
-            numberOfLines={plain ? 2 : 1}
+            numberOfLines={plain || day ? 2 : 1}
             style={[styles.caption, { color: colors.muted }]}
           >
             {caption}
@@ -65,7 +77,9 @@ export function ListRow({
       <Text style={[styles.amount, { color: amountColor ?? colors.text }]}>
         {amount}
       </Text>
-      <Icon name="chevron-right" size={ICON_SIZE.lg} color={colors.muted} />
+      {day ? null : (
+        <Icon name="chevron-right" size={ICON_SIZE.lg} color={colors.muted} />
+      )}
     </Pressable>
   );
 }
@@ -80,6 +94,13 @@ const styles = StyleSheet.create({
   },
   divided: {
     borderTopWidth: StyleSheet.hairlineWidth,
+  },
+  day: {
+    minWidth: SPACING[6],
+    textAlign: 'center',
+    fontFamily: FONTS.semibold,
+    fontSize: FONT_SIZE.label,
+    fontVariant: ['tabular-nums'],
   },
   texts: {
     flex: 1,

@@ -28,9 +28,10 @@ describe('ScreenScroll', () => {
     );
     const sticky = within(screen.getByTestId(SCREEN_STICKY_ID));
     expect(sticky.getByText('Dezembro')).toBeOnTheScreen();
-    expect(sticky.getByLabelText('Buscar por nome')).toBeOnTheScreen();
+    expect(sticky.getByLabelText('Filtros')).toBeOnTheScreen();
     expect(sticky.getByTestId(SCREEN_CONTROLS_ID)).toHaveStyle({
-      gap: SPACING[3],
+      flexDirection: 'row',
+      gap: SPACING[2],
     });
     expect(sticky.queryByText('conteúdo')).toBeNull();
     expect(

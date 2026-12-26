@@ -339,6 +339,13 @@ describe('shares', () => {
       entryDetails(february, categories, { members: members.slice(0, 1) }),
     ).toBe('food · À vista');
     expect(entryDetails(february, [], { members: [] })).toBe('À vista');
+    expect(
+      entryDetails(february, categories, { members }, { grouped: true }),
+    ).toBe('food · Paul');
+    const second = { ...february, installment: { current: 2, total: 3 } };
+    expect(
+      entryDetails(second, categories, { members }, { grouped: true }),
+    ).toBe('food · Parcela 2 de 3 · Paul');
     expect(entryDay(february, '2027-02')).toBe('28');
     expect(
       entryDay({ ...february, expense: expense({ day: 5 }) }, '2027-02'),

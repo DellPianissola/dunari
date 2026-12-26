@@ -1,3 +1,4 @@
+import { CloseButton } from '@mantine/core';
 import { NoticeSlot } from '../../components/NoticeSlot';
 import { useEmailNag } from '@dunari/core/auth/useEmailNag';
 import { ACCOUNT_TEXTS } from '@dunari/core/lib/account';
@@ -23,6 +24,11 @@ export function EmailNag() {
               {ACCOUNT_TEXTS.resend}
             </button>
           )}
+          <CloseButton
+            size="sm"
+            aria-label={ACCOUNT_TEXTS.closeNag}
+            onClick={nag.close}
+          />
         </p>
       )}
     </NoticeSlot>

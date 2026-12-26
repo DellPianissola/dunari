@@ -39,6 +39,7 @@ export const ACCOUNT_TEXTS = {
   resendLead: 'Informe o e-mail da conta para receber outro link.',
   unconfirmed: 'Confirme seu e-mail pelo link que enviamos.',
   resend: 'Reenviar e-mail',
+  closeNag: 'Fechar aviso',
   resent: 'Se o endereço estiver certo, o e-mail chega em instantes.',
 } as const;
 

@@ -46,11 +46,12 @@ fechado. Na App Store, nada começou. Contas, termos e formulários são do dono
    - App Store Connect: **falta**.
 5. No GitHub, o segredo `EXPO_TOKEN`: **feito**.
 
-O envio pelo workflow ainda não rodou nenhuma vez; a 1.1.0 subiu à mão.
+A 1.1.0 subiu à mão; a 1.2.0 (código 4) foi a primeira enviada pelo workflow, em 2026-12-25.
 
-Daí em diante: Actions → **App release** → `production`, na `main`. Com `submit`, o build vai para o
-TestFlight e para a faixa interna do Google Play, como rascunho. Promover para o público é sempre
-manual.
+Daí em diante, **o merge na `main` que troca a versão de `mobile/package.json` gera o pacote do
+Android** e o manda para a faixa interna do Google Play, como rascunho: falta só confirmar o lançamento
+no Console. Sem versão nova, nada é gerado. À mão, em Actions → **App release**, dá para gerar também o
+do iPhone ou um `preview`. Promover para o público é sempre manual.
 
 ## Formulários
 

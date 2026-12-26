@@ -7,8 +7,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { MOTION } from '../../../brand/theme';
-import { EASE_IN_OUT, OnScreen, useReducedMotion } from '../motion';
-import { useSeen } from '../viewport';
+import { EASE_IN_OUT, useReducedMotion } from '../motion';
+import { loose } from './loose';
 
 export const GROW_ID = 'grow';
 export const GROW_CONTENT_ID = 'grow-content';
@@ -21,14 +21,13 @@ interface Props {
 
 export function Grow({ style, contentStyle, children }: Props) {
   const still = useReducedMotion();
-  const { seen, ref, look } = useSeen(0, true);
   const calm = useRef(still);
   const [content, setContent] = useState<number | null>(null);
   const [height, setHeight] = useState<Animated.Value | null>(null);
 
   useEffect(() => {
-    calm.current = still || !seen;
-  }, [still, seen]);
+    calm.current = still;
+  }, [still]);
   useEffect(() => {
     if (content === null || !height) return;
     if (calm.current) {
@@ -45,24 +44,23 @@ export function Grow({ style, contentStyle, children }: Props) {
     return () => growing.stop();
   }, [content, height]);
 
+  const fixed = height && !still;
   return (
     <Animated.View
-      ref={ref}
       collapsable={false}
       testID={GROW_ID}
-      style={[styles.window, style, height && !still ? { height } : null]}
+      style={[styles.window, style, fixed ? { height } : null]}
     >
       <View
         testID={GROW_CONTENT_ID}
-        style={contentStyle}
+        style={[contentStyle, fixed ? loose : null]}
         onLayout={(event) => {
           const next = event.nativeEvent.layout.height;
           setContent(next);
-          look();
           if (!height) setHeight(new Animated.Value(next));
         }}
       >
-        <OnScreen value={seen}>{children}</OnScreen>
+        {children}
       </View>
     </Animated.View>
   );

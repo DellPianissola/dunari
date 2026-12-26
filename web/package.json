@@ -1,6 +1,6 @@
 {
   "name": "@dunari/web",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "private": true,
   "type": "module",
   "description": "Cliente web do Dunari. SPA Vite + React + Mantine, mesma origem da API.",

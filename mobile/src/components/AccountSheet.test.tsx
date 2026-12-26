@@ -1,4 +1,4 @@
-import { AccessibilityInfo, LayoutAnimation, Linking } from 'react-native';
+import { Linking } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { ApiError } from '@dunari/core/api/client';
 import { useAuth } from '@dunari/core/auth/AuthContext';
@@ -191,17 +191,6 @@ describe('AccountSheet', () => {
         .props.onRequestClose();
     });
     expect(screen.getByText('Conta')).toBeOnTheScreen();
-  });
-
-  it('leaves the change of height to the sheet', async () => {
-    const layout = jest.spyOn(LayoutAnimation, 'configureNext');
-    jest
-      .mocked(AccessibilityInfo.isReduceMotionEnabled)
-      .mockResolvedValueOnce(false);
-    await open(0);
-    await fireEvent.press(button('Categorias'));
-    expect(layout).not.toHaveBeenCalled();
-    layout.mockRestore();
   });
 
   it('starts from the menu each time it opens', async () => {

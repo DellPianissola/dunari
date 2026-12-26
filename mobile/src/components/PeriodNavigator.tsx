@@ -10,7 +10,7 @@ import {
   useTheme,
 } from '../theme/theme';
 import { Icon, type IconName } from './Icon';
-import { Turn } from './Turn';
+import { Slide } from './Slide';
 
 interface Props {
   label: string;
@@ -49,14 +49,17 @@ export function PeriodNavigator({
       ]}
     >
       {step('chevron-left', previousLabel, onPrevious)}
-      <Turn order={order} style={styles.period}>
-        <Text
-          accessibilityLiveRegion="polite"
-          style={[styles.label, { color: colors.text }]}
-        >
-          {label}
-        </Text>
-      </Turn>
+      <View style={styles.period}>
+        <Slide order={order}>
+          <Text
+            accessibilityLiveRegion="polite"
+            numberOfLines={1}
+            style={[styles.label, { color: colors.text }]}
+          >
+            {label}
+          </Text>
+        </Slide>
+      </View>
       {step('chevron-right', nextLabel, onNext)}
     </View>
   );
@@ -66,7 +69,6 @@ const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
     borderWidth: BORDER_WIDTH,
     borderRadius: PILL_RADIUS,
   },
@@ -77,8 +79,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   period: {
-    flexGrow: 1,
-    flexShrink: 1,
+    flex: 1,
   },
   label: {
     textAlign: 'center',

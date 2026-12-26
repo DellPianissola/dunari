@@ -37,7 +37,7 @@ describe('EmailNag', () => {
     await renderScreen(<EmailNag />);
     expect(screen.getByText(ACCOUNT_TEXTS.unconfirmed)).toBeOnTheScreen();
 
-    await fireEvent.press(screen.getByRole('button'));
+    await fireEvent.press(screen.getByText(ACCOUNT_TEXTS.resend));
 
     expect(resendConfirmation).toHaveBeenCalledWith(USER.email);
     expect(await screen.findByText(ACCOUNT_TEXTS.resent)).toBeOnTheScreen();
@@ -51,9 +51,18 @@ describe('EmailNag', () => {
       .mockRejectedValue(new ApiError(429, 'Muitas tentativas.'));
     await renderScreen(<EmailNag />);
 
-    await fireEvent.press(screen.getByRole('button'));
+    await fireEvent.press(screen.getByText(ACCOUNT_TEXTS.resend));
 
     expect(await screen.findByText('Muitas tentativas.')).toBeOnTheScreen();
     expect(resendButton()).toBeEnabled();
+  });
+
+  it('goes away when closed', async () => {
+    signedIn(false);
+    await renderScreen(<EmailNag />);
+
+    await fireEvent.press(screen.getByLabelText(ACCOUNT_TEXTS.closeNag));
+
+    expect(screen.queryByText(ACCOUNT_TEXTS.unconfirmed)).toBeNull();
   });
 });

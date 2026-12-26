@@ -1,19 +1,7 @@
 import { AccessibilityInfo, Text } from 'react-native';
-import {
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react-native';
-import { inScreen, renderScreen } from '../../testing/render';
-import * as viewport from '../viewport';
+import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { renderScreen } from '../../testing/render';
 import { Grow, GROW_CONTENT_ID, GROW_ID } from './Grow';
-import { LEAVING_ROW_ID, Rows } from './Rows';
-
-jest.mock('../viewport', () => {
-  const actual = jest.requireActual('../viewport');
-  return { ...actual, useSeen: jest.fn(actual.useSeen) };
-});
 
 const measured = (height: number) =>
   fireEvent(screen.getByTestId(GROW_CONTENT_ID), 'layout', {
@@ -49,40 +37,27 @@ describe('Grow', () => {
     await waitFor(() => expect(box()).toHaveStyle({ height: 0 }));
   });
 
+  it('lets a notice that comes later have its own height', async () => {
+    await open(false);
+    await measured(0);
+    expect(box()).toHaveStyle({ height: 0 });
+    expect(screen.getByTestId(GROW_CONTENT_ID)).toHaveStyle({
+      position: 'absolute',
+      left: 0,
+      right: 0,
+    });
+
+    await measured(56);
+    await waitFor(() => expect(box()).toHaveStyle({ height: 56 }));
+  });
+
   it('follows the content at once when the system asks for less motion', async () => {
     await open(true);
     await measured(100);
     await measured(300);
     expect(box()).not.toHaveStyle({ height: 100 });
-  });
-
-  it('takes the new height at once when it is off the screen', async () => {
-    const seen = jest.mocked(viewport.useSeen).mockReturnValue({
-      seen: false,
-      ref: { current: null },
-      look: jest.fn(),
+    expect(screen.getByTestId(GROW_CONTENT_ID)).not.toHaveStyle({
+      position: 'absolute',
     });
-    jest
-      .mocked(AccessibilityInfo.isReduceMotionEnabled)
-      .mockResolvedValue(false);
-    const page = (names: string[]) =>
-      inScreen(
-        <Grow>
-          <Rows>
-            {names.map((name) => (
-              <Text key={name}>{name}</Text>
-            ))}
-          </Rows>
-        </Grow>,
-      );
-    await render(page(['luz']));
-    await measured(100);
-    await screen.rerender(page([]));
-    expect(
-      screen.queryByTestId(LEAVING_ROW_ID, { includeHiddenElements: true }),
-    ).toBeNull();
-    await measured(20);
-    expect(box()).toHaveStyle({ height: 20 });
-    seen.mockRestore();
   });
 });

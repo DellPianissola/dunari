@@ -27,12 +27,12 @@ import {
 } from '@dunari/core/lib/members';
 import { coreConfig } from '@dunari/core/runtime';
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
-import { useSettle } from '../motion';
 import { FONT_SIZE, FONTS, SPACING, TOUCH_MIN, useTheme } from '../theme/theme';
 import { Button } from './Button';
 import { MutedLine } from './Card';
 import { Deletion } from './DeletionPanel';
 import { FieldLabel } from './FieldLabel';
+import { Flow } from './Flow';
 import type { IconName } from './Icon';
 import { InfoButton } from './InfoButton';
 import { Notice } from './Notice';
@@ -91,10 +91,8 @@ const ACTIONS: Record<
   },
 };
 
-function Failure({ text }: { text: string | null }) {
-  return text ? (
-    <Notice text={text} tone="negative" icon="alert-circle-outline" />
-  ) : null;
+function Failure({ text }: { text: string }) {
+  return <Notice text={text} tone="negative" icon="alert-circle-outline" />;
 }
 
 function Row({
@@ -127,7 +125,7 @@ function Row({
         </View>
         {trailing}
       </View>
-      {children}
+      <Flow>{children}</Flow>
     </View>
   );
 }
@@ -148,11 +146,6 @@ function People({ onView, onClose }: PanelProps) {
     action: Action;
   } | null>(null);
   const refusal = leaveRefusal(current);
-  const settle = useSettle();
-  const ask = (next: typeof asked) => {
-    settle();
-    setAsked(next);
-  };
 
   const actionsOf = ({ manageable, self }: MemberRow): Action[] => {
     if (manageable) return ['transfer', 'remove'];
@@ -165,7 +158,6 @@ function People({ onView, onClose }: PanelProps) {
           ? transferOwnership(current.id, userId)
           : endMembership(current.id, userId),
       () => {
-        settle();
         setAsked(null);
         void refreshSpaces();
         if (action === 'leave') onClose();
@@ -175,46 +167,48 @@ function People({ onView, onClose }: PanelProps) {
   return (
     <>
       <SheetBody>
-        <Failure text={error} />
+        {error ? <Failure text={error} /> : null}
         <View>
-          {memberRows(current, user?.id ?? '').map((row) => {
-            const { userId, name } = row.member;
-            const sure = asked?.userId === userId ? asked.action : null;
-            const actions = actionsOf(row);
-            const blocked = row.self ? unsent : null;
-            return (
-              <Row key={userId} name={name} caption={row.caption}>
-                {sure ? <MutedLine text={ACTIONS[sure].hint} /> : null}
-                {actions.length > 0 && blocked ? (
-                  <MutedLine text={blocked} />
-                ) : null}
-                {actions.length > 0 ? (
-                  <View style={styles.actions}>
-                    {actions.map((action) => {
-                      const { label, confirm: yes, icon } = ACTIONS[action];
-                      const text = sure === action ? yes : label;
-                      return (
-                        <Button
-                          key={action}
-                          label={text}
-                          accessibilityLabel={`${text}: ${name}`}
-                          onPress={() =>
-                            sure === action
-                              ? confirm(action, userId)
-                              : ask({ userId, action })
-                          }
-                          variant={sure === action ? 'danger' : 'quiet'}
-                          icon={icon}
-                          busy={busy && sure === action}
-                          disabled={busy || blocked !== null}
-                        />
-                      );
-                    })}
-                  </View>
-                ) : null}
-              </Row>
-            );
-          })}
+          <Flow>
+            {memberRows(current, user?.id ?? '').map((row) => {
+              const { userId, name } = row.member;
+              const sure = asked?.userId === userId ? asked.action : null;
+              const actions = actionsOf(row);
+              const blocked = row.self ? unsent : null;
+              return (
+                <Row key={userId} name={name} caption={row.caption}>
+                  {sure ? <MutedLine text={ACTIONS[sure].hint} /> : null}
+                  {actions.length > 0 && blocked ? (
+                    <MutedLine text={blocked} />
+                  ) : null}
+                  {actions.length > 0 ? (
+                    <View style={styles.actions}>
+                      {actions.map((action) => {
+                        const { label, confirm: yes, icon } = ACTIONS[action];
+                        const text = sure === action ? yes : label;
+                        return (
+                          <Button
+                            key={action}
+                            label={text}
+                            accessibilityLabel={`${text}: ${name}`}
+                            onPress={() =>
+                              sure === action
+                                ? confirm(action, userId)
+                                : setAsked({ userId, action })
+                            }
+                            variant={sure === action ? 'danger' : 'quiet'}
+                            icon={icon}
+                            busy={busy && sure === action}
+                            disabled={busy || blocked !== null}
+                          />
+                        );
+                      })}
+                    </View>
+                  ) : null}
+                </Row>
+              );
+            })}
+          </Flow>
         </View>
         {refusal ? <MutedLine text={refusal} /> : null}
       </SheetBody>
@@ -249,8 +243,8 @@ function Invites() {
   const [invites, setInvites] = useState<InviteView[]>([]);
   const [created, setCreated] = useState<CreatedInvite | null>(null);
   const { run: load } = loading;
-  const settle = useSettle();
   const busy = loading.busy || acting.busy;
+  const failure = loading.error ?? acting.error;
 
   useEffect(() => {
     void load(() => listInvites(current.id), setInvites);
@@ -260,7 +254,6 @@ function Invites() {
     void acting.run(
       () => createInvite(current.id),
       (invite) => {
-        settle();
         setCreated(invite);
         setInvites((known) => [
           ...known,
@@ -272,7 +265,6 @@ function Invites() {
     void acting.run(
       () => revokeInvite(current.id, inviteId),
       () => {
-        settle();
         setInvites((known) => known.filter(({ id }) => id !== inviteId));
         setCreated((shown) => (shown?.id === inviteId ? null : shown));
       },
@@ -281,7 +273,7 @@ function Invites() {
   return (
     <>
       <SheetBody>
-        <Failure text={loading.error ?? acting.error} />
+        {failure ? <Failure text={failure} /> : null}
         {created ? (
           <View style={styles.created}>
             <FieldLabel heading text={MEMBER_TEXTS.inviteCode} />
@@ -307,25 +299,27 @@ function Invites() {
         ) : null}
         {invites.length > 0 ? (
           <View>
-            <FieldLabel heading text={MEMBER_TEXTS.pending} />
-            {invites.map((invite) => {
-              const expiry = inviteExpiry(invite);
-              return (
-                <Row
-                  key={invite.id}
-                  name={expiry}
-                  trailing={
-                    <Button
-                      label={MEMBER_TEXTS.revoke}
-                      accessibilityLabel={`${MEMBER_TEXTS.revoke}: ${expiry}`}
-                      onPress={() => revoke(invite.id)}
-                      variant="quiet"
-                      disabled={busy}
-                    />
-                  }
-                />
-              );
-            })}
+            <Flow>
+              <FieldLabel heading text={MEMBER_TEXTS.pending} />
+              {invites.map((invite) => {
+                const expiry = inviteExpiry(invite);
+                return (
+                  <Row
+                    key={invite.id}
+                    name={expiry}
+                    trailing={
+                      <Button
+                        label={MEMBER_TEXTS.revoke}
+                        accessibilityLabel={`${MEMBER_TEXTS.revoke}: ${expiry}`}
+                        onPress={() => revoke(invite.id)}
+                        variant="quiet"
+                        disabled={busy}
+                      />
+                    }
+                  />
+                );
+              })}
+            </Flow>
           </View>
         ) : null}
       </SheetBody>
@@ -376,7 +370,7 @@ function Join({ onClose }: PanelProps) {
           value={typed}
           onChangeText={setTyped}
         />
-        <Failure text={error} />
+        {error ? <Failure text={error} /> : null}
         {unsent ? <MutedLine text={unsent} /> : null}
       </SheetBody>
       <SheetFooter>

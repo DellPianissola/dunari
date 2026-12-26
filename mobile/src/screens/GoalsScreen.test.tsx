@@ -75,7 +75,7 @@ describe('GoalsScreen', () => {
   it('leaves the ledger filter out', async () => {
     await show();
 
-    expect(screen.queryByLabelText('Buscar por nome')).toBeNull();
+    expect(screen.queryByLabelText('Filtros')).toBeNull();
   });
 
   it('saves what was typed as put aside', async () => {

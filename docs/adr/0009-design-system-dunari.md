@@ -42,17 +42,30 @@ medida. A marca aprovada existe só como PNG.
   anterior ou no seguinte entra em "Todo mês": é como os fixos da planilha chegam (ADR 0012). A
   ordem escolhida vale dentro de cada grupo e volta ao padrão quando o app reabre.
 - **Título, período e filtros ficam presos no topo** ao rolar; na web, só a partir de 901 px, e
-  com eles o cabeçalho de "Gastos do mês" (total e ordenação).
+  com eles o cabeçalho de "Gastos do mês" (total e ordenação). No app, a
+  tela de lançamentos prende só uma linha (total, mês, quantidade, ordenação e novo gasto): o
+  período e o filtro rolam, para não tomar a tela de um celular pequeno. A busca por nome existe
+  só na web; no app o filtro divide a linha com o período.
+- **Linha de lançamento** com dia, categoria e, em espaço dividido, quem gastou. No app, o tipo
+  sai da linha quando o título do grupo já o diz; a parcela fica sempre.
+- **Recolher no app** (2026-12-25): todo cartão com título e todo grupo de lançamentos recolhe ao
+  tocar no título, com o total do grupo à vista. A escolha volta ao padrão quando o app reabre.
 - **Web**: Mantine com tema derivado dos tokens. **App**: `StyleSheet` com hook de tema.
 - **Gráficos** mostram os valores ao passar o mouse na web (2026-12-25).
 - **Gráficos**: recharts (`@mantine/charts`) na web; `react-native-svg` no app, com a geometria
   pura no `core`.
 - **Movimento** curto e funcional, sempre atrás de "reduzir movimento". A exceção é a landing, em
   que o movimento é a própria página (ADR 0010); a mesma preferência a transforma em quadros
-  parados. Troca de tela, de mês e de etapa desliza no sentido da navegação, com a tela antiga
-  saindo; linha de lista entra, sai e se desloca sozinha. Fade puro só onde não há direção.
-  Anima-se `transform` e `opacity`, na web pelo navegador e no app pela thread nativa; a exceção
-  é a altura de um cartão que cresce ou encolhe.
+  parados. Troca de tela, de mês e de etapa desliza no sentido da navegação; linha de lista entra,
+  sai e se desloca sozinha, e no app o campo que aparece num formulário também. Fade puro só onde
+  não há direção. Anima-se `transform` e `opacity`, na web pelo navegador e no app pela thread
+  nativa. `LayoutAnimation` não entra: vem desligada no Android.
+- **Nada redesenha a cada quadro no app** (2026-12-25): valor em dinheiro troca na hora (a contagem
+  fica na web) e gráfico cresce por escala. Na troca de mês o período responde primeiro e o corpo
+  vem em seguida, sem cópia da lista antiga. As únicas alturas animadas são a do cartão ou grupo
+  que recolhe, que anima só a própria, a dos avisos do topo e a do formulário de entrada.
+- **As quatro telas do app ficam montadas** (2026-12-25): a aba só desliza a que já existe, e a
+  escondida se atualiza sem animar, com o app ocioso. Montar a cada toque travava a troca.
 - **Alvo de toque** de 44 px no mínimo, inclusive as colunas do gráfico anual, que a
   especificação aponta como estreitas.
 

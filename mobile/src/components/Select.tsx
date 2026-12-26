@@ -1,6 +1,5 @@
 import {
   type ReactNode,
-  type Ref,
   useCallback,
   useEffect,
   useRef,
@@ -8,98 +7,24 @@ import {
 } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { toggled } from '@dunari/core/lib/lists';
-import { mixed } from '../../../brand/contrast';
-import { CATEGORY_TINT } from '../../../brand/theme';
 import { APP_TEXTS } from '../texts';
 import {
   BORDER_WIDTH,
   FONT_SIZE,
   FONTS,
   ICON_SIZE,
-  OPACITY,
   RADIUS,
   SPACING,
   TOUCH_MIN,
   useTheme,
 } from '../theme/theme';
-import { useReducedMotion, useSettle } from '../motion';
+import { useReducedMotion } from '../motion';
 import { Chevron } from './Chevron';
 import { FieldLabel } from './FieldLabel';
-import { Icon, type IconName } from './Icon';
+import { Icon } from './Icon';
 import { useLayerHost, type ViewRef } from './layer';
 import { Menu } from './Menu';
-
-export interface SelectOption<T extends string> {
-  value: T;
-  label: string;
-  icon?: IconName;
-  tone?: string;
-}
-
-interface OptionProps {
-  option: SelectOption<string>;
-  many: boolean;
-  grid: boolean;
-  checked: boolean;
-  ref?: Ref<ViewRef>;
-  onPress: () => void;
-}
-
-function Option({ option, many, grid, checked, ref, onPress }: OptionProps) {
-  const { colors } = useTheme();
-  const tone = option.tone ?? colors.text;
-
-  return (
-    <Pressable
-      ref={ref}
-      accessibilityRole={many ? 'checkbox' : 'radio'}
-      accessibilityLabel={option.label}
-      accessibilityState={{ checked }}
-      onPress={onPress}
-      style={({ pressed }) => [
-        grid ? styles.cell : styles.option,
-        {
-          backgroundColor: checked ? colors.surfaceRaised : 'transparent',
-          borderColor: checked && grid ? tone : 'transparent',
-          opacity: pressed ? OPACITY.pressedRow : 1,
-        },
-      ]}
-    >
-      {option.icon && grid ? (
-        <Icon name={option.icon} size={ICON_SIZE.xl} color={tone} />
-      ) : null}
-      {option.icon && !grid ? (
-        <View
-          style={[
-            styles.badge,
-            { backgroundColor: mixed(tone, colors.surface, CATEGORY_TINT) },
-          ]}
-        >
-          <Icon name={option.icon} size={ICON_SIZE.md} color={tone} />
-        </View>
-      ) : null}
-      {grid ? null : (
-        <>
-          <Text
-            numberOfLines={1}
-            style={[
-              styles.optionText,
-              {
-                color: colors.text,
-                fontFamily: checked ? FONTS.semibold : FONTS.medium,
-              },
-            ]}
-          >
-            {option.label}
-          </Text>
-          {checked ? (
-            <Icon name="check" size={ICON_SIZE.lg} color={colors.accent} />
-          ) : null}
-        </>
-      )}
-    </Pressable>
-  );
-}
+import { Option, type SelectOption } from './Option';
 
 interface FieldProps<T extends string> {
   label: string;
@@ -128,7 +53,6 @@ function Dropdown<T extends string>({
   const anchor = useRef<ViewRef>(null);
   const landing = useRef<ViewRef>(null);
   const still = useReducedMotion();
-  const settle = useSettle();
   const [phase, setPhase] = useState<'closed' | 'open' | 'leaving'>('closed');
   const open = phase === 'open';
   const shown = phase !== 'closed';
@@ -164,7 +88,6 @@ function Dropdown<T extends string>({
             grid={grid}
             checked={chosen.includes(option.value)}
             onPress={() => {
-              settle();
               onPick(option.value);
               if (!many) close();
             }}
@@ -275,36 +198,9 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.medium,
     fontSize: FONT_SIZE.input,
   },
-  option: {
-    minHeight: TOUCH_MIN,
-    paddingHorizontal: SPACING[2],
-    borderRadius: RADIUS.control,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING[3],
-  },
-  badge: {
-    width: SPACING[8],
-    height: SPACING[8],
-    borderRadius: RADIUS.control,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  optionText: {
-    flex: 1,
-    fontSize: FONT_SIZE.input,
-  },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
-  },
-  cell: {
-    width: TOUCH_MIN,
-    height: TOUCH_MIN,
-    borderWidth: BORDER_WIDTH,
-    borderRadius: RADIUS.control,
-    alignItems: 'center',
     justifyContent: 'center',
   },
 });

@@ -47,7 +47,7 @@ export function CategoryBreakdown({ month }: { month: YearMonth }) {
           {SCREEN_TEXTS.inMonth}
         </Text>
       </Donut>
-      <Rows empty={<MutedLine text={SCREEN_TEXTS.noExpenses} />}>
+      <Rows order={month} empty={<MutedLine text={SCREEN_TEXTS.noExpenses} />}>
         {shares.map((share) => (
           <ShareRow
             key={share.item.id}

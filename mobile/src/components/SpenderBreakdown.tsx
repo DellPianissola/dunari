@@ -29,7 +29,7 @@ export function SpenderBreakdown({ month }: { month: YearMonth }) {
           }),
         )}
       />
-      <Rows empty={<MutedLine text={SCREEN_TEXTS.noExpenses} />}>
+      <Rows order={month} empty={<MutedLine text={SCREEN_TEXTS.noExpenses} />}>
         {shares.map(({ item, cents }) => (
           <ShareRow
             key={item.id}
