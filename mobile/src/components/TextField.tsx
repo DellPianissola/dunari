@@ -1,4 +1,10 @@
-import type { ComponentRef, ReactNode, Ref, RefObject } from 'react';
+import {
+  type ComponentRef,
+  type ReactNode,
+  type Ref,
+  type RefObject,
+  use,
+} from 'react';
 import {
   StyleSheet,
   Text,
@@ -6,6 +12,7 @@ import {
   type TextInputProps,
   View,
 } from 'react-native';
+import { AtRest } from '../motion';
 import {
   BORDER_WIDTH,
   FONT_SIZE,
@@ -38,9 +45,11 @@ export function TextField({
   next,
   trailing,
   style,
+  autoFocus,
   ...input
 }: TextFieldProps) {
   const { colors } = useTheme();
+  const atRest = use(AtRest);
 
   return (
     <View style={styles.field}>
@@ -56,6 +65,7 @@ export function TextField({
         ) : null}
         <TextInput
           accessibilityLabel={label}
+          autoFocus={autoFocus && !atRest}
           placeholderTextColor={colors.muted}
           selectionColor={colors.accent}
           style={[styles.input, { color: colors.text }, style]}

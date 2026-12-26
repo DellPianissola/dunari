@@ -1,11 +1,14 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import { Keyboard } from 'react-native';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { authValue, USER } from '../../testing/auth';
 import { freezeToday, THIS_MONTH } from '../../testing/clock';
+import { filterBy } from '../../testing/filters';
 import { renderScreen } from '../../testing/render';
 import {
   expenseView,
+  goalView,
   incomeView,
   spacesValue,
   spaceValue,
@@ -67,7 +70,9 @@ describe('WorkspaceScreen', () => {
     await fireEvent.press(tab('Lançamentos'));
     expect(screen.getByText('Janeiro 2027')).toBeOnTheScreen();
     expect(
-      screen.getByLabelText('Aluguel, Todo mês · 05/01, R$ 2.170,00'),
+      screen.getByLabelText(
+        'Dia 05, Aluguel, Moradia · Todo mês · Os dois, R$ 2.170,00',
+      ),
     ).toBeOnTheScreen();
 
     await fireEvent.press(tab('Visão mensal'));
@@ -90,22 +95,39 @@ describe('WorkspaceScreen', () => {
 
   it('keeps the filter when the tab changes', async () => {
     await renderScreen(<WorkspaceScreen />);
-    await fireEvent.changeText(
-      screen.getByLabelText('Buscar por nome'),
-      'nada',
-    );
+    await filterBy('Pessoa', 'Bia');
     expect(
       screen.getByText('Nenhuma entrada com estes filtros.'),
     ).toBeOnTheScreen();
 
     await fireEvent.press(tab('Lançamentos'));
-    expect(screen.getByLabelText('Buscar por nome').props.value).toBe('nada');
+    expect(screen.getByLabelText('Filtros, 1 ativo')).toBeOnTheScreen();
     expect(
       screen.getByText('Nenhum gasto com estes filtros.'),
     ).toBeOnTheScreen();
 
     await fireEvent.press(tab('Visão anual'));
-    expect(screen.getByLabelText('Buscar por nome').props.value).toBe('nada');
+    expect(screen.getByLabelText('Filtros, 1 ativo')).toBeOnTheScreen();
+  });
+
+  it('saves the amount being typed in a goal when the tab changes', async () => {
+    const dismiss = jest.spyOn(Keyboard, 'dismiss');
+    const goal = goalView();
+    const space = spaceValue({ goals: [goal] });
+    jest.mocked(useSpace).mockReturnValue(space);
+    await renderScreen(<WorkspaceScreen />);
+    await fireEvent.press(tab('Metas'));
+    dismiss.mockClear();
+    await fireEvent.changeText(
+      screen.getByLabelText(`Quanto você já separou: ${goal.name}`),
+      '123,00',
+    );
+    await fireEvent.press(tab('Visão mensal'));
+
+    expect(dismiss).toHaveBeenCalledTimes(1);
+    expect(space.setGoalDone).toHaveBeenCalledTimes(1);
+    expect(space.setGoalDone).toHaveBeenCalledWith(goal.id, THIS_MONTH, 12300);
+    dismiss.mockRestore();
   });
 
   it('opens the goals without the ledger filter and a new goal from there', async () => {
@@ -115,7 +137,7 @@ describe('WorkspaceScreen', () => {
 
     expect(tab('Metas')).toBeSelected();
     expect(screen.getByText('Janeiro 2027')).toBeOnTheScreen();
-    expect(screen.queryByLabelText('Buscar por nome')).toBeNull();
+    expect(screen.queryByLabelText('Filtros')).toBeNull();
 
     await fireEvent.press(
       screen.getByRole('button', { name: 'Adicionar meta' }),
@@ -140,7 +162,9 @@ describe('WorkspaceScreen', () => {
     await renderScreen(<WorkspaceScreen />);
     await fireEvent.press(tab('Lançamentos'));
     await fireEvent.press(
-      screen.getByLabelText('Aluguel, Todo mês · 05/12, R$ 2.170,00'),
+      screen.getByLabelText(
+        'Dia 05, Aluguel, Moradia · Todo mês · Os dois, R$ 2.170,00',
+      ),
     );
 
     expect(screen.getByText('Editar gasto')).toBeOnTheScreen();

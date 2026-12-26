@@ -1,13 +1,8 @@
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
-import {
-  areaPath,
-  linePath,
-  linePoints,
-  pointAt,
-} from '@dunari/core/lib/chart';
-import { useChartTween } from '../../viewport';
+import { areaPath, linePath, linePoints } from '@dunari/core/lib/chart';
+import { useReveal } from '../../viewport';
 import {
   FONT_SIZE,
   FONTS,
@@ -20,7 +15,6 @@ import {
 const HEIGHT = 96;
 const INSET = SPACING[2];
 const LINE_WIDTH = 2.5;
-const MARKER = 'marker';
 const MARKER_RADIUS = 5;
 const MARKER_BORDER = 2;
 const LABEL_WIDTH = TOUCH_MIN;
@@ -36,22 +30,9 @@ interface Props {
 export function LineChart({ label, values, labels, highlight }: Props) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
-  const settled = width > 0 ? linePoints(values, width, HEIGHT, INSET) : [];
-  const { figures, ref, look } = useChartTween(
-    settled.length > 0
-      ? {
-          ...Object.fromEntries(
-            settled.map((point, index) => [index, HEIGHT - point.y]),
-          ),
-          [MARKER]: highlight,
-        }
-      : {},
-  );
-  const points = settled.map((point, index) => ({
-    x: point.x,
-    y: HEIGHT - (figures[index] ?? 0),
-  }));
-  const marked = pointAt(points, figures[MARKER] ?? 0);
+  const points = width > 0 ? linePoints(values, width, HEIGHT, INSET) : [];
+  const marked = points[highlight];
+  const { grown, ref, look } = useReveal();
 
   return (
     <View
@@ -65,31 +46,33 @@ export function LineChart({ label, values, labels, highlight }: Props) {
         look();
       }}
     >
-      <Svg width={width} height={HEIGHT}>
-        <Path
-          d={areaPath(points, HEIGHT)}
-          fill={colors.accent}
-          fillOpacity={OPACITY.categoryTint}
-        />
-        <Path
-          d={linePath(points)}
-          stroke={colors.accent}
-          strokeWidth={LINE_WIDTH}
-          strokeLinejoin="round"
-          strokeLinecap="round"
-          fill="none"
-        />
-        {marked ? (
-          <Circle
-            cx={marked.x}
-            cy={marked.y}
-            r={MARKER_RADIUS}
+      <Animated.View style={[styles.plot, { transform: [{ scaleY: grown }] }]}>
+        <Svg width={width} height={HEIGHT}>
+          <Path
+            d={areaPath(points, HEIGHT)}
             fill={colors.accent}
-            stroke={colors.surface}
-            strokeWidth={MARKER_BORDER}
+            fillOpacity={OPACITY.categoryTint}
           />
-        ) : null}
-      </Svg>
+          <Path
+            d={linePath(points)}
+            stroke={colors.accent}
+            strokeWidth={LINE_WIDTH}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            fill="none"
+          />
+          {marked ? (
+            <Circle
+              cx={marked.x}
+              cy={marked.y}
+              r={MARKER_RADIUS}
+              fill={colors.accent}
+              stroke={colors.surface}
+              strokeWidth={MARKER_BORDER}
+            />
+          ) : null}
+        </Svg>
+      </Animated.View>
       <View style={styles.labels}>
         {points.map((point, index) =>
           labels[index] ? (
@@ -112,6 +95,9 @@ export function LineChart({ label, values, labels, highlight }: Props) {
 const styles = StyleSheet.create({
   chart: {
     gap: SPACING[0],
+  },
+  plot: {
+    transformOrigin: 'bottom',
   },
   labels: {
     height: LABEL_HEIGHT,

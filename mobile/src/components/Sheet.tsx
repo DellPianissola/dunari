@@ -33,6 +33,7 @@ import {
   TOUCH_MIN,
   useTheme,
 } from '../theme/theme';
+import { Flow } from './Flow';
 import { Icon } from './Icon';
 import { KeyboardAvoider } from './KeyboardAvoider';
 import { type Layer, LayerContext, type ViewRef } from './layer';
@@ -279,7 +280,9 @@ export function SheetBody({ last = false, children }: BodyProps) {
       ]}
       keyboardShouldPersistTaps="handled"
     >
-      {children}
+      <View style={styles.flow}>
+        <Flow>{children}</Flow>
+      </View>
     </ScrollView>
   );
 }
@@ -362,6 +365,8 @@ const styles = StyleSheet.create({
   bodyContent: {
     paddingHorizontal: SPACING[6],
     paddingVertical: SPACING[2],
+  },
+  flow: {
     gap: SPACING[5],
   },
   footer: {

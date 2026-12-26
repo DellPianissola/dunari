@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { use, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { GoalView } from '@dunari/contracts/ledger';
 import { ENTRY_TEXTS } from '@dunari/core/lib/entryForms';
@@ -11,6 +11,7 @@ import {
 import { formatAmount } from '@dunari/core/lib/money';
 import type { YearMonth } from '@dunari/core/lib/month';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { Offstage } from '../motion';
 import {
   ICON_SIZE,
   OPACITY,
@@ -31,6 +32,7 @@ interface Props {
 
 function DoneField({ row, month }: Omit<Props, 'onEdit'>) {
   const { setGoalDone } = useSpace();
+  const offstage = use(Offstage);
   const saved = row.doneCents > 0 ? formatAmount(row.doneCents) : '';
   const [text, setText] = useState(saved);
   const [shown, setShown] = useState(saved);
@@ -57,6 +59,9 @@ function DoneField({ row, month }: Omit<Props, 'onEdit'>) {
       setGoalDone(row.goal.id, month, change.cents);
     };
   });
+  useEffect(() => {
+    if (offstage) commit.current();
+  }, [offstage]);
   useEffect(() => () => commit.current(), []);
 
   return (

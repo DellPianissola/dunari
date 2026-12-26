@@ -2,6 +2,7 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { LedgerFilterProvider } from '@dunari/core/sync/ledgerFilter';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { freezeToday, THIS_MONTH } from '../../testing/clock';
+import { filterBy } from '../../testing/filters';
 import { renderScreen } from '../../testing/render';
 import {
   contributionView,
@@ -120,7 +121,9 @@ describe('MonthScreen', () => {
     expect(
       screen.getByLabelText('Saldo do mês, R$ 3.830,00'),
     ).toBeOnTheScreen();
-    expect(screen.getByLabelText('Gastos por categoria')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('image', { name: 'Gastos por categoria' }),
+    ).toBeOnTheScreen();
     expect(
       screen.getByLabelText('Saldo acumulado, Mês a mês'),
     ).toBeOnTheScreen();
@@ -138,10 +141,7 @@ describe('MonthScreen', () => {
       goals: [goalView()],
       contributions: [contributionView()],
     });
-    await fireEvent.changeText(
-      screen.getByLabelText('Buscar por nome'),
-      'Feira',
-    );
+    await filterBy('Categoria', 'Mercado');
 
     expect(screen.getByLabelText('Gastos, R$ 300,00')).toBeOnTheScreen();
     expect(

@@ -9,7 +9,7 @@ import {
 } from 'react';
 import type { ViewRef } from './components/layer';
 import { MOTION } from '../../brand/theme';
-import { type Figures, useTween } from './motion';
+import { Offstage, useGlide } from './motion';
 
 const ENOUGH = 0.3;
 
@@ -71,10 +71,10 @@ export function useViewport(room: RefObject<ViewRef | null>): {
   return host;
 }
 
-export function useSeen(enough = ENOUGH, assumed = false) {
+export function useSeen(enough = ENOUGH) {
   const viewport = useContext(ViewportContext);
   const ref = useRef<ViewRef>(null);
-  const [seen, setSeen] = useState(assumed || viewport === null);
+  const [seen, setSeen] = useState(viewport === null);
 
   const look = useCallback(() => {
     if (!viewport) return;
@@ -87,7 +87,10 @@ export function useSeen(enough = ENOUGH, assumed = false) {
   return { seen, ref, look };
 }
 
-export function useChartTween(target: Figures) {
+export function useReveal() {
+  const offstage = useContext(Offstage);
   const { seen, ref, look } = useSeen();
-  return { figures: useTween(target, seen), ref, look };
+  const [met, setMet] = useState(!offstage);
+  if (!offstage && !met) setMet(true);
+  return { grown: useGlide(met ? 1 : 0, { from: 0, seen }), ref, look };
 }

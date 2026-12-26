@@ -31,17 +31,6 @@ export function linePoints(
   }));
 }
 
-export function pointAt(points: Point[], position: number): Point | undefined {
-  const from = points[Math.floor(position)];
-  const to = points[Math.ceil(position)];
-  if (!from || !to) return undefined;
-  const share = position - Math.floor(position);
-  return {
-    x: from.x + (to.x - from.x) * share,
-    y: from.y + (to.y - from.y) * share,
-  };
-}
-
 export function linePath(points: Point[]): string {
   return points
     .map((point, index) => `${index === 0 ? 'M' : 'L'}${point.x} ${point.y}`)

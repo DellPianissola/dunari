@@ -26,9 +26,10 @@ interface Props {
   tone: Tone;
   icon: IconName;
   action?: Action | null;
+  close?: Pick<Action, 'label' | 'onPress'>;
 }
 
-export function Notice({ text, tone, icon, action }: Props) {
+export function Notice({ text, tone, icon, action, close }: Props) {
   const { colors } = useTheme();
   const color = colors[tone];
 
@@ -58,6 +59,17 @@ export function Notice({ text, tone, icon, action }: Props) {
           </Text>
         </Pressable>
       ) : null}
+      {close ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={close.label}
+          onPress={close.onPress}
+          hitSlop={(TOUCH_MIN - ICON_SIZE.lg) / 2}
+          style={({ pressed }) => ({ opacity: pressed ? OPACITY.pressed : 1 })}
+        >
+          <Icon name="close" size={ICON_SIZE.lg} color={colors.muted} />
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -66,7 +78,7 @@ const styles = StyleSheet.create({
   notice: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: SPACING[2],
+    gap: SPACING[3],
     paddingHorizontal: SPACING[4],
     paddingVertical: SPACING[3],
     borderWidth: BORDER_WIDTH,

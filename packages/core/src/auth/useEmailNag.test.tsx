@@ -64,6 +64,15 @@ describe('useEmailNag', () => {
     expect(result.current?.resend).not.toBeNull();
   });
 
+  it('goes away when closed', () => {
+    signedInAs(USER);
+    const { result } = renderHook(() => useEmailNag());
+
+    act(() => result.current?.close());
+
+    expect(result.current).toBeNull();
+  });
+
   it('goes away once the account is confirmed', () => {
     signedInAs(USER);
     const { result, rerender } = renderHook(() => useEmailNag());

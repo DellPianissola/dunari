@@ -3,12 +3,12 @@ import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
 import { MOTION } from '../../../brand/theme';
 import { animateInJs } from '../../testing/motion';
 import { inScreen } from '../../testing/render';
-import { Cents } from './Cents';
+import { LEAVING_ROW_ID } from './Flow';
 import { Grow, GROW_CONTENT_ID, GROW_ID } from './Grow';
 import type { RowPlace } from './rowPlaces';
 import * as rowPlaces from './rowPlaces';
-import { LEAVING_ROW_ID, Rows } from './Rows';
-import { LEAVING_PAGE_ID } from './Turn';
+import { Rows } from './Rows';
+import { SLIDE_ID } from './Slide';
 
 const reduceMotion = jest.mocked(AccessibilityInfo.isReduceMotionEnabled);
 const HIDDEN = { includeHiddenElements: true };
@@ -23,11 +23,29 @@ const list = (names: string[], order = '2026-01') =>
       ))}
     </Rows>,
   );
+const laid = (name: string) =>
+  fireEvent(screen.getByText(name), 'layout', {
+    nativeEvent: { layout: { y: 0, height: ROW_HEIGHT } },
+  });
 const pass = (ms: number) =>
   act(async () => {
     await jest.advanceTimersByTimeAsync(ms);
   });
 const leaving = () => screen.queryByTestId(LEAVING_ROW_ID, HIDDEN);
+const slid = () => {
+  const { opacity, transform } = StyleSheet.flatten(
+    screen.getByTestId(SLIDE_ID).props.style,
+  );
+  const [{ translateX }] = transform as unknown as { translateX: number }[];
+  return { opacity: Number(opacity), shift: translateX };
+};
+const shift = (name: string) => {
+  const row = StyleSheet.flatten(screen.getByText(name).parent?.props.style);
+  return (row.transform as unknown as { translateY: number }[]).reduce(
+    (sum, { translateY }) => sum + translateY,
+    0,
+  );
+};
 const opacity = () =>
   Number(StyleSheet.flatten(leaving()?.props.style).opacity);
 
@@ -45,6 +63,7 @@ describe('Rows', () => {
   it('keeps the old row fading for as long as the card takes to shrink', async () => {
     await render(list(['luz']));
     await pass(1);
+    await laid('luz');
     await screen.rerender(list([]));
     expect(screen.getByText('vazio')).toBeOnTheScreen();
     expect(screen.getByText('luz', HIDDEN)).toBeOnTheScreen();
@@ -74,26 +93,17 @@ describe('Rows', () => {
       top: index * ROW_HEIGHT,
       height: ROW_HEIGHT,
     });
-    const shift = () => {
-      const row = StyleSheet.flatten(
-        screen.getByText('água').parent?.props.style,
-      );
-      return (row.transform as unknown as { translateY: number }[]).reduce(
-        (sum, { translateY }) => sum + translateY,
-        0,
-      );
-    };
 
     tops = [at(0), at(1)];
     await render(list(['luz', 'água']));
     await pass(1);
     tops = [at(0)];
     await screen.rerender(list(['água']));
-    expect(shift()).toBeCloseTo(ROW_HEIGHT, 0);
+    expect(shift('água')).toBeCloseTo(ROW_HEIGHT, 0);
     expect(leaving()).toHaveStyle({ top: 0, height: ROW_HEIGHT });
 
     await pass(MOTION.duration.slow * 2);
-    expect(shift()).toBe(0);
+    expect(shift('água')).toBe(0);
     placeOf.mockRestore();
   });
 
@@ -113,32 +123,26 @@ describe('Rows', () => {
     expect(leaving()).toBeNull();
   });
 
-  it('turns the whole list when the month changes', async () => {
+  it('slides the new list in when the month changes, with no old copy', async () => {
     await render(list(['luz']));
     await pass(1);
     await screen.rerender(list(['água'], '2026-02'));
     expect(leaving()).toBeNull();
-    expect(screen.getByTestId(LEAVING_PAGE_ID, HIDDEN)).toHaveTextContent(
-      'luz',
-    );
+    expect(screen.queryByText('luz', HIDDEN)).toBeNull();
+    expect(slid().opacity).toBeLessThan(1);
+    expect(slid().shift).toBeGreaterThan(0);
 
     await pass(MOTION.duration.slow * 2);
-    expect(screen.queryByText('luz', HIDDEN)).toBeNull();
+    expect(slid()).toEqual({ opacity: 1, shift: 0 });
   });
 
-  it('shows the amounts of the old rows already counted', async () => {
-    const amounts = (values: number[]) =>
-      inScreen(
-        <Rows>
-          {values.map((value) => (
-            <Cents key={value} value={value} />
-          ))}
-        </Rows>,
-      );
-    await render(amounts([10000]));
-    await pass(MOTION.duration.count * 2);
-    await screen.rerender(amounts([]));
-    expect(screen.getByText('R$ 100,00', HIDDEN)).toBeOnTheScreen();
+  it('measures no row when the whole list turns', async () => {
+    await render(list(['luz', 'água']));
+    await pass(1);
+    const placeOf = jest.spyOn(rowPlaces, 'placeOf');
+    await screen.rerender(list(['gás', 'mel'], '2026-02'));
+    expect(placeOf).not.toHaveBeenCalled();
+    placeOf.mockRestore();
   });
 
   it('drops the old rows at once when the system asks for less motion', async () => {
@@ -148,7 +152,7 @@ describe('Rows', () => {
     await screen.rerender(list([]));
     expect(leaving()).toBeNull();
     await screen.rerender(list(['água'], '2026-02'));
-    expect(screen.queryByTestId(LEAVING_PAGE_ID, HIDDEN)).toBeNull();
+    expect(slid()).toEqual({ opacity: 1, shift: 0 });
   });
 
   it('closes over the old rows, never over an empty gap', async () => {
@@ -173,6 +177,7 @@ describe('Rows', () => {
 
     await render(card(['luz']));
     await pass(1);
+    await laid('luz');
     await measured(100);
     await screen.rerender(card([]));
     await measured(0);

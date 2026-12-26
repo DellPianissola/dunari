@@ -1,14 +1,17 @@
 import { act, render, screen } from '@testing-library/react-native';
 import { useEffect, useRef } from 'react';
-import { AccessibilityInfo, Text, View } from 'react-native';
-import { MOTION } from '../../brand/theme';
-import type { ViewRef } from './components/layer';
 import {
-  inView,
-  useChartTween,
-  useViewport,
-  ViewportContext,
-} from './viewport';
+  AccessibilityInfo,
+  Animated,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
+import { MOTION } from '../../brand/theme';
+import { animateInJs } from '../testing/motion';
+import type { ViewRef } from './components/layer';
+import { Offstage } from './motion';
+import { inView, useReveal, useViewport, ViewportContext } from './viewport';
 
 const ROOM = { x: 0, y: 100, width: 360, height: 500 };
 const at = (y: number) => ({ x: 0, y, width: 300, height: 100 });
@@ -22,7 +25,7 @@ describe('inView', () => {
   });
 });
 
-describe('useChartTween', () => {
+describe('useReveal', () => {
   const reduceMotion = jest.mocked(AccessibilityInfo.isReduceMotionEnabled);
   let top = 900;
   let measuring: () => void = () => {};
@@ -36,14 +39,18 @@ describe('useChartTween', () => {
     }) as unknown as ViewRef;
 
   function Chart() {
-    const { figures, ref } = useChartTween({ size: 80 });
+    const { grown, ref } = useReveal();
     useEffect(() => {
       ref.current = measured(() => {
         measuring();
         return top;
       }, 100);
     }, [ref]);
-    return <Text>{Math.round(figures.size ?? 0)}</Text>;
+    return (
+      <Animated.View testID="chart" style={{ opacity: grown }}>
+        <Text>gráfico</Text>
+      </Animated.View>
+    );
   }
 
   function Page() {
@@ -63,12 +70,15 @@ describe('useChartTween', () => {
     );
   }
 
+  const grown = () =>
+    Number(StyleSheet.flatten(screen.getByTestId('chart').props.style).opacity);
   const pass = (ms: number) =>
     act(async () => {
       await jest.advanceTimersByTimeAsync(ms);
     });
 
   beforeEach(() => {
+    animateInJs();
     jest.useFakeTimers();
     top = 900;
   });
@@ -84,15 +94,15 @@ describe('useChartTween', () => {
     await warm.rerender(<Page key="again" />);
     await act(async () => scroll());
     await pass(MOTION.duration.count * 2);
-    expect(screen.getByText('0')).toBeOnTheScreen();
+    expect(grown()).toBe(0);
 
     top = 300;
     await act(async () => scroll());
     await pass(MOTION.duration.fast);
-    expect(screen.queryByText('0')).toBeNull();
-    expect(screen.queryByText('80')).toBeNull();
+    expect(grown()).toBeGreaterThan(0);
+    expect(grown()).toBeLessThan(1);
     await pass(MOTION.duration.count * 2);
-    expect(screen.getByText('80')).toBeOnTheScreen();
+    expect(grown()).toBe(1);
   });
 
   it('measures once when the page stops resizing, not on every frame', async () => {
@@ -114,6 +124,28 @@ describe('useChartTween', () => {
   it('is whole from the start when the system asks for less motion', async () => {
     await render(<Page />);
     await pass(1);
-    expect(screen.getByText('80')).toBeOnTheScreen();
+    expect(grown()).toBe(1);
+  });
+
+  it('waits for the first visit to a page mounted ahead, and only for that one', async () => {
+    reduceMotion.mockResolvedValue(false);
+    const deck = (offstage: boolean) => (
+      <Offstage value={offstage}>
+        <Chart />
+      </Offstage>
+    );
+    await render(deck(true));
+    await pass(1);
+    expect(grown()).toBe(0);
+
+    await screen.rerender(deck(false));
+    await pass(MOTION.duration.fast);
+    expect(grown()).toBeGreaterThan(0);
+    expect(grown()).toBeLessThan(1);
+    await pass(MOTION.duration.slow * 2);
+    expect(grown()).toBe(1);
+
+    await screen.rerender(deck(true));
+    expect(grown()).toBe(1);
   });
 });

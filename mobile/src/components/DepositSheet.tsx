@@ -9,7 +9,6 @@ import {
   objectiveRows,
 } from '@dunari/core/lib/objectives';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
-import { useSettle } from '../motion';
 import { FONT_SIZE, FONTS, SPACING, useTheme } from '../theme/theme';
 import { Button } from './Button';
 import { AmountField, EntryForm, EntrySheet } from './EntrySheet';
@@ -53,7 +52,6 @@ function DepositForm({
   const [amount, setAmount] = useState('');
   const [confirming, setConfirming] = useState<string | null>(null);
   const [row] = objectiveRows([objective], deposits);
-  const settle = useSettle();
 
   return (
     <EntryForm
@@ -83,7 +81,6 @@ function DepositForm({
               label={label}
               accessibilityLabel={`${label}: ${text}`}
               onPress={() => {
-                settle();
                 if (sure) removeDeposit(deposit.id);
                 else setConfirming(deposit.id);
               }}

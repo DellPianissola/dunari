@@ -24,6 +24,7 @@ export function EmailNag() {
                 disabled: nag.busy,
               }
             }
+            close={{ label: ACCOUNT_TEXTS.closeNag, onPress: nag.close }}
           />
         </View>
       ) : null}

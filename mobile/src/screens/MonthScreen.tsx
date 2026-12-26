@@ -1,3 +1,4 @@
+import { useDeferredValue } from 'react';
 import type { ExpenseView, IncomeView } from '@dunari/core/api/spaces';
 import { GOAL_TEXTS, goalsOfMonth } from '@dunari/core/lib/goals';
 import { isShared, monthSummary } from '@dunari/core/lib/ledger';
@@ -41,10 +42,11 @@ export function MonthScreen({
   onEditExpense,
   onOpening,
 }: Props) {
+  const shown = useDeferredValue(month);
   const { space, expenses, incomes } = useFilteredSpace();
   const { colors } = useTheme();
   const ledger = useSpace();
-  const { leftCents } = goalsOfMonth(ledger, month);
+  const { leftCents } = goalsOfMonth(ledger, shown);
   const featured = featuredObjective(
     objectiveRows(ledger.objectives, ledger.deposits),
   );
@@ -53,9 +55,9 @@ export function MonthScreen({
     <ScreenScroll
       navigator={<MonthNavigator month={month} onChange={onMonth} />}
     >
-      <AccumulatedCard month={month} onOpening={onOpening} />
+      <AccumulatedCard month={shown} onOpening={onOpening} />
       <SummaryTiles
-        summary={monthSummary(expenses, incomes, month)}
+        summary={monthSummary(expenses, incomes, shown)}
         balanceLabel={SCREEN_TEXTS.balance}
         after={{ label: GOAL_TEXTS.afterGoals, cents: leftCents }}
       />
@@ -71,13 +73,13 @@ export function MonthScreen({
           />
         </Card>
       ) : null}
-      <CategoryBreakdown month={month} />
+      <CategoryBreakdown month={shown} />
       {isShared(space) ? (
-        <SpenderBreakdown month={month} />
+        <SpenderBreakdown month={shown} />
       ) : (
-        <BiggestExpenses month={month} onEdit={onEditExpense} />
+        <BiggestExpenses month={shown} onEdit={onEditExpense} />
       )}
-      <IncomeList month={month} onAdd={onAddIncome} onEdit={onEditIncome} />
+      <IncomeList month={shown} onAdd={onAddIncome} onEdit={onEditIncome} />
       <NextPaymentCard onEdit={onEditExpense} />
     </ScreenScroll>
   );

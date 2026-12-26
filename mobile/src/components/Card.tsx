@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import {
   BORDER_WIDTH,
@@ -7,31 +7,26 @@ import {
   lineHeight,
   RADIUS,
   SPACING,
+  TOUCH_MIN,
   useTheme,
 } from '../theme/theme';
-import { Cents } from './Cents';
-import { Grow } from './Grow';
+import { Fold } from './Fold';
+import { FoldHeading } from './FoldHeading';
 import { InfoButton } from './InfoButton';
+import { useFold } from './useFold';
 
 interface Props {
   title?: string;
   aside?: string;
-  asideCents?: number;
   info?: string;
   footer?: ReactNode;
   children: ReactNode;
 }
 
-export function Card({
-  title,
-  aside,
-  asideCents,
-  info,
-  footer,
-  children,
-}: Props) {
+export function Card({ title, aside, info, footer, children }: Props) {
   const { colors } = useTheme();
-  const asideStyle = [styles.aside, { color: colors.text }];
+  const [open, setOpen] = useState(true);
+  const { toggle, fold } = useFold(open, () => setOpen(!open));
 
   return (
     <View
@@ -41,26 +36,21 @@ export function Card({
       ]}
     >
       {title ? (
-        <View style={styles.heading}>
-          <View style={styles.titled}>
-            <Text
-              accessibilityRole="header"
-              style={[styles.title, { color: colors.text }]}
-            >
-              {title}
-            </Text>
-            {info ? <InfoButton about={title} text={info} /> : null}
-          </View>
-          {aside ? <Text style={asideStyle}>{aside}</Text> : null}
-          {asideCents === undefined ? null : (
-            <Cents value={asideCents} style={asideStyle} />
-          )}
-        </View>
+        <FoldHeading
+          title={title}
+          aside={aside}
+          extra={info ? <InfoButton about={title} text={info} /> : null}
+          open={open}
+          onToggle={toggle}
+          style={styles.heading}
+        />
       ) : null}
-      <Grow style={styles.grow} contentStyle={styles.content}>
-        {children}
-      </Grow>
-      {footer}
+      <Fold {...fold}>
+        <View style={[styles.content, title ? styles.under : null]}>
+          {children}
+          {footer}
+        </View>
+      </Fold>
     </View>
   );
 }
@@ -73,37 +63,18 @@ export function MutedLine({ text }: { text: string }) {
 const styles = StyleSheet.create({
   card: {
     padding: SPACING[5],
-    gap: SPACING[4],
     borderWidth: BORDER_WIDTH,
     borderRadius: RADIUS.mobileCard,
   },
-  grow: {
-    marginHorizontal: -SPACING[5],
+  heading: {
+    marginVertical: (lineHeight(FONT_SIZE.lead) - TOUCH_MIN) / 2,
+    zIndex: 1,
   },
   content: {
-    paddingHorizontal: SPACING[5],
     gap: SPACING[4],
   },
-  heading: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    justifyContent: 'space-between',
-    gap: SPACING[4],
-  },
-  titled: {
-    flexShrink: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  title: {
-    flexShrink: 1,
-    fontFamily: FONTS.semibold,
-    fontSize: FONT_SIZE.lead,
-  },
-  aside: {
-    fontFamily: FONTS.semibold,
-    fontSize: FONT_SIZE.input,
-    fontVariant: ['tabular-nums'],
+  under: {
+    paddingTop: SPACING[4],
   },
   empty: {
     fontFamily: FONTS.regular,

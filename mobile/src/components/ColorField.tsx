@@ -6,7 +6,6 @@ import {
   isCustomColor,
 } from '@dunari/core/lib/categories';
 import { CATEGORY_TEXTS, COLOR_LABELS } from '@dunari/core/lib/categoryForms';
-import { useSettle } from '../motion';
 import {
   BORDER_WIDTH,
   categoryHex,
@@ -18,6 +17,7 @@ import {
 } from '../theme/theme';
 import { ColorPicker } from './ColorPicker';
 import { FieldLabel } from './FieldLabel';
+import { Flow } from './Flow';
 import { Icon } from './Icon';
 
 const DOT = SPACING[8];
@@ -29,7 +29,6 @@ interface Props {
 
 export function ColorField({ value, onChange }: Props) {
   const { name: theme, colors } = useTheme();
-  const settle = useSettle();
   const custom = isCustomColor(value) ? customColorOf(value) : null;
   const swatches = [
     ...CATEGORY_COLORS.map((color) => ({
@@ -53,45 +52,44 @@ export function ColorField({ value, onChange }: Props) {
 
   return (
     <View style={styles.field}>
-      <FieldLabel text={CATEGORY_TEXTS.color} />
-      <View
-        accessibilityRole="radiogroup"
-        accessibilityLabel={CATEGORY_TEXTS.color}
-        style={styles.swatches}
-      >
-        {swatches.map(({ key, label, hex, checked, pick }) => (
-          <Pressable
-            key={key}
-            accessibilityRole="radio"
-            accessibilityLabel={label}
-            accessibilityState={{ checked }}
-            onPress={() => {
-              settle();
-              pick();
-            }}
-            style={[
-              styles.swatch,
-              { borderColor: checked ? colors.text : 'transparent' },
-            ]}
-          >
-            <View
+      <Flow>
+        <FieldLabel text={CATEGORY_TEXTS.color} />
+        <View
+          accessibilityRole="radiogroup"
+          accessibilityLabel={CATEGORY_TEXTS.color}
+          style={styles.swatches}
+        >
+          {swatches.map(({ key, label, hex, checked, pick }) => (
+            <Pressable
+              key={key}
+              accessibilityRole="radio"
+              accessibilityLabel={label}
+              accessibilityState={{ checked }}
+              onPress={pick}
               style={[
-                styles.dot,
-                { backgroundColor: hex ?? colors.surfaceRaised },
+                styles.swatch,
+                { borderColor: checked ? colors.text : 'transparent' },
               ]}
             >
-              {hex ? null : (
-                <Icon
-                  name="palette-outline"
-                  size={ICON_SIZE.sm}
-                  color={colors.text}
-                />
-              )}
-            </View>
-          </Pressable>
-        ))}
-      </View>
-      {custom ? <ColorPicker value={custom} onChange={onChange} /> : null}
+              <View
+                style={[
+                  styles.dot,
+                  { backgroundColor: hex ?? colors.surfaceRaised },
+                ]}
+              >
+                {hex ? null : (
+                  <Icon
+                    name="palette-outline"
+                    size={ICON_SIZE.sm}
+                    color={colors.text}
+                  />
+                )}
+              </View>
+            </Pressable>
+          ))}
+        </View>
+        {custom ? <ColorPicker value={custom} onChange={onChange} /> : null}
+      </Flow>
     </View>
   );
 }

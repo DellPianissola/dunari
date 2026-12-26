@@ -1,9 +1,10 @@
 import { fireEvent, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, LayoutAnimation } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
-import { renderScreen } from '../../testing/render';
+import { inScreen, renderScreen } from '../../testing/render';
 import { depositView, objectiveView, spaceValue } from '../../testing/space';
 import { DepositSheet } from './DepositSheet';
+import { LEAVING_ROW_ID } from './Flow';
 
 jest.mock('@dunari/core/sync/SpaceContext', () => ({
   useSpace: jest.fn(),
@@ -67,22 +68,27 @@ describe('DepositSheet', () => {
     expect(removeDeposit).toHaveBeenCalledWith('deposit-1');
   });
 
-  it('settles the list when a deposit is confirmed and removed', async () => {
-    const animate = jest
-      .spyOn(LayoutAnimation, 'configureNext')
-      .mockImplementation(() => undefined);
-    jest
-      .mocked(AccessibilityInfo.isReduceMotionEnabled)
-      .mockResolvedValue(false);
-    await open({ deposits: [depositView()] });
-    await fireEvent.press(
-      button('Excluir aporte: Novembro 2026 · R$ 2.500,00'),
+  it('fades the deposit that was removed', async () => {
+    const reduceMotion = jest.mocked(AccessibilityInfo.isReduceMotionEnabled);
+    reduceMotion.mockResolvedValue(false);
+    const { onClose } = await open({ deposits: [depositView()] });
+    await fireEvent(screen.getByText('Novembro 2026 · R$ 2.500,00'), 'layout', {
+      nativeEvent: { layout: { y: 0, height: 40 } },
+    });
+    jest.mocked(useSpace).mockReturnValue(spaceValue({ deposits: [] }));
+    await screen.rerender(
+      inScreen(
+        <DepositSheet
+          visible
+          objective={objectiveView()}
+          month="2026-12"
+          onClose={onClose}
+        />,
+      ),
     );
-    await fireEvent.press(button('Excluir: Novembro 2026 · R$ 2.500,00'));
-    expect(animate).toHaveBeenCalledTimes(2);
-    animate.mockRestore();
-    jest
-      .mocked(AccessibilityInfo.isReduceMotionEnabled)
-      .mockResolvedValue(true);
+    expect(
+      screen.getAllByTestId(LEAVING_ROW_ID, { includeHiddenElements: true }),
+    ).not.toHaveLength(0);
+    reduceMotion.mockResolvedValue(true);
   });
 });

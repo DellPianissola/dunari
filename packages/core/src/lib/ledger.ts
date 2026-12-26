@@ -423,10 +423,11 @@ export function entryDetails(
   entry: MonthEntry,
   categories: CategoryView[],
   space: Pick<SpaceView, 'members'>,
+  { grouped = false }: { grouped?: boolean } = {},
 ): string {
   return [
     categoryOf(categories, entry.expense.categoryId)?.name,
-    entryCaption(entry),
+    grouped && !entry.installment ? null : entryCaption(entry),
     isShared(space)
       ? spenderName(space.members, entry.expense.spentById)
       : null,

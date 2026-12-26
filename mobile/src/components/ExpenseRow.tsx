@@ -8,10 +8,12 @@ import { ListRow } from './ListRow';
 interface Props {
   entry: MonthEntry;
   caption: string;
+  day?: string;
+  divided?: boolean;
   onEdit: (expense: ExpenseView) => void;
 }
 
-export function ExpenseRow({ entry, caption, onEdit }: Props) {
+export function ExpenseRow({ entry, caption, day, divided, onEdit }: Props) {
   const { categories } = useSpace();
   const { expense } = entry;
 
@@ -22,6 +24,8 @@ export function ExpenseRow({ entry, caption, onEdit }: Props) {
       }
       name={expense.name}
       caption={caption}
+      day={day}
+      divided={divided}
       cents={entry.cents}
       onPress={() => onEdit(expense)}
     />

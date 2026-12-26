@@ -3,27 +3,27 @@ import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { SPACING, useTheme } from '../theme/theme';
 import { useViewport, ViewportContext } from '../viewport';
-import { FilterBar } from './FilterBar';
+import { FilterButton } from './FilterButton';
+import { Flow } from './Flow';
 import type { ViewRef } from './layer';
 
 export const SCREEN_SCROLL_ID = 'screen-scroll';
 export const SCREEN_STICKY_ID = 'screen-sticky';
 export const SCREEN_CONTROLS_ID = 'screen-controls';
 
-const STICKY = 0;
 const SCROLL_EVERY_MS = 50;
 
 interface Props {
   navigator: ReactNode;
   filtered?: boolean;
-  sortable?: boolean;
+  pinned?: ReactNode;
   children: ReactNode;
 }
 
 export function ScreenScroll({
   navigator,
   filtered = true,
-  sortable,
+  pinned,
   children,
 }: Props) {
   const { colors } = useTheme();
@@ -33,11 +33,19 @@ export function ScreenScroll({
   const { viewport, moved, resized } = useViewport(room);
   if (pulled && status !== 'syncing') setPulled(false);
 
+  // A sticky child loses its own style to a wrapper: the row goes inside.
+  const controls = (
+    <View testID={SCREEN_CONTROLS_ID} style={styles.controls}>
+      <View style={styles.navigator}>{navigator}</View>
+      {filtered ? <FilterButton /> : null}
+    </View>
+  );
+
   return (
     <ViewportContext value={viewport}>
       <View ref={room} collapsable={false} onLayout={moved} style={styles.room}>
         <ScrollView
-          stickyHeaderIndices={[STICKY]}
+          stickyHeaderIndices={[pinned ? 1 : 0]}
           onScroll={moved}
           onMomentumScrollEnd={moved}
           scrollEventThrottle={SCROLL_EVERY_MS}
@@ -58,17 +66,16 @@ export function ScreenScroll({
             />
           }
         >
+          {pinned ? controls : null}
           <View
             testID={SCREEN_STICKY_ID}
             style={[styles.sticky, { backgroundColor: colors.background }]}
           >
-            {/* A sticky child loses its own style to a wrapper: gap goes inside. */}
-            <View testID={SCREEN_CONTROLS_ID} style={styles.controls}>
-              {navigator}
-              {filtered ? <FilterBar sortable={sortable} /> : null}
-            </View>
+            {pinned ?? controls}
           </View>
-          {children}
+          <View style={styles.flow}>
+            <Flow>{children}</Flow>
+          </View>
         </ScrollView>
       </View>
     </ViewportContext>
@@ -85,6 +92,14 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING[1],
   },
   controls: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING[2],
+  },
+  navigator: {
+    flex: 1,
+  },
+  flow: {
     gap: SPACING[3],
   },
   content: {

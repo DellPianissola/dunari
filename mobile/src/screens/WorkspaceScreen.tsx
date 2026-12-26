@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { type ReactNode, useState } from 'react';
+import { Keyboard, StyleSheet, View } from 'react-native';
 import type { GoalView, ObjectiveView } from '@dunari/contracts/ledger';
 import type { ExpenseView, IncomeView } from '@dunari/core/api/spaces';
 import { inYear, monthOf, yearOf } from '@dunari/core/lib/month';
@@ -16,9 +16,9 @@ import { Grow } from '../components/Grow';
 import { IncomeSheet } from '../components/IncomeSheet';
 import { ObjectiveSheet } from '../components/ObjectiveSheet';
 import { OpeningSheet } from '../components/OpeningSheet';
+import { ScreenDeck } from '../components/ScreenDeck';
 import { SyncNotice } from '../components/SyncNotice';
 import { TabBar } from '../components/TabBar';
-import { Turn } from '../components/Turn';
 import { useTheme } from '../theme/theme';
 import { useEditing } from '../components/useEditing';
 import { EntriesScreen } from './EntriesScreen';
@@ -39,6 +39,51 @@ export function WorkspaceScreen() {
   const bulk = useEditing<never>();
   const [accountOpen, setAccountOpen] = useState(false);
 
+  const select = (next: ScreenKey) => {
+    Keyboard.dismiss();
+    setScreen(next);
+  };
+
+  const views: Record<ScreenKey, ReactNode> = {
+    month: (
+      <MonthScreen
+        month={month}
+        onMonth={setMonth}
+        onAddIncome={() => income.edit(null)}
+        onEditIncome={income.edit}
+        onEditExpense={expense.edit}
+        onOpening={() => opening.edit(null)}
+      />
+    ),
+    entries: (
+      <EntriesScreen
+        month={month}
+        onMonth={setMonth}
+        onAddExpense={() => bulk.edit(null)}
+        onEditExpense={expense.edit}
+        onAddIncome={() => income.edit(null)}
+        onEditIncome={income.edit}
+      />
+    ),
+    year: (
+      <YearScreen
+        year={yearOf(month)}
+        onYear={(year) => setMonth((current) => inYear(current, year))}
+      />
+    ),
+    goals: (
+      <GoalsScreen
+        month={month}
+        onMonth={setMonth}
+        onAddGoal={() => goal.edit(null)}
+        onEditGoal={goal.edit}
+        onAddObjective={() => objective.edit(null)}
+        onEditObjective={objective.edit}
+        onDeposit={deposit.edit}
+      />
+    ),
+  };
+
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <AppHeader onAccount={() => setAccountOpen(true)} />
@@ -47,51 +92,12 @@ export function WorkspaceScreen() {
         <EmailNag />
       </Grow>
       <LedgerFilterProvider>
-        <Turn
-          whole
-          order={String(SCREENS.findIndex((item) => item.key === screen))}
-          style={styles.body}
-        >
-          {screen === 'month' ? (
-            <MonthScreen
-              month={month}
-              onMonth={setMonth}
-              onAddIncome={() => income.edit(null)}
-              onEditIncome={income.edit}
-              onEditExpense={expense.edit}
-              onOpening={() => opening.edit(null)}
-            />
-          ) : null}
-          {screen === 'entries' ? (
-            <EntriesScreen
-              month={month}
-              onMonth={setMonth}
-              onAddExpense={() => bulk.edit(null)}
-              onEditExpense={expense.edit}
-              onAddIncome={() => income.edit(null)}
-              onEditIncome={income.edit}
-            />
-          ) : null}
-          {screen === 'year' ? (
-            <YearScreen
-              year={yearOf(month)}
-              onYear={(year) => setMonth(inYear(month, year))}
-            />
-          ) : null}
-          {screen === 'goals' ? (
-            <GoalsScreen
-              month={month}
-              onMonth={setMonth}
-              onAddGoal={() => goal.edit(null)}
-              onEditGoal={goal.edit}
-              onAddObjective={() => objective.edit(null)}
-              onEditObjective={objective.edit}
-              onDeposit={deposit.edit}
-            />
-          ) : null}
-        </Turn>
+        <ScreenDeck
+          active={screen}
+          pages={SCREENS.map(({ key }) => ({ key, node: views[key] }))}
+        />
       </LedgerFilterProvider>
-      <TabBar active={screen} onSelect={setScreen} />
+      <TabBar active={screen} onSelect={select} />
       <ExpenseSheet
         visible={expense.open}
         expense={expense.target}
@@ -137,9 +143,6 @@ export function WorkspaceScreen() {
 
 const styles = StyleSheet.create({
   screen: {
-    flex: 1,
-  },
-  body: {
     flex: 1,
   },
 });

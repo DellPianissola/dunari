@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PAUL } from '../../../testing/fixtures';
 import { renderUi, serve } from '../../../testing/render';
@@ -67,5 +67,13 @@ describe('EmailNag', () => {
     expect(
       screen.getByRole('button', { name: 'Reenviar e-mail' }),
     ).toBeEnabled();
+  });
+
+  it('goes away when closed', async () => {
+    show(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar aviso' }));
+
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull());
   });
 });
