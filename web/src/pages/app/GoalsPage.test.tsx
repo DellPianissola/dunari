@@ -57,7 +57,11 @@ describe('GoalsPage', () => {
       ...container.querySelectorAll('.dunari-stat .dunari-figure'),
     ].map((figure) => figure.textContent);
 
-    expect(figures).toEqual(['R$ 1.100,00', 'R$ 200,00', 'R$ 1.800,00']);
+    expect(figures).toEqual([
+      'R$\u00a01.100,00',
+      'R$\u00a0200,00',
+      'R$\u00a01.800,00',
+    ]);
     expect(screen.getByText('18% do planejado')).toBeVisible();
   });
 

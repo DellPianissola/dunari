@@ -1,9 +1,9 @@
 # Publicar nas lojas
 
-Estado em 2026-12-25: **nada publicado**. No Google Play, o app está criado como **pago**, com nada
-enviado para revisão. Faltam o login de teste, o público-alvo (18+), a segurança dos dados (em
-rascunho), as capturas de tela, a conta do comerciante e o preço. O build Android 1.1.0 (código 3)
-saiu da `main`. Na App Store, nada começou. Contas, termos e formulários são do dono.
+Estado em 2026-12-25: **nada público**. No Google Play, o app está criado como **pago**, e a 1.1.0
+(código 3), que saiu da `main`, está no teste interno. Nada foi enviado para revisão. As declarações
+e os textos e imagens da página estão salvos. Faltam a conta do comerciante, o preço e o teste
+fechado. Na App Store, nada começou. Contas, termos e formulários são do dono.
 
 ## Antes
 
@@ -12,8 +12,13 @@ saiu da `main`. Na App Store, nada começou. Contas, termos e formulários são 
   pago**; dá para cobrar dentro dele depois.
 - Traçado da marca aprovado (ADR 0009): os ícones em `mobile/assets/` saíram dele.
 - App conferido num aparelho Android e num iPhone, inclusive exclusão de conta.
-- Contas: Apple Developer Program (anual), Google Play Console (taxa única) e Expo. Conta pessoal
-  nova no Google Play exige teste fechado antes da produção; conferir a regra atual no Console.
+- Contas: Apple Developer Program (anual), Google Play Console (taxa única) e Expo.
+- Teste fechado no Google Play, exigido antes da produção: 12 pessoas inscritas por 14 dias seguidos
+  ([regra](https://support.google.com/googleplay/android-developer/answer/14151465)). **Com o app pago,
+  elas precisam comprá-lo**; de graça só no teste interno, que não conta para as 12. Quem está no interno
+  sai dele antes de entrar no fechado
+  ([regra](https://support.google.com/googleplay/android-developer/answer/9845334)). Como cobrar nesse
+  teste está em aberto (ADR 0010).
 
 ## Configurar o EAS
 
@@ -35,9 +40,13 @@ saiu da `main`. Na App Store, nada começou. Contas, termos e formulários são 
    npx eas-cli@28 build --profile production --platform ios
    ```
 
-4. O primeiro envio ao Google Play também é manual, pelo Console. Depois, `eas credentials` guarda
-   a chave de serviço do Google e a chave da App Store Connect.
-5. No GitHub, o segredo `EXPO_TOKEN`.
+4. No projeto no Expo, em **Credentials**, as chaves das lojas:
+   - Google: **feita**. É a mesma do Citria (`citria-play-publisher`), com acesso no Dunari só a
+     rascunho e faixas de teste.
+   - App Store Connect: **falta**.
+5. No GitHub, o segredo `EXPO_TOKEN`: **feito**.
+
+O envio pelo workflow ainda não rodou nenhuma vez; a 1.1.0 subiu à mão.
 
 Daí em diante: Actions → **App release** → `production`, na `main`. Com `submit`, o build vai para o
 TestFlight e para a faixa interna do Google Play, como rascunho. Promover para o público é sempre
@@ -98,4 +107,10 @@ entra antes de enviar para revisão. Se tiver sido excluída, um deploy a recria
   > O Dunari não se conecta ao seu banco e não movimenta dinheiro.
 
 - **Ícone e banner**: `mobile/store/icon.png` (512 × 512) e `mobile/store/feature.png` (1024 × 500).
-- **Capturas de tela**: faltam. Tirar de um aparelho com a conta de teste, nunca com dado real.
+- **Capturas de tela**: `mobile/store/phone-1.png` a `phone-6.png` (1080 × 1920), do app 1.1.0 com os
+  dados de exemplo; nunca usar dado real. A 2 e a 6 foram refeitas depois do envio: falta trocá-las no
+  Console.
+- **Refazer as capturas**: numa cópia do repositório, instalar `react-native-web`, tirar o
+  `expo-secure-store` e a base local de `mobile/src/runtime.ts` e rodar `npx expo export --platform web`.
+  Servir `mobile/dist` com uma API falsa que devolve o `sampleLedger` do backend, e capturar no Edge sem
+  janela em 405 × 720 com escala 8/3.

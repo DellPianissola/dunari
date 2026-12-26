@@ -57,7 +57,7 @@ describe('EntriesPage', () => {
     ).toBeVisible();
     expect(screen.getByText('Fevereiro 2026')).toBeVisible();
     expect(
-      screen.getByText(wholeText('2 lançamentos · R$ 2.000,00')),
+      screen.getByText(wholeText('2 lançamentos · R$\u00a02.000,00')),
     ).toBeVisible();
     expect(screen.getByRole('button', { name: /Sofá/ })).toHaveTextContent(
       '28SofáMoradia · Parcela 2 de 3R$ 1.000,00',
@@ -80,12 +80,12 @@ describe('EntriesPage', () => {
 
     const [ledger] = screen.getAllByRole('list');
     expect(Array.from(ledger.children).map((row) => row.textContent)).toEqual([
-      'Todo mêsR$ 1.000,00',
-      '·InternetMoradia · À vistaR$ 1.000,00',
-      'ParcelasR$ 1.000,00',
-      '28SofáMoradia · Parcela 2 de 3R$ 1.000,00',
-      'Só deste mêsR$ 1.000,00',
-      '03CinemaMoradia · À vistaR$ 1.000,00',
+      'Todo mêsR$\u00a01.000,00',
+      '·InternetMoradia · À vistaR$\u00a01.000,00',
+      'ParcelasR$\u00a01.000,00',
+      '28SofáMoradia · Parcela 2 de 3R$\u00a01.000,00',
+      'Só deste mêsR$\u00a01.000,00',
+      '03CinemaMoradia · À vistaR$\u00a01.000,00',
     ]);
   });
 
@@ -142,7 +142,7 @@ describe('EntriesPage', () => {
     show({ expenses: [], incomes: [] });
 
     expect(
-      screen.getByText(wholeText('0 lançamentos · R$ 0,00')),
+      screen.getByText(wholeText('0 lançamentos · R$\u00a00,00')),
     ).toBeVisible();
     expect(screen.getByText('Nenhum gasto neste mês.')).toBeVisible();
     expect(screen.getByText('Nenhuma entrada neste mês.')).toBeVisible();

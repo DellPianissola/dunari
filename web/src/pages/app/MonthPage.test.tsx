@@ -184,11 +184,11 @@ describe('MonthPage', () => {
     expect(
       biggest.getAllByRole('button').map((row) => row.textContent),
     ).toEqual([
-      'AluguelTodo mêsR$ 1.800,00',
-      'FeiraÀ vistaR$ 200,00',
-      'CaféÀ vistaR$ 50,00',
-      'InternetÀ vistaR$ 40,00',
-      'GásÀ vistaR$ 30,00',
+      'AluguelTodo mêsR$\u00a01.800,00',
+      'FeiraÀ vistaR$\u00a0200,00',
+      'CaféÀ vistaR$\u00a050,00',
+      'InternetÀ vistaR$\u00a040,00',
+      'GásÀ vistaR$\u00a030,00',
     ]);
   });
 
@@ -197,9 +197,9 @@ describe('MonthPage', () => {
 
     const rows = within(card('Quem gastou')).getAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
-      'Paul AtreidesR$ 1.800,0084%',
-      'ChaniR$ 200,009%',
-      'Os doisR$ 150,007%',
+      'Paul AtreidesR$\u00a01.800,0084%',
+      'ChaniR$\u00a0200,009%',
+      'Os doisR$\u00a0150,007%',
     ]);
     expect(rows.map((row) => row.querySelector('i')?.style.background)).toEqual(
       [

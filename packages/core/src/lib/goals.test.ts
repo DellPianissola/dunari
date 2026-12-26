@@ -147,9 +147,9 @@ describe('leftAfterGoals', () => {
   });
 
   it('says how much the goals of the month take', () => {
-    expect(goalsCaption(rows)).toBe('R$ 500,00 guardados em 2 metas');
+    expect(goalsCaption(rows)).toBe('R$\u00a0500,00 guardados em 2 metas');
     expect(goalsCaption(rows.slice(0, 1))).toBe(
-      'R$ 500,00 guardados em 1 meta',
+      'R$\u00a0500,00 guardados em 1 meta',
     );
     expect(goalsCaption([])).toBe('Nenhuma meta neste mês');
   });
@@ -210,12 +210,14 @@ describe('labels', () => {
   });
 
   it('describes the rule of a goal', () => {
-    expect(goalRule({ fixedCents: 50000, percentBps: 0 })).toBe('R$ 500,00');
+    expect(goalRule({ fixedCents: 50000, percentBps: 0 })).toBe(
+      'R$\u00a0500,00',
+    );
     expect(goalRule({ fixedCents: 0, percentBps: 1000 })).toBe(
       '10% das entradas',
     );
     expect(goalRule({ fixedCents: 50000, percentBps: 1000 })).toBe(
-      'R$ 500,00 + 10% das entradas',
+      'R$\u00a0500,00 + 10% das entradas',
     );
   });
 });

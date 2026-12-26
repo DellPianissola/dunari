@@ -48,7 +48,7 @@ export function formatAmount(cents: number): string {
 
 export function formatCents(cents: number): string {
   const amount = formatAmount(Math.abs(cents));
-  return `${cents < 0 ? '-' : ''}${CURRENCY} ${amount}`;
+  return `${cents < 0 ? '-' : ''}${CURRENCY}\u00a0${amount}`;
 }
 
 export function percents(parts: number[]): number[] {

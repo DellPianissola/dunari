@@ -89,7 +89,7 @@ describe('AppShell', () => {
     expect(screen.queryByText('Aluguel')).toBeNull();
     expect(screen.getByText('Feira')).toBeVisible();
     expect(
-      screen.getByText(wholeText('1 lançamento · R$ 200,00')),
+      screen.getByText(wholeText('1 lançamento · R$\u00a0200,00')),
     ).toBeVisible();
     expect(
       screen.getByText('Nenhuma entrada com estes filtros.'),

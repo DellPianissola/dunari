@@ -146,13 +146,13 @@ describe('ObjectivesCard', () => {
 
     fireEvent.click(
       form.getByRole('button', {
-        name: 'Excluir aporte: Novembro 2026 · R$ 2.500,00',
+        name: 'Excluir aporte: Novembro 2026 · R$\u00a02.500,00',
       }),
     );
     expect(removeDeposit).not.toHaveBeenCalled();
     fireEvent.click(
       form.getByRole('button', {
-        name: 'Excluir: Novembro 2026 · R$ 2.500,00',
+        name: 'Excluir: Novembro 2026 · R$\u00a02.500,00',
       }),
     );
     expect(removeDeposit).toHaveBeenCalledWith('d1');
