@@ -21,7 +21,7 @@ export const OFFLINE_LIMITS = {
 export const INVITE_CODE = {
   length: 8,
   alphabet: '23456789ABCDEFGHJKLMNPQRSTUVWXYZ',
-  validDays: 7,
+  validHours: 24,
 } as const;
 
 export const MEMBER_LIMITS = {

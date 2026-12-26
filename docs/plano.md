@@ -50,7 +50,8 @@ Feita em parte em 2026-12-21, sem conferir no navegador nem num aparelho.
 
 - Convite, resgate, troca de espaço, saída, remoção de membro e troca de dono (ADR 0004).
 - "Quem gastou" por membro e filtro por pessoa; quem saiu vira "Ex-membro".
-- **Falta**: canal SSE por espaço (ADR 0006) e o link do convite para a web.
+- Link do convite para a web (ADR 0004). Feito em 2026-12-26.
+- **Falta**: canal SSE por espaço (ADR 0006).
 
 ## Fase 4 — Metas e horizonte
 

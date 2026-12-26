@@ -109,6 +109,18 @@ describe('App', () => {
     expect(window.history.length).toBe(entries);
   });
 
+  it('carries the code of an invite link through sign-in to the way in', async () => {
+    window.history.replaceState(null, '', '/convite#codigo=K7MQ2XHB');
+    serve(SIGNING_IN);
+    renderUi(<App />);
+
+    await signIn();
+
+    expect(await screen.findByLabelText('Código')).toHaveValue('K7MQ-2XHB');
+    expect(window.location.pathname).toBe('/');
+    expect(window.location.hash).toBe('');
+  });
+
   it('keeps a deep link the cookie session can open', async () => {
     window.history.replaceState(null, '', '/lancamentos');
     serve(SIGNED_IN);

@@ -21,7 +21,7 @@ tempo de execução.
 - `names.json`: pares de nomes que contam como o mesmo (sem acento, maiúscula nem espaço nas
   pontas) e pares que não.
 - `password-policy.json`: composição da senha e casos com o resultado esperado.
-- `invite-code.json`: tamanho, alfabeto e validade em dias do código de convite, e entradas com
+- `invite-code.json`: tamanho, alfabeto e validade em horas do código de convite, e entradas com
   o código que resulta delas (ou nenhum).
 - `account-links.json`: os caminhos da web que os links de e-mail abrem, o nome do parâmetro
   do token no fragmento e casos com o link que resulta.

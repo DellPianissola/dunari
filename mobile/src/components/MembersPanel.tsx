@@ -1,20 +1,18 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { Share, StyleSheet, Text, View } from 'react-native';
-import type { CreatedInvite, InviteView } from '@dunari/contracts/spaces';
+import type { CreatedInvite } from '@dunari/contracts/spaces';
 import {
   createInvite,
   deleteSpace,
   endMembership,
-  listInvites,
   redeemInvite,
-  revokeInvite,
   transferOwnership,
 } from '@dunari/core/api/spaces';
 import { useRequest } from '@dunari/core/api/useRequest';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { DELETION_TEXTS } from '@dunari/core/lib/deletion';
 import {
-  inviteExpiry,
+  inviteMessage,
   isFullSpace,
   isOwner,
   leaveRefusal,
@@ -28,6 +26,7 @@ import {
 import { coreConfig } from '@dunari/core/runtime';
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { FONT_SIZE, FONTS, SPACING, TOUCH_MIN, useTheme } from '../theme/theme';
+import { webOrigin } from '../webPages';
 import { Button } from './Button';
 import { MutedLine } from './Card';
 import { Deletion } from './DeletionPanel';
@@ -238,42 +237,13 @@ function People({ onView, onClose }: PanelProps) {
 function Invites() {
   const { colors } = useTheme();
   const { current } = useSpaces();
-  const loading = useRequest(true);
-  const acting = useRequest();
-  const [invites, setInvites] = useState<InviteView[]>([]);
+  const { busy, error, run } = useRequest();
   const [created, setCreated] = useState<CreatedInvite | null>(null);
-  const { run: load } = loading;
-  const busy = loading.busy || acting.busy;
-  const failure = loading.error ?? acting.error;
-
-  useEffect(() => {
-    void load(() => listInvites(current.id), setInvites);
-  }, [load, current.id]);
-
-  const create = () =>
-    void acting.run(
-      () => createInvite(current.id),
-      (invite) => {
-        setCreated(invite);
-        setInvites((known) => [
-          ...known,
-          { id: invite.id, expiresAt: invite.expiresAt },
-        ]);
-      },
-    );
-  const revoke = (inviteId: string) =>
-    void acting.run(
-      () => revokeInvite(current.id, inviteId),
-      () => {
-        setInvites((known) => known.filter(({ id }) => id !== inviteId));
-        setCreated((shown) => (shown?.id === inviteId ? null : shown));
-      },
-    );
 
   return (
     <>
       <SheetBody>
-        {failure ? <Failure text={failure} /> : null}
+        {error ? <Failure text={error} /> : null}
         {created ? (
           <View style={styles.created}>
             <FieldLabel heading text={MEMBER_TEXTS.inviteCode} />
@@ -288,38 +258,13 @@ function Invites() {
             <Button
               label={MEMBER_TEXTS.share}
               onPress={() =>
-                void Share.share({ message: writtenCode(created.code) }).catch(
-                  () => undefined,
-                )
+                void Share.share({
+                  message: inviteMessage(webOrigin, created.code),
+                }).catch(() => undefined)
               }
               variant="quiet"
               icon="content-copy"
             />
-          </View>
-        ) : null}
-        {invites.length > 0 ? (
-          <View>
-            <Flow>
-              <FieldLabel heading text={MEMBER_TEXTS.pending} />
-              {invites.map((invite) => {
-                const expiry = inviteExpiry(invite);
-                return (
-                  <Row
-                    key={invite.id}
-                    name={expiry}
-                    trailing={
-                      <Button
-                        label={MEMBER_TEXTS.revoke}
-                        accessibilityLabel={`${MEMBER_TEXTS.revoke}: ${expiry}`}
-                        onPress={() => revoke(invite.id)}
-                        variant="quiet"
-                        disabled={busy}
-                      />
-                    }
-                  />
-                );
-              })}
-            </Flow>
           </View>
         ) : null}
       </SheetBody>
@@ -329,10 +274,9 @@ function Invites() {
         ) : (
           <Button
             label={MEMBER_TEXTS.newInvite}
-            onPress={create}
+            onPress={() => void run(() => createInvite(current.id), setCreated)}
             icon="ticket-confirmation-outline"
-            busy={acting.busy}
-            disabled={loading.busy}
+            busy={busy}
           />
         )}
       </SheetFooter>
@@ -375,7 +319,7 @@ function Join({ onClose }: PanelProps) {
       </SheetBody>
       <SheetFooter>
         <Button
-          label={code ? MEMBER_TEXTS.redeem : MEMBER_TEXTS.codeInvalid}
+          label={MEMBER_TEXTS.redeem}
           onPress={redeem}
           icon="account-arrow-right-outline"
           busy={busy}

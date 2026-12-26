@@ -15,8 +15,6 @@ const context = vi.hoisted(() => ({
 const api = vi.hoisted(() => ({
   createInvite: vi.fn(),
   deleteSpace: vi.fn(),
-  listInvites: vi.fn(),
-  revokeInvite: vi.fn(),
   redeemInvite: vi.fn(),
   endMembership: vi.fn(),
   transferOwnership: vi.fn(),
@@ -42,6 +40,7 @@ const CHANI = {
 const AS_MEMBER: SpaceView = { ...SHARED, role: 'MEMBER' };
 const OTHER: SpaceView = { ...SOLO, id: 's2', name: 'Casa de Arrakis' };
 const INVITE = { id: 'i1', expiresAt: '2026-12-28T12:00:00.000Z' };
+const WAIT = { timeout: 3000 };
 const REFUSED = new ApiError(409, 'Convite inválido ou vencido.');
 
 interface Scene {
@@ -49,6 +48,7 @@ interface Scene {
   spaces?: SpaceView[];
   user?: typeof PAUL;
   pending?: number;
+  invite?: string;
 }
 
 function open({
@@ -56,6 +56,7 @@ function open({
   spaces = [current],
   user = PAUL,
   pending = 0,
+  invite,
 }: Scene = {}) {
   const value: SpacesValue = {
     spaces,
@@ -67,7 +68,7 @@ function open({
   context.space = spaceValue({ space: current, pending }) as never;
   context.spaces = value as never;
   context.user = user as never;
-  renderUi(<MembersModal opened onClose={onClose} />);
+  renderUi(<MembersModal opened invite={invite} onClose={onClose} />);
   return { ...value, onClose };
 }
 
@@ -84,7 +85,6 @@ const rows = (list: HTMLElement) =>
 describe('MembersModal', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    api.listInvites.mockResolvedValue([]);
   });
   afterEach(() => vi.unstubAllGlobals());
 
@@ -117,7 +117,6 @@ describe('MembersModal', () => {
     expect(
       screen.queryByRole('region', { name: 'Convidar alguém' }),
     ).toBeNull();
-    expect(api.listInvites).not.toHaveBeenCalled();
   });
 
   describe('deleting the space', () => {
@@ -267,37 +266,6 @@ describe('MembersModal', () => {
     expect(button('Remover')).toBeEnabled();
   });
 
-  it('lists the open invites and cancels one', async () => {
-    api.listInvites.mockResolvedValue([INVITE]);
-    api.revokeInvite.mockResolvedValue(undefined);
-    open();
-
-    expect(api.listInvites).toHaveBeenCalledWith('s1');
-    fireEvent.click(
-      await screen.findByRole('button', {
-        name: 'Cancelar convite: Vale até 28/12/2026',
-      }),
-    );
-
-    await waitFor(() =>
-      expect(
-        screen.queryByRole('list', { name: 'Convites em aberto' }),
-      ).toBeNull(),
-    );
-    expect(api.revokeInvite).toHaveBeenCalledWith('s1', 'i1');
-  });
-
-  it('keeps working when the invites fail to load', async () => {
-    api.listInvites.mockRejectedValue(new ApiError(500, 'Tente de novo.'));
-    open();
-
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Tente de novo.',
-    );
-    expect(button('Gerar código')).toBeEnabled();
-    expect(screen.getByRole('list', { name: 'Pessoas' })).toBeVisible();
-  });
-
   it('shows a new code once, written in groups, and copies it', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     vi.stubGlobal('navigator', { ...navigator, clipboard: { writeText } });
@@ -311,16 +279,22 @@ describe('MembersModal', () => {
     expect(
       screen.getByText('Anote agora: o código não aparece de novo.'),
     ).toBeVisible();
-    expect(
-      within(
-        screen.getByRole('list', { name: 'Convites em aberto' }),
-      ).getByText('Vale até 28/12/2026'),
-    ).toBeVisible();
 
     fireEvent.click(button('Copiar código'));
 
     expect(await screen.findByText('Código copiado')).toBeVisible();
     expect(writeText).toHaveBeenCalledWith('K7MQ-2XHB');
+
+    fireEvent.click(button('Copiar link'));
+
+    expect(await screen.findByText('Link copiado')).toBeVisible();
+    expect(button('Copiar código')).toBeVisible();
+    expect(writeText).toHaveBeenLastCalledWith(
+      `${window.location.origin}/convite#codigo=K7MQ2XHB`,
+    );
+    expect(
+      await screen.findByRole('button', { name: 'Copiar link' }, WAIT),
+    ).toBeVisible();
   });
 
   it('offers no copy where the browser has no clipboard', async () => {
@@ -353,7 +327,7 @@ describe('MembersModal', () => {
     api.redeemInvite.mockResolvedValue(OTHER);
     const { switchSpace, onClose } = open({ current: SOLO });
 
-    expect(button('Informe o código do convite')).toBeDisabled();
+    expect(button('Entrar no espaço')).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Código'), {
       target: { value: ' k7mq-2xhb ' },
     });
@@ -366,6 +340,17 @@ describe('MembersModal', () => {
       'Casa de Arrakis',
     );
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('arrives from an invite link with the code written, a click from joining', async () => {
+    api.redeemInvite.mockResolvedValue(OTHER);
+    const { switchSpace } = open({ current: SOLO, invite: 'K7MQ2XHB' });
+
+    expect(screen.getByLabelText('Código')).toHaveValue('K7MQ-2XHB');
+    expect(api.redeemInvite).not.toHaveBeenCalled();
+    fireEvent.click(button('Entrar no espaço'));
+
+    await waitFor(() => expect(switchSpace).toHaveBeenCalledWith('s2'));
   });
 
   it('shows why the code was refused', async () => {

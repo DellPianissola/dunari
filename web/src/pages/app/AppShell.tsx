@@ -1,4 +1,4 @@
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   IconCalendarMonth,
@@ -28,6 +28,7 @@ import { CategoriesModal } from '../../components/CategoriesModal';
 import { Targeted, useEntryTarget } from '../../components/entryTarget';
 import { MembersModal } from '../../components/MembersModal';
 import { Tour, tourTarget } from '../../components/Tour';
+import { takeInvite } from '../../invite';
 import { isPlainClick, navigate, SCREEN_PATHS, screenAt } from '../../routes';
 import { webConfig } from '../../runtime';
 import { ICON_SIZE } from '../../theme';
@@ -60,9 +61,14 @@ export function AppShell({ path }: { path: string }) {
   const importing = useEntryTarget<never>();
   const [ImportModal, setImportModal] = useState<ImportModalType | null>(null);
   const categories = useEntryTarget<never>();
-  const members = useEntryTarget<never>();
+  const members = useEntryTarget<string>();
   const tour = useTour();
   useLeaveGuard(pending > 0);
+
+  useEffect(() => {
+    const invite = takeInvite();
+    if (invite) members.open(invite);
+  }, [members]);
 
   function startTour() {
     navigate(SCREEN_PATHS.month);
@@ -171,11 +177,20 @@ export function AppShell({ path }: { path: string }) {
         )}
       </Targeted>
       <Targeted target={members}>
-        {({ opened }) => (
-          <MembersModal opened={opened} onClose={members.close} />
+        {({ opened, item }) => (
+          <>
+            <MembersModal
+              opened={opened}
+              invite={item}
+              onClose={members.close}
+            />
+            <Tour
+              open={tour.open && screen === 'month' && !opened}
+              onClose={tour.finish}
+            />
+          </>
         )}
       </Targeted>
-      <Tour open={tour.open && screen === 'month'} onClose={tour.finish} />
     </div>
   );
 }
