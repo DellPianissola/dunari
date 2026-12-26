@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Menu, Modal } from '@mantine/core';
 import {
   IconFileImport,
+  IconHelp,
   IconLogout,
   IconShieldLock,
   IconTags,
@@ -19,9 +20,11 @@ import { DELETION_TEXTS } from '@dunari/core/lib/deletion';
 import { LEGAL_LINKS } from '@dunari/core/lib/legalLinks';
 import { MEMBER_TEXTS } from '@dunari/core/lib/members';
 import { IMPORT_TEXTS } from '@dunari/core/lib/sheetImport';
+import { TOUR_TEXTS } from '@dunari/core/lib/tour';
 import { DeletionForm } from '../../components/DeletionForm';
 import { Release } from '../../components/Release';
 import { ThemeSwitch } from '../../components/ThemeSwitch';
+import { tourTarget } from '../../components/Tour';
 import { ICON_SIZE } from '../../theme';
 
 const MENU_WIDTH = 240;
@@ -32,12 +35,14 @@ export function AccountMenu({
   onImport,
   onCategories,
   onMembers,
+  onTour,
 }: {
   spaceName: string;
   pending: number;
   onImport(): void;
   onCategories(): void;
   onMembers(): void;
+  onTour(): void;
 }) {
   const { user, signOut, deleteAccount } = useAuth();
   const [confirming, setConfirming] = useState(false);
@@ -53,6 +58,7 @@ export function AccountMenu({
             type="button"
             className="dunari-account"
             aria-label={`${spaceName}, ${name}`}
+            {...tourTarget('account')}
           >
             <span aria-hidden className="dunari-avatar">
               {initials(name)}
@@ -86,6 +92,12 @@ export function AccountMenu({
             onClick={onImport}
           >
             {IMPORT_TEXTS.open}
+          </Menu.Item>
+          <Menu.Item
+            leftSection={<IconHelp aria-hidden size={ICON_SIZE.sm} />}
+            onClick={onTour}
+          >
+            {TOUR_TEXTS.open}
           </Menu.Item>
           <Menu.Item
             leftSection={<IconLogout aria-hidden size={ICON_SIZE.sm} />}

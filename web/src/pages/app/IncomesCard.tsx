@@ -26,6 +26,7 @@ export function IncomesCard({
   return (
     <Card
       title={SCREEN_TEXTS.monthIncomes}
+      tour="incomes"
       action={
         <button type="button" className="dunari-link" onClick={() => onOpen()}>
           {SCREEN_TEXTS.addIncome}

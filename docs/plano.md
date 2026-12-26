@@ -81,6 +81,7 @@ teste interno do Google Play.
   descartáveis (`docs/runbooks/backup.md`).
 - Perfis de build, ícones e workflow das lojas (`docs/runbooks/lojas.md`). Primeiro build
   Android gerado.
+- Guia da Visão mensal na web (ADR 0009). Feito em 2026-12-26. Falta o do app.
 - **Falta, e depende do dono**: bucket e chave do backup, ensaio com backup real, revisão do
   texto legal, aprovação do traçado da marca e a publicação nas lojas. O app é gratuito (ADR 0010).
 

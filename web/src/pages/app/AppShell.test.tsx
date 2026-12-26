@@ -9,6 +9,7 @@ import {
   SOLO,
   spaceValue,
 } from '../../../testing/fixtures';
+import { tourKey } from '@dunari/core/auth/useTour';
 import { renderUi, wholeText } from '../../../testing/render';
 import { webConfig } from '../../runtime';
 import { useRoute } from '../../routes';
@@ -61,8 +62,39 @@ describe('AppShell', () => {
     account.current = PAUL;
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 15));
+    void webConfig.preferences?.write(tourKey(PAUL.id), '1');
   });
   afterEach(() => vi.useRealTimers());
+
+  it('guides a first visit through the month and remembers it', async () => {
+    await webConfig.preferences?.clear();
+    show();
+
+    const guide = within(await screen.findByRole('dialog', { name: 'Telas' }));
+    fireEvent.click(guide.getByRole('button', { name: 'Pular' }));
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(await webConfig.preferences?.read(tourKey(PAUL.id))).toBe('1');
+  });
+
+  it('starts the guide from the help button beside the brand', async () => {
+    show({}, '/ano');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver o guia' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Telas' })).toBeVisible();
+    expect(heading('Visão mensal')).toBeVisible();
+  });
+
+  it('starts the guide again from the account menu, on the month', async () => {
+    show({}, '/ano');
+    await openAccount();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Ver o guia' }));
+
+    expect(await screen.findByRole('dialog', { name: 'Telas' })).toBeVisible();
+    expect(heading('Visão mensal')).toBeVisible();
+  });
 
   it('filters every screen with the same filter', () => {
     show(

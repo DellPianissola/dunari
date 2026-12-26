@@ -24,6 +24,7 @@ export interface CoreConfig {
   tokenStorage: TokenStorage;
   randomUuid: () => string;
   localStore?: LocalStore;
+  preferences?: LocalStore;
   onForeground?: Subscribe;
   onReconnect?: Subscribe;
 }

@@ -5,43 +5,27 @@ import {
   IconTarget,
 } from '@tabler/icons-react';
 import {
+  BIGGEST_ENTRIES,
   biggestEntries,
-  byCategory,
-  byMember,
-  carriedOver,
   dueCaption,
   entryCaption,
   isShared,
-  monthEntries,
   monthIncomes,
-  monthSummary,
-  nextDue,
-  yearRows,
 } from '@dunari/core/lib/ledger';
 import { emptyText } from '@dunari/core/lib/filters';
-import { GOAL_TEXTS, goalsCaption, goalsOfMonth } from '@dunari/core/lib/goals';
+import { GOAL_TEXTS, goalsCaption } from '@dunari/core/lib/goals';
 import { formatCents } from '@dunari/core/lib/money';
 import {
-  countedOpening,
-  featuredObjective,
   OBJECTIVE_TEXTS,
   objectiveProgress,
-  objectiveRows,
   OPENING_TEXTS,
 } from '@dunari/core/lib/objectives';
-import {
-  addMonths,
-  monthName,
-  monthNumber,
-  shortMonth,
-  yearOf,
-} from '@dunari/core/lib/month';
+import { addMonths, monthName, shortMonth } from '@dunari/core/lib/month';
 import {
   entryCountIn,
   SCREEN_TEXTS,
   SCREEN_LABELS,
 } from '@dunari/core/lib/screens';
-import { colorOf } from '../../components/CategoryIcon';
 import { Cents } from '../../components/Cents';
 import { AreaLine, Donut, StackedBar } from '../../components/charts';
 import { Legend } from '../../components/Legend';
@@ -50,57 +34,42 @@ import { MotionList } from '../../components/MotionList';
 import { OpeningModal } from '../../components/OpeningModal';
 import { Card } from '../../components/PageHeader';
 import { StatCard } from '../../components/StatCard';
+import { tourTarget } from '../../components/Tour';
 import { Targeted, useEntryTarget } from '../../components/entryTarget';
 import { useEntryModal } from '../../components/useEntryModal';
-import { categoryColor } from '../../theme';
+import { useFit } from '../../motion/useFit';
 import { IncomesCard } from './IncomesCard';
-import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
-import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { MonthHeader, type PeriodProps } from './MonthHeader';
+import { useMonthView } from './useMonthView';
 
 export function MonthPage({ month, onMonth }: PeriodProps) {
-  const filtered = useFilteredSpace();
-  const { space, categories, expenses, incomes, filtering, filteringIncomes } =
-    filtered;
-  const ledger = useSpace();
-  const goals = goalsOfMonth(ledger, month);
-  const featured = featuredObjective(
-    objectiveRows(ledger.objectives, ledger.deposits),
-  );
+  const {
+    space,
+    incomes,
+    filtering,
+    filteringIncomes,
+    goals,
+    featured,
+    entries,
+    summary,
+    rows,
+    position,
+    accumulatedCents,
+    due,
+    carried,
+    carriedCents,
+    categoryRows,
+    memberRows,
+  } = useMonthView(month);
   const opening = useEntryTarget<never>();
   const { openExpense, openIncome, modal } = useEntryModal(month);
-  const entries = monthEntries(expenses, month);
-  const summary = monthSummary(expenses, incomes, month);
-  const rows = yearRows(
-    expenses,
-    incomes,
-    yearOf(month),
-    countedOpening(filtered),
-  );
-  const position = monthNumber(month) - 1;
-  const accumulatedCents = rows[position].accumulatedCents;
-  const due = nextDue(expenses, new Date());
-  const carried = carriedOver(expenses, month);
-  const carriedCents = carried.reduce((total, entry) => total + entry.cents, 0);
-  const categoryRows = byCategory(entries, categories).map((share) => ({
-    key: share.item.id,
-    name: share.item.name,
-    color: colorOf(share.item),
-    cents: share.cents,
-    percent: share.percent,
-  }));
-  const memberRows = byMember(entries, space.members).map((share) => ({
-    key: share.item.id,
-    name: share.item.name,
-    color: categoryColor(share.item.color),
-    cents: share.cents,
-    percent: share.percent,
-  }));
+  const biggest = useFit<HTMLUListElement>(BIGGEST_ENTRIES, entries.length);
 
   return (
     <>
       <MonthHeader
         title={SCREEN_LABELS.month}
+        guided
         month={month}
         onMonth={onMonth}
         onNewExpense={() => openExpense()}
@@ -108,7 +77,7 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
 
       <div className="dunari-page">
         <div className="dunari-grid" data-layout="hero">
-          <Card className="dunari-hero">
+          <Card className="dunari-hero" tour="accumulated">
             <header className="dunari-hero-head">
               <p className="dunari-eyebrow">{SCREEN_TEXTS.accumulated}</p>
               <button
@@ -177,7 +146,11 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
           </div>
         </div>
 
-        <div className="dunari-grid" data-layout="stats">
+        <div
+          className="dunari-grid"
+          data-layout="stats"
+          {...tourTarget('summary')}
+        >
           <StatCard
             label={SCREEN_TEXTS.incomes}
             cents={summary.incomeCents}
@@ -236,8 +209,9 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
                 className="dunari-rows"
                 order={month}
                 empty={emptyText('expenses', filtering)}
+                fit={biggest}
               >
-                {biggestEntries(entries).map((entry) => (
+                {biggestEntries(entries, biggest.count).map((entry) => (
                   <li key={entry.expense.id}>
                     <button
                       type="button"

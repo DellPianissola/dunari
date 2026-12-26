@@ -43,7 +43,7 @@ const POP = {
 };
 export const POP_FROM_RIGHT = { ...POP, transition: 'pop-top-right' } as const;
 
-export { ICON_SIZE, MOTION };
+export { ICON_SIZE, MOTION, SPACING };
 
 function kebab(name: string): string {
   return name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);

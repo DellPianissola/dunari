@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import {
   IconCalendarMonth,
   IconChartBar,
+  IconHelp,
   IconList,
   IconTarget,
   type Icon,
@@ -18,12 +19,15 @@ import {
   type ScreenKey,
   SCREENS,
 } from '@dunari/core/lib/screens';
+import { useTour } from '@dunari/core/auth/useTour';
 import { IMPORT_TEXTS } from '@dunari/core/lib/sheetImport';
+import { TOUR_TEXTS } from '@dunari/core/lib/tour';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { BrandLockup } from '../../components/brand/BrandMark';
 import { CategoriesModal } from '../../components/CategoriesModal';
 import { Targeted, useEntryTarget } from '../../components/entryTarget';
 import { MembersModal } from '../../components/MembersModal';
+import { Tour, tourTarget } from '../../components/Tour';
 import { isPlainClick, navigate, SCREEN_PATHS, screenAt } from '../../routes';
 import { webConfig } from '../../runtime';
 import { ICON_SIZE } from '../../theme';
@@ -57,7 +61,13 @@ export function AppShell({ path }: { path: string }) {
   const [ImportModal, setImportModal] = useState<ImportModalType | null>(null);
   const categories = useEntryTarget<never>();
   const members = useEntryTarget<never>();
+  const tour = useTour();
   useLeaveGuard(pending > 0);
+
+  function startTour() {
+    navigate(SCREEN_PATHS.month);
+    tour.start();
+  }
 
   async function openImport() {
     try {
@@ -72,9 +82,20 @@ export function AppShell({ path }: { path: string }) {
   return (
     <div className="dunari-app">
       <aside className="dunari-sidebar">
-        <BrandLockup size={ICON_SIZE.mark} />
+        <div className="dunari-sidebar-head">
+          <BrandLockup size={ICON_SIZE.mark} />
+          <button
+            type="button"
+            className="dunari-info"
+            aria-label={TOUR_TEXTS.open}
+            onClick={startTour}
+          >
+            <IconHelp aria-hidden size={ICON_SIZE.md} />
+          </button>
+        </div>
         <nav
           aria-label={SCREEN_TEXTS.mainNav}
+          {...tourTarget('screens')}
           style={
             {
               '--nav-index': SCREENS.findIndex(({ key }) => key === screen),
@@ -113,6 +134,7 @@ export function AppShell({ path }: { path: string }) {
             onImport={() => void openImport()}
             onCategories={() => categories.open()}
             onMembers={() => members.open()}
+            onTour={startTour}
           />
         </div>
       </aside>
@@ -153,6 +175,7 @@ export function AppShell({ path }: { path: string }) {
           <MembersModal opened={opened} onClose={members.close} />
         )}
       </Targeted>
+      <Tour open={tour.open && screen === 'month'} onClose={tour.finish} />
     </div>
   );
 }
