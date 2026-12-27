@@ -1,6 +1,12 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { expense, income, SHARED, spaceValue } from '../../../testing/fixtures';
+import {
+  expense,
+  income,
+  METHODS,
+  SHARED,
+  spaceValue,
+} from '../../../testing/fixtures';
 import { LedgerFilterProvider } from '@dunari/core/sync/ledgerFilter';
 import { renderUi, wholeText } from '../../../testing/render';
 import { EntriesPage } from './EntriesPage';
@@ -20,6 +26,7 @@ const EXPENSES = [
     totalCents: 300000,
     installments: 3,
     firstInstallment: 1,
+    paidWithId: null,
     day: 31,
     spentById: 'chani',
   }),
@@ -66,6 +73,19 @@ describe('EntriesPage', () => {
       '·AluguelMoradia · À vistaR$ 1.000,00',
     );
     expect(screen.queryByText('Feira')).toBeNull();
+  });
+
+  it('says what each expense was paid with', () => {
+    show({
+      paymentMethods: METHODS,
+      expenses: [
+        expense({ id: 'x', startMonth: '2026-02', paidWithId: 'card' }),
+      ],
+    });
+
+    expect(screen.getByRole('button', { name: /Aluguel/ })).toHaveTextContent(
+      'Moradia · À vista · Nubank',
+    );
   });
 
   it('splits what repeats every month from what is only of this one', () => {

@@ -10,6 +10,7 @@ import type {
   IncomeFields,
   ObjectiveFields,
   OpeningBalanceFields,
+  PaymentMethodFields,
 } from '../src/ledger/domain/operations';
 
 export function expenseFields(
@@ -26,6 +27,8 @@ export function expenseFields(
     installments: null,
     firstInstallment: null,
     endMonth: null,
+    paidWithId: null,
+    afterClosing: false,
     ...over,
   };
 }
@@ -101,6 +104,29 @@ export function categoryFields(
 ): CategoryFields {
   return { name: 'Pet', color: 'sage', icon: 'dots', archived: false, ...over };
 }
+
+export function paymentMethodFields(
+  over: Partial<PaymentMethodFields> = {},
+): PaymentMethodFields {
+  return {
+    name: 'Nubank',
+    color: 'plum',
+    ownerId: null,
+    closingDay: null,
+    archived: false,
+    ...over,
+  };
+}
+
+export const putPaymentMethod = (
+  id: string,
+  over: Partial<PaymentMethodFields> = {},
+): ChangeOperation => ({
+  opId: randomUUID(),
+  type: 'paymentMethod.put',
+  id,
+  data: paymentMethodFields(over),
+});
 
 export const putGoal = (
   id: string,

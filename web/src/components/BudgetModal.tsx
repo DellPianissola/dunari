@@ -17,6 +17,7 @@ import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { categoryChoices } from './CategoryIcon';
 import { ChoiceGroup, EntryFooter } from './EntryFormParts';
 import { RepeatFields, RuleFields } from './RuleFields';
+import { Form } from './Form';
 
 interface FormProps {
   month: YearMonth;
@@ -49,7 +50,7 @@ function BudgetForm({ month, row, onClose }: FormProps) {
   }
 
   return (
-    <form className="dunari-form" onSubmit={submit} noValidate>
+    <Form onSubmit={submit}>
       {!row && (
         <ChoiceGroup
           legend={BUDGET_TEXTS.category}
@@ -88,7 +89,7 @@ function BudgetForm({ month, row, onClose }: FormProps) {
             : undefined
         }
       />
-    </form>
+    </Form>
   );
 }
 

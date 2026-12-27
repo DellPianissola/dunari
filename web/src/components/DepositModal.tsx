@@ -13,6 +13,7 @@ import {
 } from '@dunari/core/lib/objectives';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { ICON_SIZE } from '../theme';
+import { Form } from './Form';
 
 interface FormProps {
   objective: ObjectiveView;
@@ -35,7 +36,7 @@ function DepositForm({ objective, month, onClose }: FormProps) {
   }
 
   return (
-    <form className="dunari-form" onSubmit={submit} noValidate>
+    <Form onSubmit={submit}>
       <TextInput
         label={OBJECTIVE_TEXTS.depositAmount}
         description={`${OBJECTIVE_TEXTS.depositMonth} ${monthLabel(month)}`}
@@ -93,7 +94,7 @@ function DepositForm({ objective, month, onClose }: FormProps) {
           {'missing' in built ? built.missing : OBJECTIVE_TEXTS.saveDeposit}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }
 

@@ -1,5 +1,6 @@
 import { fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { categoryHex } from '../../../brand/theme';
 import { CATEGORIES, spaceValue } from '../../testing/fixtures';
 import { renderReopening, renderUi } from '../../testing/render';
 import { CategoriesModal } from './CategoriesModal';
@@ -71,6 +72,46 @@ describe('CategoriesModal', () => {
       archived: false,
     });
     expect(button('Adicionar categoria')).toBeInTheDocument();
+  });
+
+  it('shows the code of the colour picked, and keeps it a palette colour', () => {
+    const { saveCategory } = open();
+    fireEvent.click(button('Adicionar categoria'));
+    fireEvent.change(screen.getByLabelText('Nome'), {
+      target: { value: 'Pet' },
+    });
+    fireEvent.click(screen.getByRole('radio', { name: 'Ameixa' }));
+
+    const field = screen.getByLabelText('Outra cor');
+    expect(field).toHaveValue(categoryHex('plum', 'light').toUpperCase());
+    fireEvent.focus(field);
+    fireEvent.blur(field);
+    fireEvent.click(button('Salvar categoria'));
+
+    expect(saveCategory).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({ color: 'plum' }),
+    );
+  });
+
+  it('keeps the palette colour when what was typed over it is not a colour', () => {
+    const { saveCategory } = open();
+    fireEvent.click(button('Adicionar categoria'));
+    fireEvent.change(screen.getByLabelText('Nome'), {
+      target: { value: 'Pet' },
+    });
+    fireEvent.click(screen.getByRole('radio', { name: 'Ameixa' }));
+
+    const field = screen.getByLabelText('Outra cor');
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: '#12' } });
+    fireEvent.blur(field);
+    fireEvent.click(button('Salvar categoria'));
+
+    expect(saveCategory).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({ color: 'plum' }),
+    );
   });
 
   it('takes any colour typed, and keeps the last good one while typing', () => {

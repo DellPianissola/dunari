@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import goalLimits from '../../shared/goals.json';
 import limits from '../../shared/ledger.json';
+import methods from '../../shared/payment-methods.json';
 import { monthToDate } from '../src/common/month';
 import { registerUser, type TestUser } from './auth-helper';
 import { createTestApp, type TestContext } from './e2e-app';
@@ -43,6 +44,25 @@ describe('ledger constraints in the database', () => {
       }),
     );
   };
+
+  const insertMethod = (
+    closingDay: number | null,
+    ownerId: string | null = null,
+  ) =>
+    withOwner((owner) =>
+      owner.paymentMethod.create({
+        data: {
+          id: randomUUID(),
+          spaceId: user.spaceId,
+          name: 'Nubank',
+          color: 'plum',
+          ownerId,
+          closingDay,
+          position: 9,
+          changeSeq: 1,
+        },
+      }),
+    );
 
   const insertIncome = (over: IncomeOver) => {
     const { month, ...fields } = incomeFields(over);
@@ -221,6 +241,31 @@ describe('ledger constraints in the database', () => {
     ['an end before the start', { endMonth: '2026-11' }],
   ])('refuses a goal with %s', async (_, over) => {
     await expect(insertGoal(over)).rejects.toThrow();
+  });
+
+  it.each<[string, ExpenseOver]>([
+    ['a payment method that does not exist', { paidWithId: randomUUID() }],
+  ])('refuses an expense paid with %s', async (_, over) => {
+    await expect(insertExpense(over)).rejects.toThrow();
+  });
+
+  it.each([0, methods.closingDay.max + 1])(
+    'refuses a payment method that closes on day %p',
+    async (closingDay) => {
+      await expect(insertMethod(closingDay)).rejects.toThrow();
+    },
+  );
+
+  it('accepts the edges of a closing day, and none', async () => {
+    await insertMethod(null);
+    await insertMethod(methods.closingDay.min);
+    await insertMethod(methods.closingDay.max);
+  });
+
+  it('takes a member as the owner of a payment method, and nobody from another space', async () => {
+    const outsider = await registerUser(context.app);
+    await insertMethod(null, user.id);
+    await expect(insertMethod(null, outsider.id)).rejects.toThrow();
   });
 
   it('accepts the edges of a limit', async () => {

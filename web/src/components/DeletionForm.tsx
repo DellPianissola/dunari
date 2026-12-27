@@ -8,6 +8,7 @@ import {
   type DeletionTarget,
 } from '@dunari/core/lib/deletion';
 import { Problem } from './Problem';
+import { Form } from './Form';
 
 export function DeletionForm({
   target,
@@ -28,7 +29,7 @@ export function DeletionForm({
   }
 
   return (
-    <form className="dunari-form" onSubmit={submit} noValidate>
+    <Form onSubmit={submit}>
       {consequences.map((text) => (
         <p key={text} className="dunari-caption">
           {text}
@@ -50,6 +51,6 @@ export function DeletionForm({
           {confirm}
         </Button>
       </div>
-    </form>
+    </Form>
   );
 }

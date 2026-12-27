@@ -14,6 +14,11 @@ import {
   featuredObjective,
   objectiveRows,
 } from '@dunari/core/lib/objectives';
+import {
+  byPaymentMethod,
+  dueExpenses,
+  methodLabel,
+} from '@dunari/core/lib/paymentMethods';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { colorOf } from '../../components/CategoryIcon';
@@ -28,10 +33,11 @@ interface Share<Item> {
 function slices<Item extends { id: string; name: string }>(
   shares: Share<Item>[],
   color: (item: Item) => string,
+  name: (item: Item) => string = (item) => item.name,
 ) {
   return shares.map(({ item, cents, percent }) => ({
     key: item.id,
-    name: item.name,
+    name: name(item),
     color: color(item),
     cents,
     percent,
@@ -67,10 +73,15 @@ export function useMonthView(month: YearMonth) {
     rows,
     position,
     accumulatedCents: rows[position].accumulatedCents,
-    due: nextDue(expenses, new Date()),
+    due: nextDue(dueExpenses(expenses, ledger.paymentMethods), new Date()),
     carried,
     carriedCents: carried.reduce((total, entry) => total + entry.cents, 0),
     categoryRows: slices(byCategory(entries, categories), colorOf),
+    paidWithRows: slices(
+      byPaymentMethod(entries, ledger.paymentMethods),
+      colorOf,
+      (method) => methodLabel(method, space.members),
+    ),
     memberRows: slices(byMember(entries, space.members), (member) =>
       categoryColor(member.color),
     ),

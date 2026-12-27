@@ -5,6 +5,7 @@ import {
   expense,
   goal,
   income,
+  METHODS,
   SHARED,
   spaceValue,
 } from '../../../testing/fixtures';
@@ -209,6 +210,40 @@ describe('MonthPage', () => {
       ],
     );
     expect(screen.queryByText('Maiores gastos')).toBeNull();
+  });
+
+  it('totals the month by what it was paid with, and has no card when nothing says it', () => {
+    const view = show();
+    expect(screen.queryByText('Por conta e cartão')).toBeNull();
+    view.unmount();
+
+    show({
+      space: SHARED,
+      paymentMethods: METHODS,
+      expenses: [
+        expense({ id: 'a', totalCents: 30000, paidWithId: 'card' }),
+        expense({ id: 'b', totalCents: 10000, paidWithId: 'pix' }),
+        expense({ id: 'c', totalCents: 50000 }),
+      ],
+    });
+    expect(
+      within(card('Por conta e cartão'))
+        .getAllByRole('listitem')
+        .map((row) => row.textContent),
+    ).toEqual(['Nubank · ChaniR$\u00a0300,0075%', 'PixR$\u00a0100,0025%']);
+  });
+
+  it('leaves what was bought on a card out of the next bill', () => {
+    show({
+      paymentMethods: METHODS,
+      expenses: [
+        expense({ id: 'a', name: 'Tênis', day: 18, paidWithId: 'card' }),
+        expense({ id: 'b', name: 'Luz', day: 22, paidWithId: 'pix' }),
+      ],
+    });
+    const due = within(card('Próximo pagamento'));
+    expect(due.getByText('Luz')).toBeVisible();
+    expect(due.queryByText('Tênis')).toBeNull();
   });
 
   it('says when the next bill is due and what carries over', () => {

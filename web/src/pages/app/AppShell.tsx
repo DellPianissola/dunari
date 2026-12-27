@@ -25,6 +25,7 @@ import { TOUR_TEXTS } from '@dunari/core/lib/tour';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { BrandLockup } from '../../components/brand/BrandMark';
 import { CategoriesModal } from '../../components/CategoriesModal';
+import { PaymentMethodsModal } from '../../components/PaymentMethodsModal';
 import { Targeted, useEntryTarget } from '../../components/entryTarget';
 import { MembersModal } from '../../components/MembersModal';
 import { Tour, tourTarget } from '../../components/Tour';
@@ -61,6 +62,7 @@ export function AppShell({ path }: { path: string }) {
   const importing = useEntryTarget<never>();
   const [ImportModal, setImportModal] = useState<ImportModalType | null>(null);
   const categories = useEntryTarget<never>();
+  const paymentMethods = useEntryTarget<never>();
   const members = useEntryTarget<string>();
   const tour = useTour();
   useLeaveGuard(pending > 0);
@@ -139,6 +141,7 @@ export function AppShell({ path }: { path: string }) {
             pending={pending}
             onImport={() => void openImport()}
             onCategories={() => categories.open()}
+            onPaymentMethods={() => paymentMethods.open()}
             onMembers={() => members.open()}
             onTour={startTour}
           />
@@ -174,6 +177,11 @@ export function AppShell({ path }: { path: string }) {
       <Targeted target={categories}>
         {({ opened }) => (
           <CategoriesModal opened={opened} onClose={categories.close} />
+        )}
+      </Targeted>
+      <Targeted target={paymentMethods}>
+        {({ opened }) => (
+          <PaymentMethodsModal opened={opened} onClose={paymentMethods.close} />
         )}
       </Targeted>
       <Targeted target={members}>

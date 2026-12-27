@@ -18,6 +18,7 @@ import { shareRoom } from '@dunari/core/lib/incomeShare';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { EntryFooter } from './EntryFormParts';
 import { RepeatFields, RuleFields } from './RuleFields';
+import { Form } from './Form';
 
 interface FormProps {
   month: YearMonth;
@@ -51,7 +52,7 @@ function GoalForm({ month, incomeCents, goal, onClose }: FormProps) {
   }
 
   return (
-    <form className="dunari-form" onSubmit={submit} noValidate>
+    <Form onSubmit={submit}>
       <TextInput
         label={GOAL_TEXTS.name}
         placeholder={GOAL_TEXTS.namePlaceholder}
@@ -101,7 +102,7 @@ function GoalForm({ month, incomeCents, goal, onClose }: FormProps) {
             : undefined
         }
       />
-    </form>
+    </Form>
   );
 }
 

@@ -9,7 +9,7 @@ import {
   MEMBER_TEXTS,
   writtenCode,
 } from '@dunari/core/lib/members';
-import { useResizeMotion } from '../motion/useResizeMotion';
+import { useListMotion } from '../motion/useListMotion';
 import { Info } from './Info';
 import { Problem } from './Problem';
 
@@ -21,9 +21,7 @@ export function Invites({ space }: { space: SpaceView }) {
   const [created, setCreated] = useState<CreatedInvite | null>(null);
   const [copied, setCopied] = useState<Copied | null>(null);
   const { busy, error, run } = useRequest();
-  const { anchor, remember } = useResizeMotion<HTMLDivElement>(
-    created !== null,
-  );
+  const list = useListMotion<HTMLDivElement>();
 
   useEffect(() => {
     if (!copied) return;
@@ -34,7 +32,6 @@ export function Invites({ space }: { space: SpaceView }) {
   const create = () =>
     run(async () => {
       const invite = await createInvite(space.id);
-      remember();
       setCreated(invite);
       setCopied(null);
     });
@@ -47,8 +44,8 @@ export function Invites({ space }: { space: SpaceView }) {
 
   return (
     <section aria-label={MEMBER_TEXTS.invite}>
-      <div>
-        <div ref={anchor} className="dunari-section-head">
+      <div ref={list}>
+        <div className="dunari-section-head">
           <div className="dunari-explained">
             <p className="dunari-eyebrow">{MEMBER_TEXTS.invite}</p>
             <Info about={MEMBER_TEXTS.invite} text={MEMBER_TEXTS.inviteLead} />

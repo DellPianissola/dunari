@@ -13,6 +13,7 @@ import {
   GOAL_NOT_FOUND,
   ID_TAKEN,
   NOT_A_MEMBER,
+  PAYMENT_METHOD_NOT_FOUND,
   OBJECTIVE_NOT_FOUND,
 } from '../src/ledger/changes.service';
 import { Db } from '../src/prisma/db';
@@ -30,6 +31,7 @@ import {
   putIncome,
   putObjective,
   putOpening,
+  putPaymentMethod,
   remove,
 } from './ledger-fixtures';
 import { firstCategoryId, pullChanges, pushChanges } from './ledger-helper';
@@ -67,6 +69,7 @@ type Verb = 'get' | 'post' | 'put' | 'delete';
 
 const SPACE_TABLES = [
   'categories',
+  'payment_methods',
   'expenses',
   'incomes',
   'goals',
@@ -182,6 +185,7 @@ describe('isolation between spaces', () => {
 
   describe('writing from another space', () => {
     let ownerCategory: string;
+    let ownerMethod: string;
     let strangerCategory: string;
     let ownerExpense: string;
     let ownerIncome: string;
@@ -212,6 +216,7 @@ describe('isolation between spaces', () => {
 
     beforeAll(async () => {
       ownerCategory = await firstCategoryId(context.app, owner);
+      ownerMethod = randomUUID();
       strangerCategory = await firstCategoryId(context.app, stranger);
       ownerExpense = randomUUID();
       ownerIncome = randomUUID();
@@ -223,7 +228,11 @@ describe('isolation between spaces', () => {
       ownerOpening = randomUUID();
       await createInvite(context.app, owner);
       await pushChanges(context.app, owner, [
-        putExpense(ownerExpense, { categoryId: ownerCategory }),
+        putPaymentMethod(ownerMethod),
+        putExpense(ownerExpense, {
+          categoryId: ownerCategory,
+          paidWithId: ownerMethod,
+        }),
         putIncome(ownerIncome),
         putGoal(ownerGoal),
         putContribution(ownerContribution, { goalId: ownerGoal }),
@@ -235,6 +244,26 @@ describe('isolation between spaces', () => {
     });
     afterEach(async () => {
       expect(await ownerRows()).toEqual(intact);
+    });
+
+    it('refuses a payment method of another space, and to touch one', async () => {
+      const results = await pushAsStranger([
+        putExpense(randomUUID(), {
+          categoryId: strangerCategory,
+          paidWithId: ownerMethod,
+        }),
+        putPaymentMethod(ownerMethod, { name: 'Minha' }),
+        putPaymentMethod(randomUUID(), { ownerId: owner.id }),
+      ]);
+      expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+        PAYMENT_METHOD_NOT_FOUND,
+        ID_TAKEN,
+        NOT_A_MEMBER,
+      ]);
+      const feed = await pullChanges(context.app, owner);
+      expect(
+        feed.paymentMethods.find((method) => method.id === ownerMethod)?.name,
+      ).not.toBe('Minha');
     });
 
     it('refuses a category of another space', async () => {
@@ -409,6 +438,9 @@ describe('isolation between spaces', () => {
         categories: await tx.category.count({
           where: { spaceId: owner.spaceId },
         }),
+        paymentMethods: await tx.paymentMethod.count({
+          where: { spaceId: owner.spaceId },
+        }),
         expenses: await tx.expense.count({ where: { id: ownerExpense } }),
         incomes: await tx.income.count({ where: { id: ownerIncome } }),
         goals: await tx.goal.count({ where: { id: ownerGoal } }),
@@ -444,6 +476,7 @@ describe('isolation between spaces', () => {
         spaces: 0,
         members: 0,
         categories: 0,
+        paymentMethods: 0,
         expenses: 0,
         incomes: 0,
         goals: 0,

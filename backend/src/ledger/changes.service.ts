@@ -17,6 +17,7 @@ import {
   type IncomeFields,
   type ObjectiveFields,
   type OpeningBalanceFields,
+  type PaymentMethodFields,
   addsShare,
   overShare,
   parseOperation,
@@ -25,6 +26,8 @@ import {
 } from './domain/operations';
 import { type ChangeFeed, readFeed } from './change-feed';
 import {
+  type Archivable,
+  type ArchivableTable,
   budgets,
   categories,
   contributions,
@@ -34,6 +37,7 @@ import {
   incomes,
   objectives,
   openingBalances,
+  paymentMethods,
   type RowKey,
   type SyncedTable,
   type Tombstone,
@@ -58,6 +62,9 @@ export const GOAL_NOT_FOUND = 'Meta não encontrada.';
 export const CATEGORY_NAME_TAKEN = 'Já existe uma categoria com esse nome.';
 export const CATEGORY_LAST_ACTIVE =
   'O espaço precisa de ao menos uma categoria ativa.';
+export const PAYMENT_METHOD_NOT_FOUND = 'Forma de pagamento não encontrada.';
+export const PAYMENT_METHOD_NAME_TAKEN =
+  'Já existe uma forma de pagamento com esse nome.';
 export const CONTRIBUTION_OUTSIDE_GOAL = 'A meta não vale neste mês.';
 export const BUDGET_OVERLAP = 'Essa categoria já tem limite nesses meses.';
 export const SHARE_OVER =
@@ -77,6 +84,16 @@ const shareOf = (row: StoredShare): Share => ({
   startMonth: dateToMonth(row.startMonth),
   endMonth: row.endMonth ? dateToMonth(row.endMonth) : null,
 });
+
+interface ArchivableFields {
+  name: string;
+  archived: boolean;
+}
+
+interface ArchivableRefusals {
+  nameTaken: string;
+  lastActive?: string;
+}
 
 interface UnderSpaceLock {
   refusal?: () => Promise<string | null>;
@@ -175,6 +192,8 @@ export class ChangesService {
         return this.remove(tx, incomes(tx), key);
       case 'category.put':
         return this.putCategory(tx, key, operation.data);
+      case 'paymentMethod.put':
+        return this.putPaymentMethod(tx, key, operation.data);
       case 'goal.put':
         return this.put(
           tx,
@@ -225,35 +244,50 @@ export class ChangesService {
     }
   }
 
-  private async putCategory(
+  private putCategory(
     tx: Tx,
     key: RowKey,
-    { archived, ...fields }: CategoryFields,
+    fields: CategoryFields,
   ): Promise<string | null> {
-    const current = archived
-      ? await tx.category.findFirst({
-          where: key,
-          select: { archivedAt: true },
-        })
-      : null;
+    return this.putArchivable(tx, categories(tx), key, fields, {
+      nameTaken: CATEGORY_NAME_TAKEN,
+      lastActive: CATEGORY_LAST_ACTIVE,
+    });
+  }
+
+  private async putPaymentMethod(
+    tx: Tx,
+    key: RowKey,
+    fields: PaymentMethodFields,
+  ): Promise<string | null> {
+    return (
+      (await this.memberViolation(tx, key.spaceId, fields.ownerId)) ??
+      this.putArchivable(tx, paymentMethods(tx), key, fields, {
+        nameTaken: PAYMENT_METHOD_NAME_TAKEN,
+      })
+    );
+  }
+
+  private async putArchivable<Fields extends ArchivableFields>(
+    tx: Tx,
+    table: ArchivableTable<Archivable<Fields>>,
+    key: RowKey,
+    { archived, ...fields }: Fields,
+    { nameTaken, lastActive }: ArchivableRefusals,
+  ): Promise<string | null> {
     const row = {
       ...fields,
-      archivedAt: archived ? (current?.archivedAt ?? new Date()) : null,
+      archivedAt: archived
+        ? ((await table.archivedAt(key)) ?? new Date())
+        : null,
     };
-    return this.put(tx, categories(tx), key, row, {
+    return this.put(tx, table, key, row, {
       refusal: async () => {
-        const others = await tx.category.findMany({
-          where: {
-            spaceId: key.spaceId,
-            id: { not: key.id },
-            deletedAt: null,
-            archivedAt: null,
-          },
-          select: { name: true },
-        });
-        if (archived) return others.length > 0 ? null : CATEGORY_LAST_ACTIVE;
-        return others.some((other) => sameName(other.name, fields.name))
-          ? CATEGORY_NAME_TAKEN
+        if (archived && !lastActive) return null;
+        const others = await table.activeNamesBut(key);
+        if (archived) return others.length > 0 ? null : (lastActive ?? null);
+        return others.some((other) => sameName(other, fields.name))
+          ? nameTaken
           : null;
       },
     });
@@ -472,6 +506,17 @@ export class ChangesService {
       select: { id: true },
     });
     if (!category) return CATEGORY_NOT_FOUND;
+    const paidWith =
+      fields.paidWithId === null ||
+      (await tx.paymentMethod.findFirst({
+        where: {
+          id: fields.paidWithId,
+          spaceId: key.spaceId,
+          deletedAt: null,
+        },
+        select: { id: true },
+      }));
+    if (!paidWith) return PAYMENT_METHOD_NOT_FOUND;
     return (
       (await this.memberViolation(tx, key.spaceId, fields.spentById)) ??
       this.put(tx, expenses(tx), key, {

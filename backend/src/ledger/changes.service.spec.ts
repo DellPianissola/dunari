@@ -11,6 +11,7 @@ import {
   putIncome,
   putObjective,
   putOpening,
+  putPaymentMethod,
   remove,
 } from '../../test/ledger-fixtures';
 import type { Db, Tx } from '../prisma/db';
@@ -27,6 +28,8 @@ import {
   NOT_A_MEMBER,
   NOT_APPLIED,
   OBJECTIVE_NOT_FOUND,
+  PAYMENT_METHOD_NAME_TAKEN,
+  PAYMENT_METHOD_NOT_FOUND,
 } from './changes.service';
 
 const USER = randomUUID();
@@ -57,6 +60,10 @@ function fakeTx() {
       ...syncedTable(),
       findFirst: jest.fn().mockResolvedValue({ id: randomUUID() }),
       aggregate: jest.fn().mockResolvedValue({ _max: { position: 9 } }),
+    },
+    paymentMethod: {
+      ...syncedTable(),
+      aggregate: jest.fn().mockResolvedValue({ _max: { position: 3 } }),
     },
     budget: syncedTable(),
     goal: syncedTable(),
@@ -791,6 +798,107 @@ describe('ChangesService', () => {
       expect(tx.category.createMany).not.toHaveBeenCalled();
     },
   );
+
+  describe('payment methods', () => {
+    it('creates one after the last of the space', async () => {
+      const operation = putPaymentMethod(randomUUID(), { closingDay: 20 });
+      expect(await push([operation])).toMatchObject([{ status: 'applied' }]);
+      expect(tx.paymentMethod.createMany).toHaveBeenCalledWith({
+        data: [
+          {
+            id: operation.id,
+            spaceId: SPACE,
+            name: 'Nubank',
+            color: 'plum',
+            ownerId: null,
+            closingDay: 20,
+            archivedAt: null,
+            position: 4,
+            changeSeq: 7,
+          },
+        ],
+        skipDuplicates: true,
+      });
+    });
+
+    it('refuses a name another active one has, and an owner from outside the space', async () => {
+      tx.paymentMethod.findMany.mockResolvedValue([{ name: 'nubank' }]);
+      expect(await push([putPaymentMethod(randomUUID())])).toMatchObject([
+        { status: 'rejected', reason: PAYMENT_METHOD_NAME_TAKEN },
+      ]);
+      expect(
+        await push([putPaymentMethod(randomUUID(), { ownerId: randomUUID() })]),
+      ).toMatchObject([{ status: 'rejected', reason: NOT_A_MEMBER }]);
+      expect(tx.paymentMethod.createMany).not.toHaveBeenCalled();
+    });
+
+    it('takes an owner who is in the space', async () => {
+      tx.spaceMember.findFirst.mockResolvedValue({ userId: USER });
+      const operation = putPaymentMethod(randomUUID(), { ownerId: USER });
+      expect(await push([operation])).toMatchObject([{ status: 'applied' }]);
+      expect(tx.spaceMember.findFirst).toHaveBeenCalledWith({
+        where: { spaceId: SPACE, userId: USER },
+        select: { userId: true },
+      });
+      expect(tx.paymentMethod.createMany).toHaveBeenCalledWith({
+        data: [expect.objectContaining({ ownerId: USER })],
+        skipDuplicates: true,
+      });
+    });
+
+    it('refuses to bring one back when another active one took its name', async () => {
+      const archivedAt = new Date('2026-11-02T00:00:00.000Z');
+      tx.paymentMethod.findFirst.mockResolvedValue({ ...LIVE, archivedAt });
+      tx.paymentMethod.findMany.mockResolvedValue([{ name: 'Nubank' }]);
+      const operation = putPaymentMethod(randomUUID(), { archived: false });
+      expect(await push([operation])).toMatchObject([
+        { status: 'rejected', reason: PAYMENT_METHOD_NAME_TAKEN },
+      ]);
+      expect(tx.paymentMethod.findMany).toHaveBeenCalledWith({
+        where: {
+          spaceId: SPACE,
+          id: { not: operation.id },
+          deletedAt: null,
+          archivedAt: null,
+        },
+        select: { name: true },
+      });
+      expect(tx.paymentMethod.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('archives one whatever its name, keeping when it was archived', async () => {
+      const archivedAt = new Date('2026-11-02T00:00:00.000Z');
+      tx.paymentMethod.findFirst.mockResolvedValue({ ...LIVE, archivedAt });
+      tx.paymentMethod.updateMany.mockResolvedValue(written);
+      tx.paymentMethod.findMany.mockResolvedValue([{ name: 'Nubank' }]);
+      const operation = putPaymentMethod(randomUUID(), { archived: true });
+      expect(await push([operation])).toMatchObject([{ status: 'applied' }]);
+      expect(tx.paymentMethod.updateMany).toHaveBeenCalledWith({
+        where: { id: operation.id, spaceId: SPACE, deletedAt: null },
+        data: expect.objectContaining({ archivedAt }) as object,
+      });
+    });
+
+    it('takes an expense paid with one of the space and refuses any other', async () => {
+      const paidWithId = randomUUID();
+      tx.paymentMethod.findFirst.mockResolvedValue({ id: paidWithId });
+      expect(
+        await push([putExpense(randomUUID(), { paidWithId })]),
+      ).toMatchObject([{ status: 'applied' }]);
+      expect(tx.paymentMethod.findFirst).toHaveBeenCalledWith({
+        where: { id: paidWithId, spaceId: SPACE, deletedAt: null },
+        select: { id: true },
+      });
+
+      tx.paymentMethod.findFirst.mockResolvedValue(null);
+      expect(
+        await push([putExpense(randomUUID(), { paidWithId })]),
+      ).toMatchObject([
+        { status: 'rejected', reason: PAYMENT_METHOD_NOT_FOUND },
+      ]);
+      expect(tx.expense.createMany).toHaveBeenCalledTimes(1);
+    });
+  });
 
   it('locks the space before it looks for a category with the same name', async () => {
     tx.category.findFirst.mockResolvedValue(null);

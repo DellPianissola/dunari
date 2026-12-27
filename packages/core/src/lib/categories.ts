@@ -1,5 +1,12 @@
 import type { CategoryView } from '@dunari/contracts/ledger';
 import type { CustomColor } from '../../../../brand/theme';
+import {
+  activeOf,
+  type Archivable,
+  archivedOf,
+  listed,
+  offered,
+} from './archivable';
 
 export type { CustomColor };
 
@@ -111,22 +118,22 @@ export function categoryIconKey(icon: string): CategoryIcon {
     : 'dots';
 }
 
-export function activeCategories(categories: CategoryView[]): CategoryView[] {
-  return listedCategories(categories).filter((category) => !category.archived);
-}
+export const activeCategories = (categories: CategoryView[]) =>
+  activeOf(categories);
 
-export function archivedCategories(categories: CategoryView[]): CategoryView[] {
-  return listedCategories(categories).filter((category) => category.archived);
-}
+export const archivedCategories = (categories: CategoryView[]) =>
+  archivedOf(categories);
 
-export function colorPicker(categories: CategoryView[]): () => PaletteColor {
+export function colorPicker(
+  rows: (Archivable & { color: string })[],
+): () => PaletteColor {
   const used = new Map<PaletteColor, number>(
     CATEGORY_COLORS.map((color) => [color, 0]),
   );
   const take = (color: PaletteColor) =>
     used.set(color, (used.get(color) ?? 0) + 1);
-  activeCategories(categories)
-    .map((category) => categoryColorKey(category.color))
+  activeOf(rows)
+    .map((row) => categoryColorKey(row.color))
     .filter(isPaletteColor)
     .forEach(take);
   return () => {
@@ -143,20 +150,10 @@ export function categoryOf(
   return categories.find((category) => category.id === id);
 }
 
-export function listedCategories(categories: CategoryView[]): CategoryView[] {
-  return categories
-    .filter((category) => !category.deleted)
-    .sort((a, b) => a.position - b.position);
-}
+export const listedCategories = (categories: CategoryView[]) =>
+  listed(categories);
 
-export function offeredCategories(
+export const offeredCategories = (
   categories: CategoryView[],
   selectedId: string | null,
-): CategoryView[] {
-  return categories
-    .filter(
-      (category) =>
-        !category.deleted && (!category.archived || category.id === selectedId),
-    )
-    .sort((a, b) => a.position - b.position);
-}
+) => offered(categories, selectedId);

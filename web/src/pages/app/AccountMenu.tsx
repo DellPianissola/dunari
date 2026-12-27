@@ -5,6 +5,7 @@ import {
   IconHelp,
   IconLogout,
   IconShieldLock,
+  IconCreditCard,
   IconTags,
   IconTrash,
   IconUsers,
@@ -19,6 +20,7 @@ import { CATEGORY_TEXTS } from '@dunari/core/lib/categoryForms';
 import { DELETION_TEXTS } from '@dunari/core/lib/deletion';
 import { LEGAL_LINKS } from '@dunari/core/lib/legalLinks';
 import { MEMBER_TEXTS } from '@dunari/core/lib/members';
+import { PAYMENT_TEXTS } from '@dunari/core/lib/paymentMethods';
 import { IMPORT_TEXTS } from '@dunari/core/lib/sheetImport';
 import { TOUR_TEXTS } from '@dunari/core/lib/tour';
 import { DeletionForm } from '../../components/DeletionForm';
@@ -34,6 +36,7 @@ export function AccountMenu({
   pending,
   onImport,
   onCategories,
+  onPaymentMethods,
   onMembers,
   onTour,
 }: {
@@ -41,6 +44,7 @@ export function AccountMenu({
   pending: number;
   onImport(): void;
   onCategories(): void;
+  onPaymentMethods(): void;
   onMembers(): void;
   onTour(): void;
 }) {
@@ -86,6 +90,12 @@ export function AccountMenu({
             onClick={onCategories}
           >
             {CATEGORY_TEXTS.open}
+          </Menu.Item>
+          <Menu.Item
+            leftSection={<IconCreditCard aria-hidden size={ICON_SIZE.sm} />}
+            onClick={onPaymentMethods}
+          >
+            {PAYMENT_TEXTS.open}
           </Menu.Item>
           <Menu.Item
             leftSection={<IconFileImport aria-hidden size={ICON_SIZE.sm} />}

@@ -36,8 +36,9 @@ o mesmo motor no `core`.
 - O servidor valida cada operação com as mesmas regras de sempre. Operação recusada volta com o
   motivo; o cliente desfaz a mudança local e avisa a pessoa.
 - Operação que esperou mais que o prazo de `shared/offline.json` é descartada com aviso.
-- Operações: `expense`, `income`, `goal`, `contribution`, `objective`, `deposit` e `opening`
-  com `put` e `delete`; `category` só com `put` (ADRs 0007 e 0008).
+- Operações: `expense`, `income`, `goal`, `contribution`, `budget`, `objective`, `deposit` e
+  `opening` com `put` e `delete`; `category` e `paymentMethod` só com `put` (ADRs 0007, 0008,
+  0013 e 0014).
 
 **Leitura**
 

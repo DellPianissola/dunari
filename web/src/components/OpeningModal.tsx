@@ -11,6 +11,7 @@ import {
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { EntryFooter } from './EntryFormParts';
 import { Info } from './Info';
+import { Form } from './Form';
 
 interface FormProps {
   month: YearMonth;
@@ -32,7 +33,7 @@ function OpeningForm({ month, onClose }: FormProps) {
   }
 
   return (
-    <form className="dunari-form" onSubmit={submit} noValidate>
+    <Form onSubmit={submit}>
       <TextInput
         label={OPENING_TEXTS.amount}
         inputMode="text"
@@ -61,7 +62,7 @@ function OpeningForm({ month, onClose }: FormProps) {
             : undefined
         }
       />
-    </form>
+    </Form>
   );
 }
 

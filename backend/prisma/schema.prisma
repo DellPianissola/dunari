@@ -74,18 +74,19 @@ model Space {
   changeSeq Int      @default(0) @map("change_seq")
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  members       SpaceMember[]
-  categories    Category[]
-  expenses      Expense[]
-  incomes       Income[]
-  goals         Goal[]
-  budgets       Budget[]
-  contributions GoalContribution[]
-  objectives    Objective[]
-  deposits      ObjectiveDeposit[]
-  openings      OpeningBalance[]
-  appliedOps    AppliedOperation[]
-  invites       SpaceInvite[]
+  members        SpaceMember[]
+  categories     Category[]
+  paymentMethods PaymentMethod[]
+  expenses       Expense[]
+  incomes        Income[]
+  goals          Goal[]
+  budgets        Budget[]
+  contributions  GoalContribution[]
+  objectives     Objective[]
+  deposits       ObjectiveDeposit[]
+  openings       OpeningBalance[]
+  appliedOps     AppliedOperation[]
+  invites        SpaceInvite[]
 
   @@map("spaces")
 }
@@ -139,7 +140,26 @@ model Category {
   @@map("categories")
 }
 
-// The CHECK constraints and the member foreign keys of expenses and incomes live only in the migrations.
+model PaymentMethod {
+  id         String    @id @db.Uuid
+  spaceId    String    @map("space_id") @db.Uuid
+  name       String
+  color      String
+  ownerId    String?   @map("owner_id") @db.Uuid
+  closingDay Int?      @map("closing_day")
+  position   Int
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq  Int       @map("change_seq")
+
+  space    Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  expenses Expense[]
+
+  @@index([spaceId, changeSeq])
+  @@map("payment_methods")
+}
+
+// CHECKs and member foreign keys of these tables live only in the migrations.
 model Expense {
   id               String      @id @db.Uuid
   spaceId          String      @map("space_id") @db.Uuid
@@ -153,13 +173,17 @@ model Expense {
   installments     Int?
   firstInstallment Int?        @map("first_installment")
   endMonth         DateTime?   @map("end_month") @db.Date
+  paidWithId       String?     @map("paid_with_id") @db.Uuid
+  afterClosing     Boolean     @default(false) @map("after_closing")
   deletedAt        DateTime?   @map("deleted_at") @db.Timestamptz
   changeSeq        Int         @map("change_seq")
 
-  space    Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
-  category Category @relation(fields: [categoryId], references: [id])
+  space    Space          @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  category Category       @relation(fields: [categoryId], references: [id])
+  paidWith PaymentMethod? @relation(fields: [paidWithId], references: [id])
 
   @@index([spaceId, changeSeq])
+  @@index([paidWithId])
   @@map("expenses")
 }
 
@@ -217,15 +241,15 @@ model GoalContribution {
 
 // The CHECK constraints on budgets live only in the migration.
 model Budget {
-  id          String    @id @db.Uuid
-  spaceId     String    @map("space_id") @db.Uuid
-  categoryId  String    @map("category_id") @db.Uuid
-  fixedCents  Int       @map("fixed_cents")
-  percentBps  Int       @map("percent_bps")
-  startMonth  DateTime  @map("start_month") @db.Date
-  endMonth    DateTime? @map("end_month") @db.Date
-  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
-  changeSeq   Int       @map("change_seq")
+  id         String    @id @db.Uuid
+  spaceId    String    @map("space_id") @db.Uuid
+  categoryId String    @map("category_id") @db.Uuid
+  fixedCents Int       @map("fixed_cents")
+  percentBps Int       @map("percent_bps")
+  startMonth DateTime  @map("start_month") @db.Date
+  endMonth   DateTime? @map("end_month") @db.Date
+  deletedAt  DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq  Int       @map("change_seq")
 
   space    Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)

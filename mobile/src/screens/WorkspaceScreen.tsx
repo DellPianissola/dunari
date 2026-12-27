@@ -14,10 +14,11 @@ import { DepositSheet } from '../components/DepositSheet';
 import { EmailNag } from '../components/EmailNag';
 import { ExpenseSheet } from '../components/ExpenseSheet';
 import { GoalSheet } from '../components/GoalSheet';
-import { Grow } from '../components/Grow';
+import { ReflowContext } from '../components/Flow';
 import { IncomeSheet } from '../components/IncomeSheet';
 import { ObjectiveSheet } from '../components/ObjectiveSheet';
 import { OpeningSheet } from '../components/OpeningSheet';
+import { Under, useResize } from '../components/Resize';
 import { ScreenDeck } from '../components/ScreenDeck';
 import { SyncNotice } from '../components/SyncNotice';
 import { TabBar } from '../components/TabBar';
@@ -30,6 +31,7 @@ import { YearScreen } from './YearScreen';
 
 export function WorkspaceScreen() {
   const { colors } = useTheme();
+  const { box, reflow, settle, resizing } = useResize();
   const [screen, setScreen] = useState<ScreenKey>('month');
   const [month, setMonth] = useState(() => monthOf(new Date()));
   const expense = useEditing<ExpenseView>();
@@ -94,16 +96,20 @@ export function WorkspaceScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <AppHeader onAccount={() => setAccountOpen(true)} />
-      <Grow>
-        <SyncNotice />
-        <EmailNag />
-      </Grow>
-      <LedgerFilterProvider>
-        <ScreenDeck
-          active={screen}
-          pages={SCREENS.map(({ key }) => ({ key, node: views[key] }))}
-        />
-      </LedgerFilterProvider>
+      <View ref={box} collapsable={false} onLayout={settle}>
+        <ReflowContext value={reflow}>
+          <SyncNotice />
+          <EmailNag />
+        </ReflowContext>
+      </View>
+      <Under resizing={resizing} stretch style={styles.screen}>
+        <LedgerFilterProvider>
+          <ScreenDeck
+            active={screen}
+            pages={SCREENS.map(({ key }) => ({ key, node: views[key] }))}
+          />
+        </LedgerFilterProvider>
+      </Under>
       <TabBar active={screen} onSelect={select} />
       <ExpenseSheet
         visible={expense.open}

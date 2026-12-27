@@ -1,8 +1,8 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { renderScreen } from '../../testing/render';
-import { choose } from '../../testing/select';
-import { expenseView, spaceValue } from '../../testing/space';
+import { choose, field } from '../../testing/select';
+import { expenseView, METHODS, spaceValue } from '../../testing/space';
 import { ExpenseSheet } from './ExpenseSheet';
 
 jest.mock('@dunari/core/sync/SpaceContext', () => ({
@@ -20,6 +20,85 @@ beforeEach(() => {
 });
 
 describe('ExpenseSheet', () => {
+  it('asks what it was paid with, and moves a purchase made after the card closed', async () => {
+    const methods = spaceValue({ paymentMethods: METHODS });
+    jest.mocked(useSpace).mockReturnValue(methods);
+    const expense = expenseView({ kind: 'ONE_OFF', day: 25 });
+    await renderScreen(
+      <ExpenseSheet
+        visible
+        expense={expense}
+        month={MONTH}
+        onClose={jest.fn()}
+      />,
+    );
+    expect(screen.getByLabelText('Dia do vencimento')).toBeOnTheScreen();
+    expect(field('Pago com')).toHaveAccessibleName('Pago com: Não informar');
+
+    await fireEvent.press(field('Pago com'));
+    expect(screen.queryByRole('radio', { name: 'Cheque' })).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Nubank' }));
+    expect(screen.getByLabelText('Dia da compra')).toBeOnTheScreen();
+    expect(screen.getByText('Entra em janeiro de 2027')).toBeOnTheScreen();
+    await fireEvent.press(button('Salvar'));
+
+    expect(methods.saveExpense).toHaveBeenCalledWith(
+      expense,
+      expect.objectContaining({ paidWithId: 'card', startMonth: '2027-01' }),
+      MONTH,
+    );
+  });
+
+  it('creates what it was paid with and comes back to the expense with it picked', async () => {
+    jest.mocked(space.savePaymentMethod).mockReturnValue('inter');
+    const expense = expenseView({ name: 'Mercado' });
+    await renderScreen(
+      <ExpenseSheet
+        visible
+        expense={expense}
+        month={MONTH}
+        onClose={jest.fn()}
+      />,
+    );
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Feira');
+    await choose('Pago com', 'Adicionar');
+    expect(screen.getByText('Nova conta ou cartão')).toBeOnTheScreen();
+    expect(button('Voltar')).toBeOnTheScreen();
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Inter');
+    await fireEvent.press(button('Salvar'));
+    expect(space.savePaymentMethod).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({ name: 'Inter' }),
+    );
+    expect(screen.getByLabelText('Nome')).toHaveProp('value', 'Feira');
+
+    await fireEvent.press(button('Salvar'));
+    expect(space.saveExpense).toHaveBeenCalledWith(
+      expense,
+      expect.objectContaining({ name: 'Feira', paidWithId: 'inter' }),
+      MONTH,
+    );
+  });
+
+  it('creates a category from the expense, and going back keeps what was typed', async () => {
+    jest.mocked(space.saveCategory).mockReturnValue('pet');
+    await renderScreen(
+      <ExpenseSheet
+        visible
+        expense={expenseView()}
+        month={MONTH}
+        onClose={jest.fn()}
+      />,
+    );
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Ração');
+    await choose('Categoria', 'Adicionar categoria');
+    expect(screen.getByText('Nova categoria')).toBeOnTheScreen();
+    await fireEvent.press(button('Voltar'));
+    expect(screen.getByLabelText('Nome')).toHaveProp('value', 'Ração');
+    expect(space.saveCategory).not.toHaveBeenCalled();
+  });
+
   it('names what is missing on the disabled button and saves in cents', async () => {
     const onClose = jest.fn();
     const expense = expenseView({ kind: 'ONE_OFF' });

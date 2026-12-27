@@ -12,6 +12,7 @@ import type {
   ObjectiveView,
   OpeningBalanceView,
   OperationResult,
+  PaymentMethodView,
   PushChangesResult,
 } from '@dunari/contracts/ledger';
 import { isGone, isOffline } from '../api/client';
@@ -20,6 +21,7 @@ import { LEDGER_LIMITS, OFFLINE_LIMITS } from '../lib/limits';
 
 export interface SpaceData {
   categories: CategoryView[];
+  paymentMethods: PaymentMethodView[];
   expenses: ExpenseView[];
   incomes: IncomeView[];
   goals: GoalView[];
@@ -80,6 +82,7 @@ const QUEUE_MAX_AGE_MS = OFFLINE_LIMITS.queueMaxAgeDays * DAY_MS;
 
 const EMPTY: SpaceData = {
   categories: [],
+  paymentMethods: [],
   expenses: [],
   incomes: [],
   goals: [],
@@ -137,6 +140,21 @@ export function withPending(
         return {
           ...view,
           categories: put(view.categories, {
+            position: last + 1,
+            ...known,
+            ...operation.data,
+            id,
+            deleted: false,
+          }),
+        };
+      }
+      case 'paymentMethod.put': {
+        const methods = view.paymentMethods;
+        const known = methods.find((method) => method.id === id);
+        const last = Math.max(-1, ...methods.map((m) => m.position));
+        return {
+          ...view,
+          paymentMethods: put(methods, {
             position: last + 1,
             ...known,
             ...operation.data,
@@ -343,6 +361,11 @@ export class SpaceStore {
           this.confirmed.categories,
           feed.categories,
           (c) => c.deleted,
+        ),
+        paymentMethods: merged(
+          this.confirmed.paymentMethods,
+          feed.paymentMethods,
+          (m) => m.deleted,
         ),
         expenses: merged(
           this.confirmed.expenses,

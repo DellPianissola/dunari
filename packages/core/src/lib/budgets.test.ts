@@ -46,6 +46,8 @@ describe('monthBudgets', () => {
             totalCents: 10000,
             installments: 4,
             firstInstallment: 1,
+            paidWithId: null,
+            afterClosing: false,
             startMonth: '2026-02',
           }),
         ],

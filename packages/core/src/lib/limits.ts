@@ -6,8 +6,18 @@ export const LEDGER_LIMITS = {
   day: { min: 1, max: 31 },
 } as const;
 
+export const PAYMENT_METHOD_LIMITS = {
+  nameMaxLength: 40,
+  closingDay: { min: 1, max: 31 },
+} as const;
+
 export const BULK_LIMITS = {
   maxRows: LEDGER_LIMITS.maxOperations,
+} as const;
+
+export const STATEMENT_LIMITS = {
+  maxBytes: 2 * 1024 * 1024,
+  extensions: ['.ofx', '.csv'],
 } as const;
 
 export const GOAL_LIMITS = {

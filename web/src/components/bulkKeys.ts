@@ -8,6 +8,7 @@ const COLUMNS = [
   'day',
   'kind',
   'parcels',
+  'paid',
   'who',
   'remove',
 ] as const;
@@ -23,6 +24,7 @@ export interface Grid {
   form: HTMLFormElement;
   rowCount: number;
   full: boolean;
+  leavesGrid: string;
   isBlank(row: number): boolean;
   add(column: Column): void;
 }
@@ -57,14 +59,16 @@ export function enterCell(form: HTMLElement, row: number, column: Column) {
 
 const isOpenList = (cell: HTMLElement) => cell.hasAttribute('data-expanded');
 
-function takeHighlighted(cell: HTMLElement) {
+function takeHighlighted(cell: HTMLElement, leavesGrid: string): boolean {
   const list = isOpenList(cell) && cell.getAttribute('aria-controls');
   const option =
     list &&
     document
       .getElementById(list)
       ?.querySelector<HTMLElement>('[data-combobox-selected]');
-  if (option) flushSync(() => option.click());
+  if (!option) return false;
+  flushSync(() => option.click());
+  return option.querySelector(`[${leavesGrid}]`) !== null;
 }
 
 function leavesText(cell: HTMLElement, step: 1 | -1): boolean {
@@ -139,13 +143,13 @@ export function moveOnKey(event: KeyboardEvent, grid: Grid) {
       if (column === 'remove') return;
       claim();
       if (event.repeat) return;
-      takeHighlighted(cell);
+      if (takeHighlighted(cell, grid.leavesGrid)) return;
       if (event.ctrlKey || event.metaKey) form.requestSubmit();
       else advance();
       return;
     case 'Tab': {
       if (modified) return;
-      takeHighlighted(cell);
+      if (takeHighlighted(cell, grid.leavesGrid)) return claim();
       const next = beside(form, row, column, 1);
       const ends = next === null || next === 'remove';
       if (event.shiftKey || !ends || !last) return;
@@ -172,7 +176,7 @@ export function moveOnKey(event: KeyboardEvent, grid: Grid) {
       const next = beside(form, row, column, step);
       if (!next) return;
       claim();
-      takeHighlighted(cell);
+      if (takeHighlighted(cell, grid.leavesGrid)) return;
       enterCell(form, row, next);
     }
   }

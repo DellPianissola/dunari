@@ -4,6 +4,7 @@ import type {
   DepositView,
   GoalView,
   ObjectiveView,
+  PaymentMethodView,
 } from '@dunari/contracts/ledger';
 import type {
   CategoryView,
@@ -50,6 +51,39 @@ export const CATEGORIES: CategoryView[] = [
   },
 ];
 
+export const METHODS: PaymentMethodView[] = [
+  {
+    id: 'card',
+    name: 'Nubank',
+    color: 'plum',
+    ownerId: 'bia',
+    closingDay: 20,
+    position: 0,
+    archived: false,
+    deleted: false,
+  },
+  {
+    id: 'pix',
+    name: 'Pix',
+    color: 'teal',
+    ownerId: null,
+    closingDay: null,
+    position: 1,
+    archived: false,
+    deleted: false,
+  },
+  {
+    id: 'check',
+    name: 'Cheque',
+    color: 'slate',
+    ownerId: null,
+    closingDay: null,
+    position: 2,
+    archived: true,
+    deleted: false,
+  },
+];
+
 export function expenseView(patch: Partial<ExpenseView> = {}): ExpenseView {
   return {
     id: 'expense-1',
@@ -62,6 +96,8 @@ export function expenseView(patch: Partial<ExpenseView> = {}): ExpenseView {
     totalCents: 217000,
     installments: null,
     firstInstallment: null,
+    paidWithId: null,
+    afterClosing: false,
     endMonth: null,
     deleted: false,
     ...patch,
@@ -151,6 +187,7 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     incomes: [],
     goals: [],
     contributions: [],
+    paymentMethods: [],
     budgets: [],
     objectives: [],
     deposits: [],
@@ -169,6 +206,7 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     setBudget: jest.fn(),
     clearBudget: jest.fn(),
     saveCategory: jest.fn(),
+    savePaymentMethod: jest.fn(),
     saveObjective: jest.fn(),
     removeObjective: jest.fn(),
     addDeposit: jest.fn(),

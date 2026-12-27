@@ -24,7 +24,9 @@ function useOpening(visible: boolean): number {
 interface SheetProps {
   visible: boolean;
   title: string;
+  step?: string;
   targetId: string | null;
+  onBack?: () => void;
   onClose: () => void;
   children: ReactNode;
 }
@@ -32,14 +34,22 @@ interface SheetProps {
 export function EntrySheet({
   visible,
   title,
+  step,
   targetId,
+  onBack,
   onClose,
   children,
 }: SheetProps) {
   const opening = useOpening(visible);
 
   return (
-    <Sheet visible={visible} title={title} onClose={onClose}>
+    <Sheet
+      visible={visible}
+      title={title}
+      step={step}
+      onBack={onBack}
+      onClose={onClose}
+    >
       {/* Sheet keeps its content until it has left: no key, stale form. */}
       <Fragment key={`${opening}:${targetId ?? NEW_TARGET}`}>
         {children}

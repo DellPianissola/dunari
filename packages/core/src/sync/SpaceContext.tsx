@@ -21,6 +21,8 @@ import type {
   IncomeFields,
   ObjectiveFields,
   OpeningBalanceFields,
+  PaymentMethodFields,
+  PaymentMethodView,
 } from '@dunari/contracts/ledger';
 import type { SpaceView } from '@dunari/contracts/spaces';
 import { isOffline } from '../api/client';
@@ -64,7 +66,11 @@ export interface SpaceActions {
   setGoalDone(goalId: string, month: YearMonth, amountCents: number): void;
   setBudget(change: BudgetChange, month: YearMonth): void;
   clearBudget(budget: BudgetView, month: YearMonth): void;
-  saveCategory(original: CategoryView | null, fields: CategoryFields): void;
+  saveCategory(original: CategoryView | null, fields: CategoryFields): string;
+  savePaymentMethod(
+    original: PaymentMethodView | null,
+    fields: PaymentMethodFields,
+  ): string;
   saveObjective(id: string | null, fields: ObjectiveFields): void;
   removeObjective(id: string): void;
   addDeposit(fields: DepositFields): void;
@@ -221,10 +227,16 @@ function actionsOf(store: SpaceStore): SpaceActions {
           newId,
         }),
       ),
-    saveCategory: (original, data) =>
-      void store.apply([
-        { type: 'category.put', id: original?.id ?? newId(), data },
-      ]),
+    saveCategory: (original, data) => {
+      const id = original?.id ?? newId();
+      void store.apply([{ type: 'category.put', id, data }]);
+      return id;
+    },
+    savePaymentMethod: (original, data) => {
+      const id = original?.id ?? newId();
+      void store.apply([{ type: 'paymentMethod.put', id, data }]);
+      return id;
+    },
     saveObjective: (id, data) =>
       void store.apply([{ type: 'objective.put', id: id ?? newId(), data }]),
     removeObjective: (id) =>

@@ -24,7 +24,6 @@ import { shadesOf } from './shades';
 
 export const FONT_STACK = `'${FONT.family}', system-ui, sans-serif`;
 export const DISPLAY_STACK = `'${DISPLAY_FONT}', Georgia, serif`;
-const MODAL_OVERLAY_BLUR = 3;
 const MODAL_TITLE_WEIGHT = 600;
 const MODAL_TRANSITION = {
   in: { opacity: 1, transform: 'translateY(0) scale(1)' },
@@ -140,7 +139,6 @@ export const theme = createTheme({
     Modal: {
       defaultProps: {
         radius: RADIUS.card,
-        overlayProps: { blur: MODAL_OVERLAY_BLUR },
         // Hiding the scroll bar restyles every element of the page.
         removeScrollProps: { removeScrollBar: false },
         transitionProps: {

@@ -21,6 +21,7 @@ import {
   OPENING_TEXTS,
 } from '@dunari/core/lib/objectives';
 import { addMonths, monthName, shortMonth } from '@dunari/core/lib/month';
+import { PAYMENT_TEXTS } from '@dunari/core/lib/paymentMethods';
 import {
   entryCountIn,
   SCREEN_TEXTS,
@@ -61,6 +62,7 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
     carriedCents,
     categoryRows,
     memberRows,
+    paidWithRows,
   } = useMonthView(month);
   const opening = useEntryTarget<never>();
   const { openExpense, openIncome, modal } = useEntryModal(month);
@@ -249,6 +251,12 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
         </div>
 
         <BudgetsCard month={month} />
+        {paidWithRows.length > 0 && (
+          <Card title={PAYMENT_TEXTS.panel}>
+            <StackedBar slices={paidWithRows} />
+            <Legend rows={paidWithRows} />
+          </Card>
+        )}
         {modal}
         <Targeted target={opening}>
           {({ opened, turn }) => (

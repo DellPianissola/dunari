@@ -10,7 +10,6 @@ import {
   untilOptions,
 } from '@dunari/core/lib/goals';
 import type { YearMonth } from '@dunari/core/lib/month';
-import { useResizeMotion } from '../motion/useResizeMotion';
 import { Info } from './Info';
 import { Segmented } from './Segmented';
 
@@ -86,29 +85,22 @@ export function RepeatFields({
   onChange,
 }: RepeatProps) {
   const lasts = repeat === 'UNTIL';
-  const { anchor, row, shown, remember } = useResizeMotion<
-    HTMLFieldSetElement,
-    HTMLDivElement
-  >(lasts && !past);
 
   if (past) return <p className="dunari-caption">{pastEditHint(month)}</p>;
 
   return (
     <>
-      <fieldset ref={anchor}>
+      <fieldset>
         <legend>{GOAL_TEXTS.repeat}</legend>
         <Segmented
           label={GOAL_TEXTS.repeat}
           options={repeatOptions(month, original)}
           value={repeat}
-          onChange={(next) => {
-            remember();
-            onChange({ repeat: next });
-          }}
+          onChange={(next) => onChange({ repeat: next })}
         />
       </fieldset>
-      {shown && (
-        <div ref={row}>
+      {lasts && (
+        <div>
           <Select
             label={GOAL_TEXTS.until}
             size="md"

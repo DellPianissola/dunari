@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ColorInput } from '@mantine/core';
+import { ColorInput, useComputedColorScheme } from '@mantine/core';
 import {
   CATEGORY_COLORS,
   type CategoryColor,
@@ -7,6 +7,7 @@ import {
   isCustomColor,
 } from '@dunari/core/lib/categories';
 import { CATEGORY_TEXTS, COLOR_LABELS } from '@dunari/core/lib/categoryForms';
+import { categoryHex } from '../../../brand/theme';
 import { categoryColor } from '../theme';
 import { ChoiceGroup } from './EntryFormParts';
 
@@ -23,7 +24,12 @@ interface Props {
 }
 
 export function ColorField({ value, onChange }: Props) {
-  const [typed, setTyped] = useState(isCustomColor(value) ? value : '');
+  const scheme = useComputedColorScheme('light');
+  const [typed, setTyped] = useState<string | null>(null);
+  const code = isCustomColor(value)
+    ? value
+    : categoryHex(value, scheme).toUpperCase();
+  const shown = typed ?? code;
 
   return (
     <>
@@ -33,7 +39,7 @@ export function ColorField({ value, onChange }: Props) {
         options={PALETTE_OPTIONS}
         value={value}
         onChange={(color) => {
-          setTyped('');
+          setTyped(null);
           onChange(color as CategoryColor);
         }}
       />
@@ -42,8 +48,10 @@ export function ColorField({ value, onChange }: Props) {
         placeholder={CATEGORY_TEXTS.colorPlaceholder}
         size="md"
         format="hex"
-        value={typed}
+        value={shown}
         onChange={(text) => {
+          if (text.toUpperCase() === shown.toUpperCase()) return;
+          if (text.toUpperCase() === code.toUpperCase()) return setTyped(null);
           setTyped(text);
           const color = customColorOf(text);
           if (color) onChange(color);

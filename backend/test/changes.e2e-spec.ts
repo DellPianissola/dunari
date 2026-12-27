@@ -7,6 +7,9 @@ import {
   CATEGORY_LAST_ACTIVE,
   CATEGORY_NAME_TAKEN,
   CATEGORY_NOT_FOUND,
+  NOT_A_MEMBER,
+  PAYMENT_METHOD_NAME_TAKEN,
+  PAYMENT_METHOD_NOT_FOUND,
   SHARE_OVER,
   CONTRIBUTION_OUTSIDE_GOAL,
   GOAL_NOT_FOUND,
@@ -22,6 +25,7 @@ import {
   objectiveFields,
   putBudget,
   putCategory,
+  putPaymentMethod,
   putContribution,
   putDeposit,
   putExpense,
@@ -63,6 +67,52 @@ describe('changes', () => {
     expect(feed.categories).toHaveLength(10);
     expect(feed.categories.every((category) => !category.deleted)).toBe(true);
     expect(feed.expenses).toEqual([]);
+  });
+
+  it('starts a space with no payment method', async () => {
+    expect((await pull()).paymentMethods).toEqual([]);
+  });
+
+  it('keeps what an expense was paid with, and whose the payment method is', async () => {
+    const card = randomUUID();
+    const spent = randomUUID();
+    const results = await push([
+      putPaymentMethod(card, { ownerId: user.id, closingDay: 20 }),
+      putPaymentMethod(randomUUID(), { name: ' nubank ' }),
+      putPaymentMethod(randomUUID(), { name: 'Outro', ownerId: randomUUID() }),
+      expense(spent, { paidWithId: card, afterClosing: true }),
+      expense(randomUUID(), { paidWithId: randomUUID() }),
+      putPaymentMethod(card, {
+        ownerId: user.id,
+        closingDay: 20,
+        archived: true,
+      }),
+      putPaymentMethod(randomUUID()),
+      expense(randomUUID(), { paidWithId: card }),
+    ]);
+    expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+      'applied',
+      PAYMENT_METHOD_NAME_TAKEN,
+      NOT_A_MEMBER,
+      'applied',
+      PAYMENT_METHOD_NOT_FOUND,
+      'applied',
+      'applied',
+      'applied',
+    ]);
+    const feed = await pull();
+    expect(feed.paymentMethods.find(({ id }) => id === card)).toMatchObject({
+      name: 'Nubank',
+      ownerId: user.id,
+      closingDay: 20,
+      position: 0,
+      archived: true,
+    });
+    expect(feed.paymentMethods.at(-1)?.position).toBe(1);
+    expect(feed.expenses.find(({ id }) => id === spent)).toMatchObject({
+      paidWithId: card,
+      afterClosing: true,
+    });
   });
 
   it('marks a deleted category in the feed', async () => {

@@ -67,6 +67,11 @@ Adiantada em parte em 2026-12-20, a pedido do dono.
 - Limite de gasto por categoria, fixo ou em parte das entradas, com vigência, na Visão mensal
   e em Lançamentos (ADR 0013). Feito na web e no app em 2026-12-26; na web, conferido no
   navegador; falta num aparelho.
+- Pago com: conta ou cartão no gasto, com dono e dia de fechamento, criados na hora pelo
+  próprio campo, total por cada um na Visão mensal e filtro em Lançamentos (ADR 0014). Feito na
+  web e no app em 2026-12-27; na web, conferido no navegador; falta num aparelho.
+- Importar extrato OFX ou CSV para a grade de novos gastos (ADR 0015, proposta). Feito na web
+  em 2026-12-27, por conta própria; a validar pelo dono.
 - Criar, editar e arquivar categorias (ADR 0007). Feito na web e no app em 2026-12-21, sem
   conferir no navegador nem num aparelho.
 - Objetivos com aportes e saldo inicial (ADR 0008). Feito na web e no app em 2026-12-21,

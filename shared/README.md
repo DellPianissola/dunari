@@ -17,6 +17,8 @@ tempo de execução.
 - `objectives.json`: sequências de escrita e o que sobra destacado ou vivo, para "um objetivo
   destacado" e "um saldo inicial" por espaço.
 - `budgets.json`: pares de vigências de limite que se cruzam e que não se cruzam.
+- `payment-methods.json`: o tamanho do nome de uma conta ou cartão, os dias de fechamento
+  aceitos e casos de quando a compra cai na fatura seguinte.
 - `goals.json`: o teto da parte das entradas de uma meta, em pontos-base.
 - `income-share.json`: casos do maior total de partes das entradas que outras metas e limites
   já tomam nos meses de uma vigência.

@@ -35,10 +35,13 @@ import {
   removeRow,
   rowsFromPaste,
 } from '@dunari/core/lib/bulkEntries';
+import { STATEMENT_LIMITS } from '@dunari/core/lib/limits';
+import { importStatement, STATEMENT_TEXTS } from '@dunari/core/lib/statement';
 import { categoryOf, offeredCategories } from '@dunari/core/lib/categories';
 import { ENTRY_TEXTS, KIND_OPTIONS } from '@dunari/core/lib/entryForms';
 import { isShared, spenderOptions } from '@dunari/core/lib/ledger';
 import { monthLabel, type YearMonth } from '@dunari/core/lib/month';
+import { activeMethods } from '@dunari/core/lib/paymentMethods';
 import { plainText } from '@dunari/core/lib/text';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { useListMotion } from '../motion/useListMotion';
@@ -46,7 +49,22 @@ import { ICON_SIZE } from '../theme';
 import { type Column, enterCell, moveOnKey } from './bulkKeys';
 import { CategoryIcon, colorOf } from './CategoryIcon';
 import { Cents } from './Cents';
+import { useEntryTarget } from './entryTarget';
 import { Info } from './Info';
+import { readText } from '../lib/readText';
+import {
+  CREATE,
+  type CreateKind,
+  type Creating,
+  newName,
+} from '@dunari/core/lib/quickCreate';
+import {
+  CREATE_MARK,
+  CreateOption,
+  keepingCreate,
+  QuickCreateModal,
+  withCreate,
+} from './QuickCreate';
 
 interface Props {
   opened: boolean;
@@ -61,6 +79,7 @@ interface FormProps {
   leaving: boolean;
   onAsk(): void;
   onStay(): void;
+  onCreate(creating: Creating): void;
   onClose(): void;
 }
 
@@ -83,12 +102,18 @@ const TYPED_LIST = {
   filter: startingFirst,
 } as const;
 
+const CREATING_LIST = {
+  ...TYPED_LIST,
+  filter: keepingCreate(startingFirst),
+} as const;
+
 interface RowProps {
   row: BulkRow;
   index: number;
   missing: string | undefined;
   removable: boolean;
   onChange(key: string, patch: Partial<BulkRow>): void;
+  onCreate(key: string, kind: CreateKind, name: string): void;
   onPaste(event: ClipboardEvent, index: number): void;
   onRemove(index: number): void;
 }
@@ -99,12 +124,43 @@ const BulkRowFields = memo(function BulkRowFields({
   missing,
   removable,
   onChange,
+  onCreate,
   onPaste,
   onRemove,
 }: RowProps) {
   const set = (patch: Partial<BulkRow>) => onChange(row.key, patch);
-  const { categories, space } = useSpace();
+  const typed = useRef({ category: '', paymentMethod: '' });
+  const { categories, paymentMethods, space } = useSpace();
   const shared = isShared(space);
+  const methodOptions = withCreate(
+    'paymentMethod',
+    activeMethods(paymentMethods).map(({ id, name }) => ({
+      value: id,
+      label: name,
+    })),
+  );
+  const categoryOptions = withCreate(
+    'category',
+    offeredCategories(categories, null).map(({ id, name }) => ({
+      value: id,
+      label: name,
+    })),
+  );
+  const pick = (
+    kind: CreateKind,
+    options: ComboboxItem[],
+    id: string | null,
+  ) =>
+    id === CREATE
+      ? onCreate(
+          row.key,
+          kind,
+          newName(
+            typed.current[kind],
+            options.map((option) => option.label),
+          ),
+        )
+      : set(kind === 'category' ? { categoryId: id } : { paidWithId: id });
   const line = BULK_TEXTS.row(index + 1);
   const problem = `${row.key}-missing`;
   const parcels = row.kind === 'INSTALLMENT';
@@ -135,14 +191,14 @@ const BulkRowFields = memo(function BulkRowFields({
       <Select
         aria-label={`${BULK_TEXTS.category}, ${line}`}
         placeholder={BULK_TEXTS.pickCategory}
-        {...TYPED_LIST}
+        {...CREATING_LIST}
         openOnFocus={!row.categoryId}
         data-cell={`${index}:category`}
-        data={offeredCategories(categories, null).map((item) => ({
-          value: item.id,
-          label: item.name,
-        }))}
+        data={categoryOptions}
         value={row.categoryId}
+        onSearchChange={(search) => {
+          typed.current.category = search;
+        }}
         leftSection={
           category && (
             <span style={{ color: colorOf(category) }}>
@@ -151,6 +207,9 @@ const BulkRowFields = memo(function BulkRowFields({
           )
         }
         renderOption={({ option }) => {
+          if (option.value === CREATE) {
+            return <CreateOption label={option.label} />;
+          }
           const item = categoryOf(categories, option.value);
           return (
             <span className="dunari-select-category">
@@ -161,7 +220,7 @@ const BulkRowFields = memo(function BulkRowFields({
             </span>
           );
         }}
-        onChange={(categoryId) => set({ categoryId })}
+        onChange={(id) => pick('category', categoryOptions, id)}
       />
       <TextInput
         aria-label={`${BULK_TEXTS.day}, ${line}`}
@@ -191,6 +250,28 @@ const BulkRowFields = memo(function BulkRowFields({
         data-cell={`${index}:parcels`}
         value={parcels ? row.installments : ''}
         onChange={(event) => set({ installments: event.currentTarget.value })}
+      />
+      <Select
+        aria-label={`${BULK_TEXTS.paidWith}, ${line}`}
+        placeholder={BULK_TEXTS.blank}
+        {...CREATING_LIST}
+        allowDeselect
+        clearable
+        openOnFocus={false}
+        data-cell={`${index}:paid`}
+        data={methodOptions}
+        value={row.paidWithId}
+        onSearchChange={(search) => {
+          typed.current.paymentMethod = search;
+        }}
+        renderOption={({ option }) =>
+          option.value === CREATE ? (
+            <CreateOption label={option.label} />
+          ) : (
+            option.label
+          )
+        }
+        onChange={(id) => pick('paymentMethod', methodOptions, id)}
       />
       {shared && (
         <Select
@@ -232,9 +313,13 @@ function BulkForm({
   leaving,
   onAsk,
   onStay,
+  onCreate,
   onClose,
 }: FormProps) {
-  const { categories, space, addExpenses } = useSpace();
+  const { categories, paymentMethods, expenses, space, addExpenses } =
+    useSpace();
+  const [imported, setImported] = useState<string | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const form = useRef<HTMLFormElement>(null);
   const list = useListMotion<HTMLDivElement>();
   const keys = useRef(0);
@@ -243,7 +328,7 @@ function BulkForm({
   const [rows, setRows] = useState<BulkRow[]>(() => [emptyBulkRow('row-0')]);
   const [tried, setTried] = useState(false);
   const shared = isShared(space);
-  const build = buildBulk(rows, month);
+  const build = buildBulk(rows, month, paymentMethods);
   const status = bulkStatus(build);
 
   useEffect(() => {
@@ -265,6 +350,20 @@ function BulkForm({
     (key: string, patch: Partial<BulkRow>) =>
       setRows((current) => changeRow(current, key, patch)),
     [],
+  );
+
+  const create = useCallback(
+    (key: string, kind: CreateKind, name: string) =>
+      onCreate({
+        kind,
+        name,
+        done: (id) =>
+          change(
+            key,
+            kind === 'category' ? { categoryId: id } : { paidWithId: id },
+          ),
+      }),
+    [onCreate, change],
   );
 
   function add(column: Column = 'name') {
@@ -300,6 +399,24 @@ function BulkForm({
     [categories, newKey],
   );
 
+  async function pickStatement(file: File | undefined) {
+    if (!file) return;
+    if (file.size > STATEMENT_LIMITS.maxBytes) {
+      setImported(STATEMENT_TEXTS.tooBig);
+      return;
+    }
+    const text = await readText(file).catch(() => '');
+    const found = importStatement(text, {
+      month,
+      categories,
+      expenses,
+      newKey,
+      rows: latest.current,
+    });
+    setImported(found.note);
+    if (found.rows) setRows(found.rows);
+  }
+
   function submit(event: FormEvent) {
     event.preventDefault();
     if (status) {
@@ -323,15 +440,40 @@ function BulkForm({
           form: event.currentTarget,
           rowCount: rows.length,
           full: isFull(rows),
+          leavesGrid: CREATE_MARK,
           isBlank: (row) => isBlankRow(rows[row]),
           add,
         })
       }
       noValidate
     >
-      <div className="dunari-explained">
-        <span className="dunari-form-label">{BULK_TEXTS.keys}</span>
-        <Info about={BULK_TEXTS.keys} text={BULK_TEXTS.keysHint} />
+      <div className="dunari-bulk-tools">
+        <div className="dunari-explained">
+          <span className="dunari-form-label">{BULK_TEXTS.keys}</span>
+          <Info about={BULK_TEXTS.keys} text={BULK_TEXTS.keysHint} />
+        </div>
+        <div className="dunari-explained">
+          <button
+            type="button"
+            className="dunari-link"
+            onClick={() => picker.current?.click()}
+          >
+            {STATEMENT_TEXTS.open}
+          </button>
+          <input
+            ref={picker}
+            hidden
+            type="file"
+            aria-label={STATEMENT_TEXTS.open}
+            accept={STATEMENT_LIMITS.extensions.join(',')}
+            onChange={(event) => {
+              const [file] = event.currentTarget.files ?? [];
+              event.currentTarget.value = '';
+              void pickStatement(file);
+            }}
+          />
+          <Info about={STATEMENT_TEXTS.open} text={STATEMENT_TEXTS.hint} />
+        </div>
       </div>
       <div ref={list} className="dunari-bulk-rows">
         <div aria-hidden className="dunari-bulk-row dunari-bulk-head">
@@ -341,6 +483,7 @@ function BulkForm({
           <span>{BULK_TEXTS.day}</span>
           <span>{BULK_TEXTS.kind}</span>
           <span>{BULK_TEXTS.installments}</span>
+          <span>{BULK_TEXTS.paidWith}</span>
           {shared && <span>{BULK_TEXTS.spentBy}</span>}
           <span />
         </div>
@@ -352,6 +495,7 @@ function BulkForm({
             missing={tried ? build.missing[row.key] : undefined}
             removable={isRemovable(rows, index)}
             onChange={change}
+            onCreate={create}
             onPaste={paste}
             onRemove={remove}
           />
@@ -369,6 +513,14 @@ function BulkForm({
         {isFull(rows) && <p className="dunari-caption">{BULK_TEXTS.full}</p>}
         {rows.some((row) => row.kind === 'INSTALLMENT') && (
           <p className="dunari-caption">{BULK_TEXTS.plan}</p>
+        )}
+        {build.moved && (
+          <p className="dunari-caption">{BULK_TEXTS.statement}</p>
+        )}
+        {imported && (
+          <p role="status" className="dunari-caption">
+            {imported}
+          </p>
         )}
       </div>
 
@@ -417,6 +569,7 @@ export function BulkExpensesModal({ opened, turn, month, onClose }: Props) {
   const left = useRef<HTMLElement | null>(null);
   const [askedTurn, setAskedTurn] = useState<number | null>(null);
   const leaving = askedTurn === turn;
+  const creating = useEntryTarget<Creating>();
 
   function ask() {
     if (!typed.current) return onClose();
@@ -432,7 +585,10 @@ export function BulkExpensesModal({ opened, turn, month, onClose }: Props) {
   return (
     <Modal
       opened={opened}
-      onClose={leaving ? stay : ask}
+      onClose={() => {
+        if (creating.read().opened) return;
+        (leaving ? stay : ask)();
+      }}
       title={`${BULK_TEXTS.title} · ${monthLabel(month)}`}
       size={MODAL_WIDTH}
       centered
@@ -444,8 +600,10 @@ export function BulkExpensesModal({ opened, turn, month, onClose }: Props) {
         leaving={leaving}
         onAsk={ask}
         onStay={stay}
+        onCreate={creating.open}
         onClose={onClose}
       />
+      <QuickCreateModal target={creating} />
     </Modal>
   );
 }

@@ -6,6 +6,7 @@ import type {
   ExpenseView,
   GoalView,
   IncomeView,
+  PaymentMethodView,
 } from '@dunari/contracts/ledger';
 import type { SpaceView } from '@dunari/contracts/spaces';
 import type { SpaceValue } from '@dunari/core/sync/SpaceContext';
@@ -65,6 +66,28 @@ export const CATEGORIES: CategoryView[] = [
   },
 ];
 
+export function method(
+  patch: Partial<PaymentMethodView> = {},
+): PaymentMethodView {
+  return {
+    id: 'card',
+    name: 'Nubank',
+    color: 'plum',
+    ownerId: null,
+    closingDay: null,
+    position: 0,
+    archived: false,
+    deleted: false,
+    ...patch,
+  };
+}
+
+export const METHODS: PaymentMethodView[] = [
+  method({ ownerId: 'chani', closingDay: 20 }),
+  method({ id: 'pix', name: 'Pix', color: 'teal', position: 1 }),
+  method({ id: 'check', name: 'Cheque', position: 2, archived: true }),
+];
+
 export function expense(patch: Partial<ExpenseView> = {}): ExpenseView {
   return {
     id: 'e1',
@@ -77,6 +100,8 @@ export function expense(patch: Partial<ExpenseView> = {}): ExpenseView {
     totalCents: 100000,
     installments: null,
     firstInstallment: null,
+    paidWithId: null,
+    afterClosing: false,
     endMonth: null,
     deleted: false,
     ...patch,
@@ -142,6 +167,7 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     incomes: [],
     goals: [],
     contributions: [],
+    paymentMethods: [],
     budgets: [],
     objectives: [],
     deposits: [],
@@ -160,6 +186,7 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     setBudget: vi.fn(),
     clearBudget: vi.fn(),
     saveCategory: vi.fn(),
+    savePaymentMethod: vi.fn(),
     saveObjective: vi.fn(),
     removeObjective: vi.fn(),
     addDeposit: vi.fn(),
@@ -179,6 +206,7 @@ export const FEED = {
   incomes: [],
   goals: [],
   contributions: [],
+  paymentMethods: [],
   budgets: [],
   objectives: [],
   deposits: [],

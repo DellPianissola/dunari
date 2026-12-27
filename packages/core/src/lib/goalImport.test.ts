@@ -50,6 +50,7 @@ function outcome(
       incomes: [],
       goals,
       contributions,
+      paymentMethods: [],
       budgets: [],
       objectives: [],
       deposits: [],

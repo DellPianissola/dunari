@@ -39,6 +39,8 @@ export const spent = (over: Partial<ExpenseView> = {}): ExpenseView => ({
   totalCents: 30000,
   installments: null,
   firstInstallment: null,
+  paidWithId: null,
+  afterClosing: false,
   endMonth: null,
   deleted: false,
   ...over,

@@ -13,8 +13,8 @@ import {
 } from '../theme/theme';
 import { AppVersion } from './AppVersion';
 import { Lockup } from './brand/Lockup';
-import { Grow } from './Grow';
 import { KeyboardAvoider } from './KeyboardAvoider';
+import { Backdrop, Clip, Under, useResize } from './Resize';
 
 interface Props {
   title: string;
@@ -24,6 +24,7 @@ interface Props {
 export function AuthFrame({ title, children }: Props) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
+  const { box, settle, resizing } = useResize();
 
   return (
     <KeyboardAvoider style={styles.fill}>
@@ -42,21 +43,33 @@ export function AuthFrame({ title, children }: Props) {
           {WELCOME_TEXTS.headline}
         </Text>
         <View
-          style={[
-            styles.card,
-            { backgroundColor: colors.surface, borderColor: colors.border },
-          ]}
+          ref={box}
+          collapsable={false}
+          onLayout={settle}
+          style={styles.card}
         >
+          <Backdrop
+            resizing={resizing}
+            radius={RADIUS.card}
+            backgroundColor={colors.surface}
+            borderColor={colors.border}
+          />
           <Text
             accessibilityRole="header"
             style={[styles.title, { color: colors.text }]}
           >
             {title}
           </Text>
-          <Grow style={styles.grow} contentStyle={styles.fields}>
+          <Clip
+            runs={resizing.runs}
+            style={styles.grow}
+            contentStyle={styles.fields}
+          >
             {children}
-          </Grow>
-          <AppVersion />
+          </Clip>
+          <Under resizing={resizing}>
+            <AppVersion />
+          </Under>
         </View>
       </ScrollView>
     </KeyboardAvoider>
@@ -79,10 +92,8 @@ const styles = StyleSheet.create({
   },
   card: {
     marginTop: SPACING[7],
-    padding: SPACING[6],
+    padding: SPACING[6] + BORDER_WIDTH,
     gap: SPACING[5],
-    borderWidth: BORDER_WIDTH,
-    borderRadius: RADIUS.card,
   },
   grow: {
     marginHorizontal: -SPACING[6],

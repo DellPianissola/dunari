@@ -3,6 +3,7 @@ import shares from '../../../../shared/income-share.json';
 import categories from '../../../../shared/categories.json';
 import goals from '../../../../shared/goals.json';
 import limits from '../../../../shared/ledger.json';
+import methods from '../../../../shared/payment-methods.json';
 import {
   budgetFields,
   categoryFields,
@@ -13,6 +14,7 @@ import {
   incomeFields,
   objectiveFields,
   openingFields,
+  paymentMethodFields,
   putBudget,
   putCategory,
   putContribution,
@@ -43,6 +45,8 @@ import {
   addsShare,
   overShare,
   parseOperation,
+  PAYMENT_METHOD_LIMITS,
+  paymentMethodViolation,
   sharePeakBps,
   spansOverlap,
 } from './operations';
@@ -108,6 +112,10 @@ const REFUSED: [string, Partial<ExpenseFields>][] = [
 describe('ledger limits', () => {
   it('match the shared contract', () => {
     expect(LEDGER_LIMITS).toEqual(limits);
+    expect(PAYMENT_METHOD_LIMITS).toEqual({
+      nameMaxLength: methods.nameMaxLength,
+      closingDay: methods.closingDay,
+    });
     expect(MAX_OPERATIONS).toBe(limits.maxOperations);
     expect(GOAL_LIMITS).toEqual(goals);
   });
@@ -412,6 +420,70 @@ describe('categoryViolation', () => {
     { archived: null },
   ])('refuses %p', (over) => {
     expect(categoryViolation({ ...categoryFields(), ...over })).not.toBeNull();
+  });
+});
+
+describe('paymentMethodViolation', () => {
+  it('accepts a name with a colour, with or without an owner and a closing day', () => {
+    expect(paymentMethodViolation({ ...paymentMethodFields() })).toBeNull();
+    expect(
+      paymentMethodViolation({
+        ...paymentMethodFields({ ownerId: ID, closingDay: 31 }),
+      }),
+    ).toBeNull();
+    expect(
+      paymentMethodViolation({ ...paymentMethodFields(), color: '#D4813A' }),
+    ).toBeNull();
+  });
+
+  it.each([
+    { name: '' },
+    { name: 'x'.repeat(methods.nameMaxLength + 1) },
+    { color: 'neon' },
+    { ownerId: 'me' },
+    { ownerId: undefined },
+    { closingDay: 0 },
+    { closingDay: methods.closingDay.max + 1 },
+    { closingDay: 1.5 },
+    { closingDay: undefined },
+    { archived: 'true' },
+  ])('refuses %p', (over) => {
+    expect(
+      paymentMethodViolation({ ...paymentMethodFields(), ...over }),
+    ).not.toBeNull();
+  });
+});
+
+describe('what an expense was paid with', () => {
+  it('is optional, and an older app that does not send it leaves it empty', () => {
+    const { paidWithId: _, afterClosing: __, ...old } = expense();
+    expect(expenseViolation(expense({ paidWithId: ID }))).toBeNull();
+    expect(expenseViolation(old)).toBeNull();
+    expect(
+      parseOperation({ opId: ID, id: ID, type: 'expense.put', data: old }),
+    ).toMatchObject({
+      operation: { data: { paidWithId: null, afterClosing: false } },
+    });
+  });
+
+  it('keeps whether it fell after the closing day, and refuses what is not yes or no', () => {
+    expect(
+      parseOperation({
+        opId: ID,
+        id: ID,
+        type: 'expense.put',
+        data: expense({ afterClosing: true }),
+      }),
+    ).toMatchObject({ operation: { data: { afterClosing: true } } });
+    expect(expenseViolation({ ...expense(), afterClosing: 'yes' })).toBe(
+      'Fechamento inválido.',
+    );
+  });
+
+  it('refuses what is not an id', () => {
+    expect(expenseViolation({ ...expense(), paidWithId: 'card' })).toBe(
+      'Forma de pagamento inválida.',
+    );
   });
 });
 

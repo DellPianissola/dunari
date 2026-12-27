@@ -30,8 +30,9 @@ import { EntrySort } from './EntrySort';
 import { MonthHeader, type PeriodProps } from './MonthHeader';
 
 export function EntriesPage({ month, onMonth }: PeriodProps) {
+  const filtered = useFilteredSpace();
   const { space, categories, expenses, incomes, filtering, filteringIncomes } =
-    useFilteredSpace();
+    filtered;
   const { openExpense, openIncome, modal } = useEntryModal(month);
   const { order, setOrder } = useLedgerFilter();
   const { expenses: all } = useSpace();
@@ -103,9 +104,7 @@ export function EntriesPage({ month, onMonth }: PeriodProps) {
                         />
                         <span className="dunari-ledger-name">
                           <strong>{entry.expense.name}</strong>
-                          <small>
-                            {entryDetails(entry, categories, space)}
-                          </small>
+                          <small>{entryDetails(entry, filtered, space)}</small>
                         </span>
                         <span className="dunari-figure">
                           {formatCents(entry.cents)}

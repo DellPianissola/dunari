@@ -412,6 +412,10 @@
   overflow: hidden;
 }
 
+.mantine-Modal-content {
+  overflow-x: hidden;
+}
+
 @media (min-width: 901px) {
   :root:has(.dunari-page-header) {
     --dunari-pinned: calc(
@@ -1213,6 +1217,7 @@
 }
 
 .dunari-form {
+  position: relative;
   display: grid;
   gap: var(--dunari-space-6);
 }

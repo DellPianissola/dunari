@@ -1,7 +1,7 @@
 import {
+  createContext,
   type ReactNode,
-  useEffectEvent,
-  useLayoutEffect,
+  use,
   useMemo,
   useRef,
   useState,
@@ -19,7 +19,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { SCENES } from '../../../brand/scene';
 import { MOTION } from '../../../brand/theme';
-import { EASE_OUT, useGlide, useReducedMotion, useRuns } from '../motion';
+import { type Resize, shiftOf, useGlide, useReducedMotion } from '../motion';
 import { APP_TEXTS } from '../texts';
 import {
   BORDER_WIDTH,
@@ -33,17 +33,20 @@ import {
   TOUCH_MIN,
   useTheme,
 } from '../theme/theme';
-import { Flow } from './Flow';
+import { Flow, ReflowContext } from './Flow';
 import { Icon } from './Icon';
 import { KeyboardAvoider } from './KeyboardAvoider';
 import { type Layer, LayerContext, type ViewRef } from './layer';
-import { placeOf } from './rowPlaces';
+import { useResize } from './Resize';
 import { Turn } from './Turn';
 
 const MAX_HEIGHT = '90%';
 
 export const SHEET_CARD_ID = 'sheet-card';
 export const SHEET_GAP_ID = 'sheet-gap';
+export const SHEET_FOOTER_ID = 'sheet-footer';
+
+const ResizeContext = createContext<Resize[]>([]);
 
 function useRise(visible: boolean) {
   const still = useReducedMotion();
@@ -88,32 +91,6 @@ function useRise(visible: boolean) {
   };
 }
 
-function useResizing(step: string, height: number) {
-  const still = useReducedMotion();
-  const card = useRef<ViewRef>(null);
-  const [runs, run] = useRuns<{ by: number }>(EASE_OUT);
-
-  const follow = useEffectEvent(() => {
-    if (still || height === 0 || !card.current) return;
-    const by = placeOf(card.current).height - height;
-    if (by !== 0) run({ by });
-  });
-  useLayoutEffect(() => {
-    follow();
-  }, [step]);
-
-  return {
-    card,
-    shifts: runs.map(({ progress, by }) => ({
-      translateY: progress.interpolate({
-        inputRange: [0, 1],
-        outputRange: [by, 0],
-      }),
-    })),
-    gap: runs.reduce((total, { by }) => total + Math.max(0, -by), 0),
-  };
-}
-
 interface Props {
   visible: boolean;
   title: string;
@@ -149,7 +126,12 @@ export function Sheet({ visible, onClose, ...content }: Props) {
   } = useHeld(visible, content);
   const { name, colors } = useTheme();
   const rise = useRise(visible);
-  const { card, shifts, gap } = useResizing(step, rise.height);
+  const {
+    box: card,
+    reflow,
+    settle,
+    resizing: { runs, taller: gap },
+  } = useResize({ ready: rise.height > 0 });
   const room = useRef<ViewRef>(null);
   const [layer, setLayer] = useState<Layer | null>(null);
   const dismiss = layer?.onDismiss ?? onBack ?? onClose;
@@ -195,7 +177,10 @@ export function Sheet({ visible, onClose, ...content }: Props) {
               testID={SHEET_CARD_ID}
               collapsable={false}
               accessibilityViewIsModal
-              onLayout={rise.onLayout}
+              onLayout={(event) => {
+                settle();
+                rise.onLayout(event);
+              }}
               style={[
                 styles.card,
                 {
@@ -203,7 +188,7 @@ export function Sheet({ visible, onClose, ...content }: Props) {
                   borderColor: colors.border,
                 },
                 rise.card,
-                { transform: [...rise.card.transform, ...shifts] },
+                { transform: [...rise.card.transform, ...shiftOf(runs, -1)] },
               ]}
             >
               {gap > 0 ? (
@@ -251,9 +236,13 @@ export function Sheet({ visible, onClose, ...content }: Props) {
                   <Icon name="close" size={ICON_SIZE.lg} color={colors.text} />
                 </Pressable>
               </View>
-              <Turn whole order={step} style={styles.content}>
-                {children}
-              </Turn>
+              <ReflowContext value={reflow}>
+                <ResizeContext value={runs}>
+                  <Turn whole order={step} style={styles.content}>
+                    {children}
+                  </Turn>
+                </ResizeContext>
+              </ReflowContext>
             </Animated.View>
           </KeyboardAvoider>
           {layer?.node}
@@ -289,12 +278,18 @@ export function SheetBody({ last = false, children }: BodyProps) {
 
 export function SheetFooter({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const runs = use(ResizeContext);
   return (
-    <View
-      style={[styles.footer, { paddingBottom: insets.bottom + SPACING[5] }]}
+    <Animated.View
+      testID={SHEET_FOOTER_ID}
+      style={[
+        styles.footer,
+        { paddingBottom: insets.bottom + SPACING[5] },
+        { transform: shiftOf(runs) },
+      ]}
     >
       {children}
-    </View>
+    </Animated.View>
   );
 }
 

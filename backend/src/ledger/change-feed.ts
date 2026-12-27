@@ -9,6 +9,7 @@ import type {
   IncomeFields,
   ObjectiveFields,
   OpeningBalanceFields,
+  PaymentMethodFields,
 } from './domain/operations';
 
 export interface CategoryView {
@@ -18,6 +19,12 @@ export interface CategoryView {
   icon: string;
   position: number;
   archived: boolean;
+  deleted: boolean;
+}
+
+export interface PaymentMethodView extends PaymentMethodFields {
+  id: string;
+  position: number;
   deleted: boolean;
 }
 
@@ -64,6 +71,7 @@ export interface OpeningBalanceView extends OpeningBalanceFields {
 export interface ChangeFeed {
   cursor: number;
   categories: CategoryView[];
+  paymentMethods: PaymentMethodView[];
   expenses: ExpenseView[];
   incomes: IncomeView[];
   goals: GoalView[];
@@ -83,6 +91,10 @@ export async function readFeed(
   const changed = { spaceId, changeSeq: { gt: since } };
   const order = { orderBy: { changeSeq: 'asc' as const } };
   const categories = await tx.category.findMany({
+    where: changed,
+    ...order,
+  });
+  const paymentMethods = await tx.paymentMethod.findMany({
     where: changed,
     ...order,
   });
@@ -117,6 +129,16 @@ export async function readFeed(
       archived: category.archivedAt !== null,
       deleted: category.deletedAt !== null,
     })),
+    paymentMethods: paymentMethods.map((method) => ({
+      id: method.id,
+      name: method.name,
+      color: method.color,
+      ownerId: method.ownerId,
+      closingDay: method.closingDay,
+      position: method.position,
+      archived: method.archivedAt !== null,
+      deleted: method.deletedAt !== null,
+    })),
     expenses: expenses.map((expense) => ({
       id: expense.id,
       name: expense.name,
@@ -129,6 +151,8 @@ export async function readFeed(
       installments: expense.installments,
       firstInstallment: expense.firstInstallment,
       endMonth: expense.endMonth ? dateToMonth(expense.endMonth) : null,
+      paidWithId: expense.paidWithId,
+      afterClosing: expense.afterClosing,
       deleted: expense.deletedAt !== null,
     })),
     incomes: incomes.map((income) => ({

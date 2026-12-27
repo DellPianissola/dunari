@@ -8,6 +8,7 @@ import { field } from '../../testing/select';
 import {
   expenseView,
   incomeView,
+  METHODS,
   SOLO_SPACE,
   spaceValue,
 } from '../../testing/space';
@@ -88,6 +89,24 @@ describe('FilterButton', () => {
     await pick('Todo mês');
     expect(screen.queryByText('Feira')).toBeNull();
     expect(screen.getByLabelText('Filtros, 3 ativos')).toBeOnTheScreen();
+  });
+
+  it('offers no payment method filter in a space without any', async () => {
+    await show();
+    await openFilters();
+    expect(screen.queryByRole('combobox', { name: /^Pago com/ })).toBeNull();
+  });
+
+  it('filters by what it was paid with', async () => {
+    await show({
+      paymentMethods: METHODS,
+      expenses: [rent, { ...market, paidWithId: 'pix' }],
+    });
+    await openFilters();
+    await pickFilter('Pago com', 'Pix');
+
+    expect(screen.queryByText('Aluguel')).toBeNull();
+    expect(screen.getByText('Feira')).toBeOnTheScreen();
   });
 
   it('filters incomes too when a person is picked', async () => {

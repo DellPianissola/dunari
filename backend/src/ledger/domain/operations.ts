@@ -16,6 +16,11 @@ export const LEDGER_LIMITS = {
   day: { min: 1, max: 31 },
 } as const;
 
+export const PAYMENT_METHOD_LIMITS = {
+  nameMaxLength: 40,
+  closingDay: { min: 1, max: 31 },
+} as const;
+
 export const GOAL_LIMITS = {
   maxPercentBps: 10_000,
 } as const;
@@ -35,6 +40,8 @@ export interface ExpenseFields {
   installments: number | null;
   firstInstallment: number | null;
   endMonth: string | null;
+  paidWithId: string | null;
+  afterClosing: boolean;
 }
 
 export interface IncomeFields {
@@ -48,6 +55,14 @@ export interface CategoryFields {
   name: string;
   color: string;
   icon: string;
+  archived: boolean;
+}
+
+export interface PaymentMethodFields {
+  name: string;
+  color: string;
+  ownerId: string | null;
+  closingDay: number | null;
   archived: boolean;
 }
 
@@ -96,6 +111,7 @@ export type ChangeOperation = { opId: string } & (
   | { type: 'income.put'; id: string; data: IncomeFields }
   | { type: 'income.delete'; id: string }
   | { type: 'category.put'; id: string; data: CategoryFields }
+  | { type: 'paymentMethod.put'; id: string; data: PaymentMethodFields }
   | { type: 'goal.put'; id: string; data: GoalFields }
   | { type: 'goal.delete'; id: string }
   | { type: 'contribution.put'; id: string; data: ContributionFields }
@@ -197,6 +213,12 @@ export function expenseViolation(data: Raw): string | null {
     (data.day === null || intBetween(data.day, min, max)
       ? null
       : 'Dia inválido.') ??
+    (isUuidOrNull(data.paidWithId ?? null)
+      ? null
+      : 'Forma de pagamento inválida.') ??
+    (data.afterClosing === undefined || typeof data.afterClosing === 'boolean'
+      ? null
+      : 'Fechamento inválido.') ??
     kindViolation(data)
   );
 }
@@ -222,9 +244,26 @@ export function categoryViolation(data: Raw): string | null {
     nameViolation(data.name, CATEGORY_NAME_MAX_LENGTH) ??
     (isCategoryColor(data.color) ? null : 'Cor inválida.') ??
     (oneOf(CATEGORY_ICONS, data.icon) ? null : 'Ícone inválido.') ??
-    (data.archived === undefined || typeof data.archived === 'boolean'
+    archivedViolation(data)
+  );
+}
+
+const archivedViolation = ({ archived }: Raw): string | null =>
+  archived === undefined || typeof archived === 'boolean'
+    ? null
+    : 'Arquivamento inválido.';
+
+export function paymentMethodViolation(data: Raw): string | null {
+  const { nameMaxLength, closingDay } = PAYMENT_METHOD_LIMITS;
+  const { min, max } = closingDay;
+  return (
+    nameViolation(data.name, nameMaxLength) ??
+    (isCategoryColor(data.color) ? null : 'Cor inválida.') ??
+    (isUuidOrNull(data.ownerId) ? null : 'Dono inválido.') ??
+    (data.closingDay === null || intBetween(data.closingDay, min, max)
       ? null
-      : 'Arquivamento inválido.')
+      : 'Dia de fechamento inválido.') ??
+    archivedViolation(data)
   );
 }
 
@@ -309,6 +348,8 @@ function expenseFields(data: Raw): ExpenseFields {
     installments: data.installments as number | null,
     firstInstallment: data.firstInstallment as number | null,
     endMonth: data.endMonth as string | null,
+    paidWithId: (data.paidWithId ?? null) as string | null,
+    afterClosing: data.afterClosing === true,
   };
 }
 
@@ -326,6 +367,16 @@ function categoryFields(data: Raw): CategoryFields {
     name: (data.name as string).trim(),
     color: data.color as string,
     icon: data.icon as string,
+    archived: data.archived === true,
+  };
+}
+
+function paymentMethodFields(data: Raw): PaymentMethodFields {
+  return {
+    name: (data.name as string).trim(),
+    color: data.color as string,
+    ownerId: data.ownerId as string | null,
+    closingDay: data.closingDay as number | null,
     archived: data.archived === true,
   };
 }
@@ -453,6 +504,13 @@ const PUTS: { [T in PutType]: PutParser<T> } = {
   'category.put': {
     violation: categoryViolation,
     body: (data) => ({ type: 'category.put', data: categoryFields(data) }),
+  },
+  'paymentMethod.put': {
+    violation: paymentMethodViolation,
+    body: (data) => ({
+      type: 'paymentMethod.put',
+      data: paymentMethodFields(data),
+    }),
   },
   'goal.put': {
     violation: goalViolation,

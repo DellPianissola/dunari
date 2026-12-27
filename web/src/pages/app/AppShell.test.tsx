@@ -384,6 +384,18 @@ describe('AppShell', () => {
     ).toBeVisible();
   });
 
+  it('offers the payment methods in the account menu', async () => {
+    show();
+    await openAccount();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Contas e cartões' }));
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Contas e cartões' }),
+    ).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Adicionar' })).toBeVisible();
+  });
+
   it('offers the categories in the account menu', async () => {
     show();
     await openAccount();

@@ -71,8 +71,11 @@ medida. A marca aprovada existe só como PNG.
   nativa. `LayoutAnimation` não entra: vem desligada no Android.
 - **Nada redesenha a cada quadro no app** (2026-12-25): valor em dinheiro troca na hora (a contagem
   fica na web) e gráfico cresce por escala. Na troca de mês o período responde primeiro e o corpo
-  vem em seguida, sem cópia da lista antiga. As únicas alturas animadas são a do cartão ou grupo
-  que recolhe, que anima só a própria, a dos avisos do topo e a do formulário de entrada.
+  vem em seguida, sem cópia da lista antiga.
+- **Altura não se anima no app** (2026-12-27): o layout assume o tamanho novo de uma vez e
+  `transform` fecha a diferença, na thread nativa. Vale para o cartão, o grupo que recolhe, os
+  avisos do topo, o formulário de entrada e o Sheet, inclusive quando um campo aparece dentro da
+  mesma etapa. Quem muda de altura avisa a lista de cima, que desloca o que vem depois.
 - **As quatro telas do app ficam montadas** (2026-12-25): a aba só desliza a que já existe, e a
   escondida se atualiza sem animar, com o app ocioso. Montar a cada toque travava a troca.
 - **Alvo de toque** de 44 px no mínimo, inclusive as colunas do gráfico anual, que a

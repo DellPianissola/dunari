@@ -11,6 +11,7 @@ import {
   expenseView,
   goalView,
   incomeView,
+  METHODS,
   objectiveView,
   SOLO_SPACE,
   spaceValue,
@@ -138,6 +139,19 @@ describe('MonthScreen', () => {
       'Feira, À vista, R$\u00a0300,00',
       'Luz, À vista, R$\u00a0200,00',
     ]);
+  });
+
+  it('has no card by account and card while no expense of the month says what paid it', async () => {
+    await show({ paymentMethods: METHODS });
+    expect(screen.queryByText('Por conta e cartão')).toBeNull();
+  });
+
+  it('has the card by account and card once an expense says what paid it', async () => {
+    await show({
+      paymentMethods: METHODS,
+      expenses: [{ ...market, paidWithId: 'card' }],
+    });
+    expect(screen.getByText('Por conta e cartão')).toBeOnTheScreen();
   });
 
   it('shows the totals of the month', async () => {

@@ -10,10 +10,11 @@ import {
   TOUCH_MIN,
   useTheme,
 } from '../theme/theme';
+import { Flow, ReflowContext } from './Flow';
 import { Fold } from './Fold';
 import { FoldHeading } from './FoldHeading';
 import { InfoButton } from './InfoButton';
-import { useFold } from './useFold';
+import { Backdrop, Clip, useResize } from './Resize';
 
 interface Props {
   title?: string;
@@ -26,31 +27,38 @@ interface Props {
 export function Card({ title, aside, info, footer, children }: Props) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(true);
-  const { toggle, fold } = useFold(open, () => setOpen(!open));
+  const { box, reflow, settle, resizing } = useResize();
 
   return (
-    <View
-      style={[
-        styles.card,
-        { backgroundColor: colors.surface, borderColor: colors.border },
-      ]}
-    >
-      {title ? (
-        <FoldHeading
-          title={title}
-          aside={aside}
-          extra={info ? <InfoButton about={title} text={info} /> : null}
-          open={open}
-          onToggle={toggle}
-          style={styles.heading}
-        />
-      ) : null}
-      <Fold {...fold}>
-        <View style={[styles.content, title ? styles.under : null]}>
-          {children}
-          {footer}
-        </View>
-      </Fold>
+    <View ref={box} collapsable={false} onLayout={settle} style={styles.card}>
+      <Backdrop
+        resizing={resizing}
+        radius={RADIUS.mobileCard}
+        backgroundColor={colors.surface}
+        borderColor={colors.border}
+      />
+      <ReflowContext value={reflow}>
+        {title ? (
+          <FoldHeading
+            title={title}
+            aside={aside}
+            extra={info ? <InfoButton about={title} text={info} /> : null}
+            open={open}
+            onToggle={() => setOpen(!open)}
+            style={styles.heading}
+          />
+        ) : null}
+        <Clip runs={resizing.runs}>
+          <Fold open={open}>
+            <View style={[styles.content, title ? styles.under : null]}>
+              <Flow>
+                {children}
+                {footer}
+              </Flow>
+            </View>
+          </Fold>
+        </Clip>
+      </ReflowContext>
     </View>
   );
 }
@@ -62,9 +70,7 @@ export function MutedLine({ text }: { text: string }) {
 
 const styles = StyleSheet.create({
   card: {
-    padding: SPACING[5],
-    borderWidth: BORDER_WIDTH,
-    borderRadius: RADIUS.mobileCard,
+    padding: SPACING[5] + BORDER_WIDTH,
   },
   heading: {
     marginVertical: (lineHeight(FONT_SIZE.lead) - TOUCH_MIN) / 2,

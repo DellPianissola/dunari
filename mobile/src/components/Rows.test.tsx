@@ -4,7 +4,6 @@ import { MOTION } from '../../../brand/theme';
 import { animateInJs } from '../../testing/motion';
 import { inScreen } from '../../testing/render';
 import { LEAVING_ROW_ID } from './Flow';
-import { Grow, GROW_CONTENT_ID, GROW_ID } from './Grow';
 import type { RowPlace } from './rowPlaces';
 import * as rowPlaces from './rowPlaces';
 import { Rows } from './Rows';
@@ -153,38 +152,5 @@ describe('Rows', () => {
     expect(leaving()).toBeNull();
     await screen.rerender(list(['água'], '2026-02'));
     expect(slid()).toEqual({ opacity: 1, shift: 0 });
-  });
-
-  it('closes over the old rows, never over an empty gap', async () => {
-    const card = (names: string[]) =>
-      inScreen(
-        <Grow>
-          <Rows>
-            {names.map((name) => (
-              <Text key={name}>{name}</Text>
-            ))}
-          </Rows>
-        </Grow>,
-      );
-    const measured = (height: number) =>
-      fireEvent(screen.getByTestId(GROW_CONTENT_ID), 'layout', {
-        nativeEvent: { layout: { height } },
-      });
-    const height = () =>
-      Number(
-        StyleSheet.flatten(screen.getByTestId(GROW_ID).props.style).height,
-      );
-
-    await render(card(['luz']));
-    await pass(1);
-    await laid('luz');
-    await measured(100);
-    await screen.rerender(card([]));
-    await measured(0);
-    const frames = MOTION.duration.slow / 16 - 2;
-    for (let frame = 0; frame < frames; frame += 1) {
-      await pass(16);
-      expect(Math.abs(opacity() - height() / 100)).toBeLessThan(0.15);
-    }
   });
 });

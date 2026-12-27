@@ -9,6 +9,7 @@ import { bearer, PASSWORD, registerUser, type TestUser } from './auth-helper';
 import { createTestApp, type TestContext } from './e2e-app';
 import {
   putCategory,
+  putPaymentMethod,
   putBudget,
   putContribution,
   putDeposit,
@@ -54,9 +55,11 @@ describe('deleting spaces and accounts', () => {
     const goalId = randomUUID();
     const objectiveId = randomUUID();
     const categoryId = await firstCategoryId(context.app, user);
+    const paidWithId = randomUUID();
     const results = await pushChanges(context.app, user, [
       putCategory(randomUUID()),
-      putExpense(randomUUID(), { categoryId, spentById }),
+      putPaymentMethod(paidWithId, { ownerId: spentById }),
+      putExpense(randomUUID(), { categoryId, spentById, paidWithId }),
       putIncome(randomUUID(), { memberId: spentById }),
       putGoal(goalId),
       putContribution(randomUUID(), { goalId }),
@@ -97,7 +100,7 @@ describe('deleting spaces and accounts', () => {
       await joinSpace(context.app, owner, guest);
       await fill(owner, owner.id);
       await createInvite(context.app, owner);
-      expect(await rowsLeft('space_id', owner.spaceId)).toHaveLength(12);
+      expect(await rowsLeft('space_id', owner.spaceId)).toHaveLength(13);
 
       await deleteSpace(owner, owner.spaceId, PASSWORD).expect(204);
 

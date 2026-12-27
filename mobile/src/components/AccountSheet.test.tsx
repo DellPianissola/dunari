@@ -72,6 +72,16 @@ describe('AccountSheet', () => {
     expect(button('Adicionar categoria')).toBeOnTheScreen();
   });
 
+  it('leads to the payment methods', async () => {
+    await open(0);
+    expect(button('Contas e cartões')).toHaveAccessibilityValue({
+      text: '0',
+    });
+
+    await fireEvent.press(button('Contas e cartões'));
+    expect(button('Adicionar')).toBeOnTheScreen();
+  });
+
   it('leads to the people of the space', async () => {
     await open(0);
     expect(screen.queryByRole('button', { name: 'Espaços' })).toBeNull();

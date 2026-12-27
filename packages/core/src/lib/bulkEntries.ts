@@ -1,4 +1,8 @@
-import type { CategoryView, ExpenseFields } from '@dunari/contracts/ledger';
+import type {
+  CategoryView,
+  ExpenseFields,
+  PaymentMethodView,
+} from '@dunari/contracts/ledger';
 import { offeredCategories } from './categories';
 import {
   buildExpense,
@@ -22,6 +26,8 @@ export const BULK_TEXTS = {
   kind: 'Pagamento',
   installments: 'Parcelas',
   spentBy: 'Quem',
+  paidWith: 'Pago com',
+  statement: 'Compra depois do fechamento do cartão entra no mês seguinte.',
   removeRow: 'Remover linha',
   addRow: 'Adicionar gasto',
   addShort: 'Outro',
@@ -47,6 +53,7 @@ export interface BulkBuild {
   missing: Record<string, string>;
   totalCents: number;
   filled: number;
+  moved: boolean;
 }
 
 export function emptyBulkRow(key: string, previous?: BulkRow): BulkRow {
@@ -54,6 +61,7 @@ export function emptyBulkRow(key: string, previous?: BulkRow): BulkRow {
     ...emptyExpenseForm(),
     spentBy: previous?.spentBy ?? emptyExpenseForm().spentBy,
     categoryId: previous?.categoryId ?? null,
+    paidWithId: previous?.paidWithId ?? null,
     day: previous?.day ?? '',
     key,
   };
@@ -121,22 +129,28 @@ function withPlan(row: BulkRow): BulkRow {
     : row;
 }
 
-export function buildBulk(rows: BulkRow[], month: YearMonth): BulkBuild {
+export function buildBulk(
+  rows: BulkRow[],
+  month: YearMonth,
+  methods: PaymentMethodView[] = [],
+): BulkBuild {
   const build: BulkBuild = {
     entries: [],
     missing: {},
     totalCents: 0,
     filled: 0,
+    moved: false,
   };
   for (const row of rows) {
     if (isBlankRow(row)) continue;
     build.filled += 1;
-    const built = buildExpense(withPlan(row), month);
+    const built = buildExpense(withPlan(row), month, null, methods);
     build.totalCents += parseCents(row.amount) ?? 0;
     if ('missing' in built) {
       build.missing[row.key] = built.missing;
     } else {
       build.entries.push(built.fields);
+      build.moved ||= built.fields.startMonth !== month;
     }
   }
   return build;

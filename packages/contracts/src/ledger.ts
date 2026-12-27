@@ -13,6 +13,20 @@ export interface CategoryView extends CategoryFields {
   deleted: boolean;
 }
 
+export interface PaymentMethodFields {
+  name: string;
+  color: string;
+  ownerId: string | null;
+  closingDay: number | null;
+  archived: boolean;
+}
+
+export interface PaymentMethodView extends PaymentMethodFields {
+  id: string;
+  position: number;
+  deleted: boolean;
+}
+
 export interface ExpenseFields {
   name: string;
   categoryId: string;
@@ -24,6 +38,8 @@ export interface ExpenseFields {
   installments: number | null;
   firstInstallment: number | null;
   endMonth: string | null;
+  paidWithId: string | null;
+  afterClosing: boolean;
 }
 
 export interface ExpenseView extends ExpenseFields {
@@ -118,6 +134,7 @@ export type ChangeOperation = { opId: string } & (
   | { type: 'income.put'; id: string; data: IncomeFields }
   | { type: 'income.delete'; id: string }
   | { type: 'category.put'; id: string; data: CategoryFields }
+  | { type: 'paymentMethod.put'; id: string; data: PaymentMethodFields }
   | { type: 'goal.put'; id: string; data: GoalFields }
   | { type: 'goal.delete'; id: string }
   | { type: 'contribution.put'; id: string; data: ContributionFields }
@@ -154,6 +171,7 @@ export interface PushChangesResult {
 export interface ChangeFeed {
   cursor: number;
   categories: CategoryView[];
+  paymentMethods: PaymentMethodView[];
   expenses: ExpenseView[];
   incomes: IncomeView[];
   goals: GoalView[];

@@ -1,6 +1,12 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { SHARED, spaceValue } from '../../testing/fixtures';
+import { expense, METHODS, SHARED, spaceValue } from '../../testing/fixtures';
 import { restoreMotion, stubMotion } from '../../testing/motion';
 import { renderUi } from '../../testing/render';
 import { BulkExpensesModal } from './BulkExpensesModal';
@@ -88,6 +94,8 @@ describe('BulkExpensesModal', () => {
         startMonth: '2026-12',
         installments: null,
         firstInstallment: null,
+        paidWithId: null,
+        afterClosing: false,
         endMonth: null,
       },
       expect.objectContaining({
@@ -96,6 +104,8 @@ describe('BulkExpensesModal', () => {
         kind: 'INSTALLMENT',
         installments: 3,
         firstInstallment: 2,
+        paidWithId: null,
+        afterClosing: false,
       }),
     ]);
     expect(onClose).toHaveBeenCalled();
@@ -197,7 +207,7 @@ describe('BulkExpensesModal', () => {
   it('opens a line when Tab leaves the last field, and not from a blank one', async () => {
     open();
     await settled();
-    act(() => cell('Pagamento', 1).focus());
+    act(() => cell('Pago com', 1).focus());
     press('Tab');
     expect(lines()).toBe(1);
 
@@ -359,6 +369,185 @@ describe('BulkExpensesModal', () => {
     expect(addExpenses).toHaveBeenCalledWith([
       expect.objectContaining({ spentById: 'chani' }),
     ]);
+  });
+
+  it('takes what each line was paid with, repeats it on the next and says when one moves', () => {
+    const { addExpenses } = open({ paymentMethods: METHODS });
+
+    type('Nome', 1, 'Feira');
+    type('Valor', 1, '10');
+    pick('Categoria', 1, 'Mercado');
+    type('Dia', 1, '25');
+    expect(screen.queryByRole('option', { name: 'Cheque' })).toBeNull();
+    expect(screen.queryByText(/entra no mês seguinte/)).toBeNull();
+    pick('Pago com', 1, 'Nubank');
+    expect(screen.getByText(/entra no mês seguinte/)).toBeVisible();
+    add();
+    expect(cell('Pago com', 2)).toHaveValue('Nubank');
+    type('Nome', 2, 'Pão');
+    type('Valor', 2, '5');
+    pick('Pago com', 2, 'Pix');
+    fireEvent.click(screen.getByRole('button', { name: 'Lançar 2 gastos' }));
+
+    expect(addExpenses).toHaveBeenCalledWith([
+      expect.objectContaining({ paidWithId: 'card', startMonth: '2027-01' }),
+      expect.objectContaining({ paidWithId: 'pix', startMonth: '2026-12' }),
+    ]);
+  });
+
+  it('creates a payment method from the list, under the name being typed, and takes it', async () => {
+    const { addExpenses, savePaymentMethod } = open({
+      paymentMethods: METHODS,
+      savePaymentMethod: vi.fn(() => 'inter'),
+    });
+    type('Nome', 1, 'Feira');
+    type('Valor', 1, '10');
+    pick('Categoria', 1, 'Mercado');
+    fireEvent.click(cell('Pago com', 1));
+    type('Pago com', 1, 'Inter');
+    fireEvent.click(screen.getByRole('option', { name: 'Adicionar' }));
+
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Nova conta ou cartão',
+    });
+    expect(within(dialog).getByLabelText('Nome')).toHaveValue('Inter');
+    expect(
+      within(dialog).queryByRole('button', {
+        name: 'Voltar para contas e cartões',
+      }),
+    ).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+
+    expect(savePaymentMethod).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({ name: 'Inter' }),
+    );
+    expect(addExpenses).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Lançar 1 gasto' }));
+    expect(addExpenses).toHaveBeenCalledWith([
+      expect.objectContaining({ paidWithId: 'inter' }),
+    ]);
+  });
+
+  it('creates a category from the list and leaves the line as it was when given up', async () => {
+    const { addExpenses, saveCategory, onClose } = open({
+      saveCategory: vi.fn(() => 'pet'),
+    });
+    type('Nome', 1, 'Ração');
+    type('Valor', 1, '10');
+    pick('Categoria', 1, 'Adicionar categoria');
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Nova categoria',
+    });
+    expect(within(dialog).getByLabelText('Nome')).toHaveValue('');
+
+    fireEvent.keyDown(dialog, { key: 'Escape' });
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('dialog', { name: 'Nova categoria' }),
+      ).toBeNull(),
+    );
+    expect(onClose).not.toHaveBeenCalled();
+    expect(saveCategory).not.toHaveBeenCalled();
+
+    pick('Categoria', 1, 'Adicionar categoria');
+    const again = await screen.findByRole('dialog', { name: 'Nova categoria' });
+    fireEvent.change(within(again).getByLabelText('Nome'), {
+      target: { value: 'Pet' },
+    });
+    fireEvent.click(
+      within(again).getByRole('button', { name: 'Salvar categoria' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Lançar 1 gasto' }));
+
+    expect(addExpenses).toHaveBeenCalledWith([
+      expect.objectContaining({ categoryId: 'pet' }),
+    ]);
+  });
+
+  it('opens the form instead of moving on when Enter takes the option to create', async () => {
+    open({ paymentMethods: METHODS });
+    await settled();
+    cell('Pago com', 1).focus();
+    type('Pago com', 1, 'Inter');
+    press('Enter');
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Nova conta ou cartão' }),
+    ).toBeVisible();
+    expect(lines()).toBe(1);
+  });
+
+  it('offers to create what it was paid with when the space has none', () => {
+    open();
+    fireEvent.click(cell('Pago com', 1));
+    expect(screen.getByRole('option', { name: 'Adicionar' })).toBeVisible();
+  });
+
+  const statement = (text: string, size = text.length) => ({
+    size,
+    arrayBuffer: async () => new TextEncoder().encode(text).buffer,
+  });
+  const pickStatement = (file: ReturnType<typeof statement>) =>
+    fireEvent.change(screen.getByLabelText('Importar extrato'), {
+      target: { files: [file] },
+    });
+
+  it('fills the grid from a bank statement, after what was typed, and says what stayed out', async () => {
+    const { addExpenses } = open({
+      expenses: [
+        expense({ id: 'old', name: 'padaria', startMonth: '2026-10' }),
+      ],
+    });
+    type('Nome', 1, 'Feira');
+    type('Valor', 1, '10');
+    pick('Categoria', 1, 'Mercado');
+    pickStatement(
+      statement(
+        'Data;Histórico;Valor\n05/12/2026;Padaria;-12,50\n06/12/2026;Salário;6500,00\n30/11/2026;Uber;-20,00\n07/12/2026;Farmácia;-30,00',
+      ),
+    );
+
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      '2 gastos do extrato. De fora: 1 de outro mês, 1 entrada.',
+    );
+    expect(lines()).toBe(3);
+    expect(cell('Nome', 2)).toHaveValue('Padaria');
+    expect(cell('Valor', 2)).toHaveValue('12,50');
+    expect(cell('Dia', 2)).toHaveValue('5');
+    expect(cell('Categoria', 2)).toHaveValue('Moradia');
+    expect(cell('Categoria', 3)).toHaveValue('');
+
+    pick('Categoria', 3, 'Mercado');
+    fireEvent.click(screen.getByRole('button', { name: 'Lançar 3 gastos' }));
+    expect(addExpenses).toHaveBeenCalledWith([
+      expect.objectContaining({ name: 'Feira' }),
+      expect.objectContaining({ name: 'Padaria', totalCents: 1250, day: 5 }),
+      expect.objectContaining({ name: 'Farmácia', totalCents: 3000, day: 7 }),
+    ]);
+  });
+
+  it('says so when the file is not a statement or is too big, and keeps the grid', async () => {
+    open();
+    type('Nome', 1, 'Feira');
+    pickStatement(statement('qualquer coisa'));
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Não achei lançamentos nesse arquivo',
+    );
+    pickStatement({
+      size: 1,
+      arrayBuffer: () => Promise.reject(new Error('gone')),
+    });
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Não achei lançamentos nesse arquivo',
+    );
+    const arrayBuffer = vi.fn();
+    pickStatement({ size: 2 * 1024 * 1024 + 1, arrayBuffer });
+    expect(await screen.findByRole('status')).toHaveTextContent(
+      'Arquivo grande demais',
+    );
+    expect(arrayBuffer).not.toHaveBeenCalled();
+    expect(cell('Nome', 1)).toHaveValue('Feira');
   });
 
   it('has no column for who spent when the space has one person', () => {

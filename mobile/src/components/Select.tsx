@@ -31,6 +31,7 @@ interface FieldProps<T extends string> {
   options: SelectOption<T>[];
   placeholder?: string;
   grid?: boolean;
+  bare?: boolean;
 }
 
 interface DropdownProps<T extends string> extends FieldProps<T> {
@@ -44,6 +45,7 @@ function Dropdown<T extends string>({
   options,
   placeholder = APP_TEXTS.choose,
   grid = false,
+  bare = false,
   many,
   chosen,
   onPick,
@@ -104,7 +106,7 @@ function Dropdown<T extends string>({
 
   return (
     <View style={styles.field}>
-      <FieldLabel text={label} />
+      {bare ? null : <FieldLabel text={label} />}
       <View ref={anchor} collapsable={false}>
         <Pressable
           accessibilityRole="combobox"

@@ -21,7 +21,7 @@ export const LEAVING_ROW_ID = 'leaving-row';
 const DROP = SPACING[4];
 const ASIDE = SPACING[8];
 const MAX_LEAVING = 4;
-const ReflowContext = createContext<() => void>(() => undefined);
+export const ReflowContext = createContext<() => void>(() => undefined);
 const AT_PLACE = { opacity: 1, transform: [] };
 
 interface Item {

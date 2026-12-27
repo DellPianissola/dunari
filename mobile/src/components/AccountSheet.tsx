@@ -8,6 +8,7 @@ import { DELETION_TEXTS } from '@dunari/core/lib/deletion';
 import { activeMembers } from '@dunari/core/lib/ledger';
 import { LEGAL_LINKS } from '@dunari/core/lib/legalLinks';
 import { MEMBER_TEXTS } from '@dunari/core/lib/members';
+import { activeMethods, PAYMENT_TEXTS } from '@dunari/core/lib/paymentMethods';
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { SCENES } from '../../../brand/scene';
 import { APP_TEXTS } from '../texts';
@@ -40,6 +41,12 @@ import {
   membersTitle,
 } from './MembersPanel';
 import { MenuGroup, MenuRow } from './MenuList';
+import {
+  PaymentMethods,
+  paymentMethodsBack,
+  type PaymentMethodsView,
+  paymentMethodsTitle,
+} from './PaymentMethodsPanel';
 import { Notice } from './Notice';
 import { Sheet, SheetBody, SheetFooter } from './Sheet';
 
@@ -48,6 +55,7 @@ const IDENTITY_HEIGHT = TOUCH_MIN * 3 + SPACING[6];
 type AccountView =
   | { name: 'home' | 'signOut' | 'delete' }
   | { name: 'categories'; at: CategoriesView }
+  | { name: 'paymentMethods'; at: PaymentMethodsView }
   | { name: 'members'; at: MembersView };
 
 const HOME: AccountView = { name: 'home' };
@@ -62,6 +70,8 @@ function titleOf(view: AccountView): string {
       return DELETION_TEXTS.account.title;
     case 'categories':
       return categoriesTitle(view.at);
+    case 'paymentMethods':
+      return paymentMethodsTitle(view.at);
     case 'members':
       return membersTitle(view.at);
   }
@@ -72,6 +82,10 @@ function backOf(view: AccountView): AccountView | null {
   if (view.name === 'categories') {
     const at = categoriesBack(view.at);
     return at ? { name: 'categories', at } : HOME;
+  }
+  if (view.name === 'paymentMethods') {
+    const at = paymentMethodsBack(view.at);
+    return at ? { name: 'paymentMethods', at } : HOME;
   }
   if (view.name === 'members') {
     const at = membersBack(view.at);
@@ -93,7 +107,12 @@ interface Props {
 export function AccountSheet({ visible, onClose }: Props) {
   const { name: theme, colors } = useTheme();
   const { user, signOut, deleteAccount } = useAuth();
-  const { pending, space, categories: spaceCategories } = useSpace();
+  const {
+    pending,
+    space,
+    categories: spaceCategories,
+    paymentMethods,
+  } = useSpace();
   const { spaces } = useSpaces();
   const [view, setView] = useState<AccountView>(HOME);
   const [busy, setBusy] = useState(false);
@@ -118,6 +137,13 @@ export function AccountSheet({ visible, onClose }: Props) {
           <Categories
             view={view.at}
             onView={(at) => setView({ name: 'categories', at })}
+          />
+        );
+      case 'paymentMethods':
+        return (
+          <PaymentMethods
+            view={view.at}
+            onView={(at) => setView({ name: 'paymentMethods', at })}
           />
         );
       case 'members':
@@ -207,6 +233,13 @@ export function AccountSheet({ visible, onClose }: Props) {
           value={String(activeCategories(spaceCategories).length)}
           disabled={busy}
           onPress={() => setView({ name: 'categories', at: 'list' })}
+        />
+        <MenuRow
+          label={PAYMENT_TEXTS.open}
+          icon="credit-card-outline"
+          value={String(activeMethods(paymentMethods).length)}
+          disabled={busy}
+          onPress={() => setView({ name: 'paymentMethods', at: 'list' })}
         />
         {spaces.length > 1 ? (
           <MenuRow
