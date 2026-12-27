@@ -80,6 +80,17 @@ por gasto.
 - Todas as contas, por decisão do dono. O leitor continua entendendo só o formato da planilha
   dele; outra planilha recebe o aviso de que não há abas de mês.
 
+**Planilha modelo** (2026-12-26, a pedido do dono)
+
+- A tela de importação oferece "Baixar planilha modelo": um `.xlsx` vazio, com uma aba por mês,
+  no desenho da planilha de origem e nos cabeçalhos que o leitor procura.
+- Cada aba traz o mês em destaque, os totais e o saldo por fórmula, os blocos de fixos, cartão,
+  débito, entradas e investimentos, e o gasto por categoria. As colunas de categoria oferecem
+  as categorias do espaço numa lista.
+- As cores vêm de `brand/`, no tema claro.
+- O arquivo é montado no navegador, sem biblioteca: o desenho é regra pura no `core` e a web o
+  grava como zip sem compressão. O teste lê de volta, com o leitor, o que foi gravado.
+
 ## Em aberto
 
 - **Fixos como recorrentes?** Vieram como um gasto à vista por mês, fiel ao histórico. Juntar

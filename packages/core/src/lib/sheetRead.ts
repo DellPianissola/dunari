@@ -5,6 +5,16 @@ import { MONTH_NAMES, monthsOfYear, YEAR_RANGE, type YearMonth } from './month';
 import { plainText } from './text';
 
 export const FALLBACK_CATEGORY = 'Outros';
+export const SHEET_LABELS = {
+  name: 'Nome',
+  amount: 'Valor',
+  category: 'Categoria',
+  date: 'Data',
+  installments: 'Parcelas',
+  incomes: 'Entradas',
+  investments: 'Investimentos',
+  total: 'Total:',
+} as const;
 
 export type SheetCell = string | number | null;
 
@@ -49,6 +59,10 @@ const YEAR = /^\d{4}$/;
 
 const label = (cell: SheetCell | undefined): string =>
   typeof cell === 'string' ? plainText(cell).replace(/[:?]+$/, '') : '';
+
+const LABELS = Object.fromEntries(
+  Object.entries(SHEET_LABELS).map(([key, text]) => [key, label(text)]),
+) as Record<keyof typeof SHEET_LABELS, string>;
 
 const textOf = (cell: SheetCell | undefined): string =>
   cell === null || cell === undefined ? '' : String(cell).trim();
@@ -100,25 +114,25 @@ function tablesOf(rows: SheetCell[][]): Table[] {
   const tables: Table[] = [];
   rows.forEach((cells, row) => {
     cells.forEach((cell, name) => {
-      if (label(cell) !== 'nome') return;
+      if (label(cell) !== LABELS.name) return;
       const columns = new Map<string, number>();
       for (let at = name + 1; at < cells.length; at += 1) {
         const header = label(cells[at]);
-        if (header === 'nome') break;
+        if (header === LABELS.name) break;
         if (header && !columns.has(header)) columns.set(header, at);
-        if (header === 'valor') break;
+        if (header === LABELS.amount) break;
       }
-      const amount = columns.get('valor');
+      const amount = columns.get(LABELS.amount);
       if (amount === undefined) return;
-      const installment = columns.get('parcelas') ?? null;
-      const date = columns.get('data') ?? null;
+      const installment = columns.get(LABELS.installments) ?? null;
+      const date = columns.get(LABELS.date) ?? null;
       const source: SheetSource =
         installment !== null ? 'card' : date !== null ? 'debit' : 'fixed';
       tables.push({
         row,
         name,
         amount,
-        category: columns.get('categoria') ?? null,
+        category: columns.get(LABELS.category) ?? null,
         date,
         installment,
         source,
@@ -137,7 +151,7 @@ function* bodyOf(
   for (let row = from; row < rows.length; row += 1) {
     const cells = rows[row] ?? [];
     const name = label(cells[nameAt]);
-    if (name === 'nome' || TOTAL.test(name)) return;
+    if (name === LABELS.name || TOTAL.test(name)) return;
     if (name === '') {
       blanks += 1;
       if (blanks >= BLANK_ROWS_THAT_END_A_BLOCK) return;
@@ -231,8 +245,8 @@ export function readSheets(sheets: Sheet[], year: number): SheetRead {
     }
 
     for (const [title, into] of [
-      ['entradas', read.incomes],
-      ['investimentos', read.investments],
+      [LABELS.incomes, read.incomes],
+      [LABELS.investments, read.investments],
     ] as const) {
       const at = titled(sheet.rows, title);
       if (!at) continue;

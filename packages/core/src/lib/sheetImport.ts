@@ -23,10 +23,11 @@ import { counted, plainText } from './text';
 export const IMPORT_TEXTS = {
   open: 'Importar planilha',
   title: 'Importar planilha',
-  lead: 'Traga os lançamentos da planilha que você já usava. Nada é gravado antes de você conferir.',
+  lead: 'Use a sua planilha ou preencha o modelo. Nada é gravado antes de você conferir.',
   drop: 'Solte o arquivo .xlsx aqui',
   pick: 'Escolher arquivo',
   hint: 'Uma aba por mês, com os blocos de fixos, cartão, débito e entradas.',
+  template: 'Baixar planilha modelo',
   reading: 'Lendo a planilha…',
   unreadable: 'Não consegui ler este arquivo. Ele precisa ser um .xlsx.',
   empty: 'Não encontrei abas de mês com lançamentos nesta planilha.',

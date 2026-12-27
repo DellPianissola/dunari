@@ -63,6 +63,7 @@ Adiantada em parte em 2026-12-20, a pedido do dono.
 - Lançar vários gastos de uma vez e importar a planilha `.xlsx` (ADR 0012). Feito na web; a
   importação foi conferida no navegador até a revisão, sem gravar. O lote no app foi feito em
   2026-12-21, sem conferir num aparelho; a importação fica só na web.
+- Planilha modelo para baixar na importação (ADR 0012). Feito em 2026-12-26.
 - Criar, editar e arquivar categorias (ADR 0007). Feito na web e no app em 2026-12-21, sem
   conferir no navegador nem num aparelho.
 - Objetivos com aportes e saldo inicial (ADR 0008). Feito na web e no app em 2026-12-21,
