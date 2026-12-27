@@ -103,6 +103,68 @@
   color: var(--goal-tone);
 }
 
+.dunari-budgets {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr));
+  gap: var(--dunari-space-6) var(--dunari-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dunari-budgets > .dunari-empty {
+  grid-column: 1 / -1;
+}
+
+.dunari-budget {
+  --goal-tone: var(--dunari-accent);
+
+  min-width: 0;
+}
+
+.dunari-budget[data-over] {
+  --goal-tone: var(--dunari-negative);
+}
+
+.dunari-budget,
+.dunari-budget > button {
+  display: grid;
+  gap: var(--dunari-space-4);
+}
+
+.dunari-budget > button {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.dunari-budget > button:hover strong {
+  text-decoration: underline;
+  text-underline-offset: var(--dunari-space-1);
+}
+
+.dunari-budget > button:focus-visible {
+  outline: 2px solid var(--dunari-accent);
+  outline-offset: 2px;
+  border-radius: var(--dunari-radius-control);
+}
+
+.dunari-budget-head {
+  display: flex;
+  align-items: center;
+  gap: var(--dunari-space-5);
+}
+
+.dunari-budget-head .dunari-ledger-name {
+  flex: 1;
+}
+
 .dunari-meter {
   height: var(--dunari-space-3);
   overflow: hidden;
@@ -532,12 +594,6 @@
     transform: translateY(calc(var(--dunari-space-2) * -1));
   }
 
-  .dunari-unfold {
-    transition:
-      height var(--dunari-duration-slow) var(--dunari-ease-out),
-      opacity var(--dunari-duration-slow) var(--dunari-ease-out);
-  }
-
   .dunari-invite-code,
   .dunari-bulk-missing,
   .dunari-import-stats p,
@@ -551,11 +607,6 @@
   @starting-style {
     .dunari-meter span {
       transform: scaleX(0);
-    }
-
-    .dunari-unfold {
-      height: 0;
-      opacity: 0;
     }
 
     .dunari-invite-code,
@@ -703,11 +754,6 @@
   justify-content: space-between;
   gap: var(--dunari-space-5);
   min-height: var(--dunari-touch-min);
-}
-
-.dunari-unfold {
-  overflow: hidden;
-  interpolate-size: allow-keywords;
 }
 
 .dunari-invite {

@@ -1,5 +1,6 @@
 import type { Tx } from '../prisma/db';
 import type {
+  BudgetFields,
   CategoryFields,
   ContributionFields,
   DepositFields,
@@ -44,6 +45,11 @@ type GoalRow = Omit<GoalFields, 'startMonth' | 'endMonth'> & {
   endMonth: Date | null;
 };
 
+type BudgetRow = Omit<BudgetFields, 'startMonth' | 'endMonth'> & {
+  startMonth: Date;
+  endMonth: Date | null;
+};
+
 type ContributionRow = Omit<ContributionFields, 'month'> & { month: Date };
 
 type DepositRow = Omit<DepositFields, 'month'> & { month: Date };
@@ -69,6 +75,12 @@ export const contributions = (tx: Tx): SyncedTable<ContributionRow> => ({
     tx.goalContribution.updateMany({ where: live(key), data }),
   create: (row) =>
     tx.goalContribution.createMany({ data: [row], skipDuplicates: true }),
+});
+
+export const budgets = (tx: Tx): SyncedTable<BudgetRow> => ({
+  find: (where) => tx.budget.findFirst({ where, select: { deletedAt: true } }),
+  update: (key, data) => tx.budget.updateMany({ where: live(key), data }),
+  create: (row) => tx.budget.createMany({ data: [row], skipDuplicates: true }),
 });
 
 export const objectives = (tx: Tx): SyncedTable<ObjectiveFields> => ({

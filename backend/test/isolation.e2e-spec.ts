@@ -22,6 +22,7 @@ import { createTestApp, type TestContext } from './e2e-app';
 import {
   incomeFields,
   putCategory,
+  putBudget,
   putContribution,
   putDeposit,
   putExpense,
@@ -70,6 +71,7 @@ const SPACE_TABLES = [
   'incomes',
   'goals',
   'goal_contributions',
+  'budgets',
   'objectives',
   'objective_deposits',
   'opening_balances',
@@ -185,6 +187,7 @@ describe('isolation between spaces', () => {
     let ownerIncome: string;
     let ownerGoal: string;
     let ownerContribution: string;
+    let ownerBudget: string;
     let ownerObjective: string;
     let ownerDeposit: string;
     let ownerOpening: string;
@@ -214,6 +217,7 @@ describe('isolation between spaces', () => {
       ownerIncome = randomUUID();
       ownerGoal = randomUUID();
       ownerContribution = randomUUID();
+      ownerBudget = randomUUID();
       ownerObjective = randomUUID();
       ownerDeposit = randomUUID();
       ownerOpening = randomUUID();
@@ -223,6 +227,7 @@ describe('isolation between spaces', () => {
         putIncome(ownerIncome),
         putGoal(ownerGoal),
         putContribution(ownerContribution, { goalId: ownerGoal }),
+        putBudget(ownerBudget, { categoryId: ownerCategory }),
         putObjective(ownerObjective, { featured: true }),
         putDeposit(ownerDeposit, { objectiveId: ownerObjective }),
         putOpening(ownerOpening),
@@ -238,6 +243,25 @@ describe('isolation between spaces', () => {
       ]);
       expect(results).toMatchObject([
         { status: 'rejected', reason: CATEGORY_NOT_FOUND },
+      ]);
+    });
+
+    it('refuses a limit for a category of another space, and to touch one', async () => {
+      const results = await pushAsStranger([
+        putBudget(randomUUID(), { categoryId: ownerCategory }),
+        putBudget(ownerBudget, {
+          categoryId: strangerCategory,
+          fixedCents: 1,
+        }),
+        remove('budget.delete', ownerBudget),
+      ]);
+      expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+        CATEGORY_NOT_FOUND,
+        ID_TAKEN,
+        'applied',
+      ]);
+      expect((await pullChanges(context.app, owner)).budgets).toMatchObject([
+        { id: ownerBudget, categoryId: ownerCategory, deleted: false },
       ]);
     });
 
@@ -391,6 +415,7 @@ describe('isolation between spaces', () => {
         contributions: await tx.goalContribution.count({
           where: { id: ownerContribution },
         }),
+        budgets: await tx.budget.count({ where: { id: ownerBudget } }),
         objectives: await tx.objective.count({
           where: { id: ownerObjective },
         }),
@@ -423,6 +448,7 @@ describe('isolation between spaces', () => {
         incomes: 0,
         goals: 0,
         contributions: 0,
+        budgets: 0,
         objectives: 0,
         deposits: 0,
         openings: 0,

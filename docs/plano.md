@@ -64,6 +64,9 @@ Adiantada em parte em 2026-12-20, a pedido do dono.
   importação foi conferida no navegador até a revisão, sem gravar. O lote no app foi feito em
   2026-12-21, sem conferir num aparelho; a importação fica só na web.
 - Planilha modelo para baixar na importação (ADR 0012). Feito em 2026-12-26.
+- Limite de gasto por categoria, fixo ou em parte das entradas, com vigência, na Visão mensal
+  e em Lançamentos (ADR 0013). Feito na web e no app em 2026-12-26; na web, conferido no
+  navegador; falta num aparelho.
 - Criar, editar e arquivar categorias (ADR 0007). Feito na web e no app em 2026-12-21, sem
   conferir no navegador nem num aparelho.
 - Objetivos com aportes e saldo inicial (ADR 0008). Feito na web e no app em 2026-12-21,

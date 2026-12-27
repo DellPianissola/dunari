@@ -1,4 +1,5 @@
 import type {
+  BudgetView,
   CategoryView,
   ChangeFeed,
   ChangeOperation,
@@ -23,6 +24,7 @@ export interface SpaceData {
   incomes: IncomeView[];
   goals: GoalView[];
   contributions: ContributionView[];
+  budgets: BudgetView[];
   objectives: ObjectiveView[];
   deposits: DepositView[];
   openingBalances: OpeningBalanceView[];
@@ -82,6 +84,7 @@ const EMPTY: SpaceData = {
   incomes: [],
   goals: [],
   contributions: [],
+  budgets: [],
   objectives: [],
   deposits: [],
   openingBalances: [],
@@ -163,6 +166,13 @@ export function withPending(
           ...view,
           contributions: view.contributions.filter((c) => c.id !== id),
         };
+      case 'budget.put':
+        return {
+          ...view,
+          budgets: put(view.budgets, { ...operation.data, id, deleted: false }),
+        };
+      case 'budget.delete':
+        return { ...view, budgets: view.budgets.filter((b) => b.id !== id) };
       case 'objective.put': {
         const others = operation.data.featured
           ? view.objectives.map((other) => ({ ...other, featured: false }))
@@ -346,6 +356,7 @@ export class SpaceStore {
           feed.contributions,
           (c) => c.deleted,
         ),
+        budgets: merged(this.confirmed.budgets, feed.budgets, (b) => b.deleted),
         objectives: merged(
           this.confirmed.objectives,
           feed.objectives,

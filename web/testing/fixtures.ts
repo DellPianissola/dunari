@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import type {
+  BudgetView,
   CategoryView,
   ContributionView,
   ExpenseView,
@@ -107,6 +108,19 @@ export function goal(patch: Partial<GoalView> = {}): GoalView {
   };
 }
 
+export function budget(patch: Partial<BudgetView> = {}): BudgetView {
+  return {
+    id: 'b1',
+    categoryId: 'home',
+    fixedCents: 200000,
+    percentBps: 0,
+    startMonth: '2026-12',
+    endMonth: null,
+    deleted: false,
+    ...patch,
+  };
+}
+
 export function contribution(
   patch: Partial<ContributionView> = {},
 ): ContributionView {
@@ -128,6 +142,7 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     incomes: [],
     goals: [],
     contributions: [],
+    budgets: [],
     objectives: [],
     deposits: [],
     openingBalances: [],
@@ -142,6 +157,8 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     saveGoal: vi.fn(),
     endGoal: vi.fn(),
     setGoalDone: vi.fn(),
+    setBudget: vi.fn(),
+    clearBudget: vi.fn(),
     saveCategory: vi.fn(),
     saveObjective: vi.fn(),
     removeObjective: vi.fn(),
@@ -162,6 +179,7 @@ export const FEED = {
   incomes: [],
   goals: [],
   contributions: [],
+  budgets: [],
   objectives: [],
   deposits: [],
   openingBalances: [],

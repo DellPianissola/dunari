@@ -1,7 +1,7 @@
-import { type FormEvent, useId, useState } from 'react';
-import { Modal, Select, TextInput } from '@mantine/core';
+import { type FormEvent, useState } from 'react';
+import { Modal, TextInput } from '@mantine/core';
 import type { GoalView } from '@dunari/contracts/ledger';
-import { ENTRY_TEXTS, NAME_MAX_LENGTH } from '@dunari/core/lib/entryForms';
+import { NAME_MAX_LENGTH } from '@dunari/core/lib/entryForms';
 import {
   buildGoal,
   emptyGoalForm,
@@ -11,16 +11,13 @@ import {
   goalLabels,
   goalTargetCents,
   isPastEdit,
-  pastEditHint,
-  repeatOptions,
-  untilOptions,
 } from '@dunari/core/lib/goals';
 import { formatCents } from '@dunari/core/lib/money';
 import { monthLabel, monthOf, type YearMonth } from '@dunari/core/lib/month';
+import { shareRoom } from '@dunari/core/lib/incomeShare';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { EntryFooter } from './EntryFormParts';
-import { Info } from './Info';
-import { Segmented } from './Segmented';
+import { RepeatFields, RuleFields } from './RuleFields';
 
 interface FormProps {
   month: YearMonth;
@@ -30,15 +27,20 @@ interface FormProps {
 }
 
 function GoalForm({ month, incomeCents, goal, onClose }: FormProps) {
-  const { saveGoal, endGoal } = useSpace();
+  const ledger = useSpace();
+  const { saveGoal, endGoal } = ledger;
   const [values, setValues] = useState<GoalFormValues>(() =>
     goal ? goalFormOf(goal, month) : emptyGoalForm(month),
   );
   const set = (patch: Partial<GoalFormValues>) =>
     setValues((current) => ({ ...current, ...patch }));
-  const ruleId = useId();
-  const past = isPastEdit(goal, month, monthOf(new Date()));
-  const built = buildGoal(values, month, goal);
+  const past = isPastEdit(goal !== null, month, monthOf(new Date()));
+  const built = buildGoal(
+    values,
+    month,
+    goal,
+    shareRoom(ledger, month, { goalId: goal?.id }, past),
+  );
   const fields = 'fields' in built ? built.fields : null;
 
   function submit(event: FormEvent) {
@@ -60,60 +62,23 @@ function GoalForm({ month, incomeCents, goal, onClose }: FormProps) {
         onChange={(event) => set({ name: event.currentTarget.value })}
       />
 
-      <div role="group" aria-labelledby={ruleId}>
-        <div className="dunari-explained">
-          <span id={ruleId} className="dunari-form-label">
-            {GOAL_TEXTS.rule}
-          </span>
-          <Info about={GOAL_TEXTS.rule} text={GOAL_TEXTS.ruleHint} />
-        </div>
-        <div className="dunari-form-row">
-          <TextInput
-            aria-label={GOAL_TEXTS.fixed}
-            description={GOAL_TEXTS.fixed}
-            inputMode="decimal"
-            placeholder={ENTRY_TEXTS.amountPlaceholder}
-            leftSection={ENTRY_TEXTS.currency}
-            size="md"
-            value={values.fixed}
-            onChange={(event) => set({ fixed: event.currentTarget.value })}
-          />
-          <TextInput
-            aria-label={GOAL_TEXTS.percent}
-            description={GOAL_TEXTS.percent}
-            inputMode="decimal"
-            placeholder={GOAL_TEXTS.percentPlaceholder}
-            rightSection={GOAL_TEXTS.percentSuffix}
-            size="md"
-            value={values.percent}
-            onChange={(event) => set({ percent: event.currentTarget.value })}
-          />
-        </div>
-      </div>
+      <RuleFields
+        label={GOAL_TEXTS.rule}
+        hint={GOAL_TEXTS.ruleHint}
+        fixed={values.fixed}
+        percent={values.percent}
 
-      {past ? (
-        <p className="dunari-caption">{pastEditHint(month)}</p>
-      ) : (
-        <fieldset>
-          <legend>{GOAL_TEXTS.repeat}</legend>
-          <Segmented
-            label={GOAL_TEXTS.repeat}
-            options={repeatOptions(month, goal)}
-            value={values.repeat}
-            onChange={(repeat) => set({ repeat })}
-          />
-        </fieldset>
-      )}
-      {!past && values.repeat === 'UNTIL' && (
-        <Select
-          label={GOAL_TEXTS.until}
-          size="md"
-          allowDeselect={false}
-          data={untilOptions(month, values.until)}
-          value={values.until}
-          onChange={(until) => set({ until: until ?? values.until })}
-        />
-      )}
+        onChange={set}
+      />
+
+      <RepeatFields
+        month={month}
+        past={past}
+        original={goal}
+        repeat={values.repeat}
+        until={values.until}
+        onChange={set}
+      />
 
       <div className="dunari-goal-preview" data-ready={fields ? '' : undefined}>
         <span>

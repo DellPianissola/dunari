@@ -1,5 +1,6 @@
 import { useDeferredValue } from 'react';
 import type { ExpenseView, IncomeView } from '@dunari/core/api/spaces';
+import type { BudgetRow } from '@dunari/core/lib/budgets';
 import { GOAL_TEXTS, goalsOfMonth } from '@dunari/core/lib/goals';
 import { isShared, monthSummary } from '@dunari/core/lib/ledger';
 import type { YearMonth } from '@dunari/core/lib/month';
@@ -14,6 +15,7 @@ import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { AccumulatedCard } from '../components/AccumulatedCard';
 import { BiggestExpenses } from '../components/BiggestExpenses';
+import { BudgetList } from '../components/BudgetList';
 import { Card, MutedLine } from '../components/Card';
 import { CategoryBreakdown } from '../components/CategoryBreakdown';
 import { IncomeList } from '../components/IncomeList';
@@ -32,6 +34,8 @@ interface Props {
   onEditIncome: (income: IncomeView) => void;
   onEditExpense: (expense: ExpenseView) => void;
   onOpening: () => void;
+  onAddBudget: () => void;
+  onEditBudget: (row: BudgetRow) => void;
 }
 
 export function MonthScreen({
@@ -41,6 +45,8 @@ export function MonthScreen({
   onEditIncome,
   onEditExpense,
   onOpening,
+  onAddBudget,
+  onEditBudget,
 }: Props) {
   const shown = useDeferredValue(month);
   const { space, expenses, incomes } = useFilteredSpace();
@@ -74,6 +80,7 @@ export function MonthScreen({
         </Card>
       ) : null}
       <CategoryBreakdown month={shown} />
+      <BudgetList month={shown} onAdd={onAddBudget} onEdit={onEditBudget} />
       {isShared(space) ? (
         <SpenderBreakdown month={shown} />
       ) : (

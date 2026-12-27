@@ -67,6 +67,19 @@ export interface ContributionView extends ContributionFields {
   deleted: boolean;
 }
 
+export interface BudgetFields {
+  categoryId: string;
+  fixedCents: number;
+  percentBps: number;
+  startMonth: string;
+  endMonth: string | null;
+}
+
+export interface BudgetView extends BudgetFields {
+  id: string;
+  deleted: boolean;
+}
+
 export interface ObjectiveFields {
   name: string;
   targetCents: number;
@@ -109,6 +122,8 @@ export type ChangeOperation = { opId: string } & (
   | { type: 'goal.delete'; id: string }
   | { type: 'contribution.put'; id: string; data: ContributionFields }
   | { type: 'contribution.delete'; id: string }
+  | { type: 'budget.put'; id: string; data: BudgetFields }
+  | { type: 'budget.delete'; id: string }
   | { type: 'objective.put'; id: string; data: ObjectiveFields }
   | { type: 'objective.delete'; id: string }
   | { type: 'deposit.put'; id: string; data: DepositFields }
@@ -143,6 +158,7 @@ export interface ChangeFeed {
   incomes: IncomeView[];
   goals: GoalView[];
   contributions: ContributionView[];
+  budgets: BudgetView[];
   objectives: ObjectiveView[];
   deposits: DepositView[];
   openingBalances: OpeningBalanceView[];

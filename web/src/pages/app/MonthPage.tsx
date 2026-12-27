@@ -38,6 +38,7 @@ import { tourTarget } from '../../components/Tour';
 import { Targeted, useEntryTarget } from '../../components/entryTarget';
 import { useEntryModal } from '../../components/useEntryModal';
 import { useFit } from '../../motion/useFit';
+import { BudgetsCard } from './BudgetsCard';
 import { IncomesCard } from './IncomesCard';
 import { MonthHeader, type PeriodProps } from './MonthHeader';
 import { useMonthView } from './useMonthView';
@@ -246,6 +247,8 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
             onOpen={openIncome}
           />
         </div>
+
+        <BudgetsCard month={month} />
         {modal}
         <Targeted target={opening}>
           {({ opened, turn }) => (

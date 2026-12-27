@@ -16,7 +16,10 @@ tempo de execução.
   uma categoria pode ser arquivada.
 - `objectives.json`: sequências de escrita e o que sobra destacado ou vivo, para "um objetivo
   destacado" e "um saldo inicial" por espaço.
+- `budgets.json`: pares de vigências de limite que se cruzam e que não se cruzam.
 - `goals.json`: o teto da parte das entradas de uma meta, em pontos-base.
+- `income-share.json`: casos do maior total de partes das entradas que outras metas e limites
+  já tomam nos meses de uma vigência.
 - `months.json`: o primeiro e o último ano que um mês pode ter.
 - `names.json`: pares de nomes que contam como o mesmo (sem acento, maiúscula nem espaço nas
   pontas) e pares que não.

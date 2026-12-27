@@ -1,4 +1,5 @@
 import type {
+  BudgetView,
   ContributionView,
   DepositView,
   GoalView,
@@ -105,6 +106,19 @@ export function contributionView(
   };
 }
 
+export function budgetView(patch: Partial<BudgetView> = {}): BudgetView {
+  return {
+    id: 'budget-1',
+    categoryId: 'home',
+    fixedCents: 250000,
+    percentBps: 0,
+    startMonth: '2026-12',
+    endMonth: null,
+    deleted: false,
+    ...patch,
+  };
+}
+
 export function objectiveView(
   patch: Partial<ObjectiveView> = {},
 ): ObjectiveView {
@@ -137,6 +151,7 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     incomes: [],
     goals: [],
     contributions: [],
+    budgets: [],
     objectives: [],
     deposits: [],
     openingBalances: [],
@@ -151,6 +166,8 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     saveGoal: jest.fn(),
     endGoal: jest.fn(),
     setGoalDone: jest.fn(),
+    setBudget: jest.fn(),
+    clearBudget: jest.fn(),
     saveCategory: jest.fn(),
     saveObjective: jest.fn(),
     removeObjective: jest.fn(),

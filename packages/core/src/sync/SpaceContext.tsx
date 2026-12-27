@@ -9,6 +9,7 @@ import {
   useSyncExternalStore,
 } from 'react';
 import type {
+  BudgetView,
   CategoryFields,
   CategoryView,
   DepositFields,
@@ -24,6 +25,8 @@ import type {
 import type { SpaceView } from '@dunari/contracts/spaces';
 import { isOffline } from '../api/client';
 import { listSpaces, pullChanges, pushChanges } from '../api/spaces';
+import { budgetClearDrafts, budgetSetDrafts } from '../lib/budgetDrafts';
+import type { BudgetChange } from '../lib/budgets';
 import { type ExpenseWrite, expenseWrites } from '../lib/entryForms';
 import {
   goalDoneDrafts,
@@ -59,6 +62,8 @@ export interface SpaceActions {
   ): void;
   endGoal(goal: GoalView, month: YearMonth): void;
   setGoalDone(goalId: string, month: YearMonth, amountCents: number): void;
+  setBudget(change: BudgetChange, month: YearMonth): void;
+  clearBudget(budget: BudgetView, month: YearMonth): void;
   saveCategory(original: CategoryView | null, fields: CategoryFields): void;
   saveObjective(id: string | null, fields: ObjectiveFields): void;
   removeObjective(id: string): void;
@@ -197,6 +202,24 @@ function actionsOf(store: SpaceStore): SpaceActions {
     setGoalDone: (goalId, month, amountCents) =>
       void store.apply(
         goalDoneDrafts(goalId, saved(), month, amountCents, newId),
+      ),
+    setBudget: ({ categoryId, ...limit }, month) =>
+      void store.apply(
+        budgetSetDrafts(store.getSnapshot().budgets, limit, {
+          categoryId,
+          month,
+          today: monthOf(new Date()),
+          newId,
+        }),
+      ),
+    clearBudget: ({ categoryId }, month) =>
+      void store.apply(
+        budgetClearDrafts(store.getSnapshot().budgets, {
+          categoryId,
+          month,
+          today: monthOf(new Date()),
+          newId,
+        }),
       ),
     saveCategory: (original, data) =>
       void store.apply([

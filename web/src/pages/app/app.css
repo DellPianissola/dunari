@@ -1716,7 +1716,21 @@
       transform var(--dunari-duration-base) var(--dunari-ease-out);
   }
 
+  .dunari-label-in {
+    transition: opacity var(--dunari-duration-base) var(--dunari-ease-out);
+  }
+
+  .dunari-modal-footer .mantine-Button-root {
+    transition:
+      background-color var(--dunari-duration-base) var(--dunari-ease-out),
+      color var(--dunari-duration-base) var(--dunari-ease-out);
+  }
+
   @starting-style {
+    .dunari-label-in {
+      opacity: 0;
+    }
+
     .dunari-empty {
       opacity: 0;
       transform: translateY(calc(var(--dunari-space-1) * -1));

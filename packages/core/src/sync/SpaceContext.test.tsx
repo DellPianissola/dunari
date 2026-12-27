@@ -89,6 +89,7 @@ const feed = (over: Partial<ChangeFeed> = {}): ChangeFeed => ({
   incomes: [],
   goals: [],
   contributions: [],
+  budgets: [],
   objectives: [],
   deposits: [],
   openingBalances: [],
@@ -434,6 +435,47 @@ describe('SpaceProvider', () => {
       'contribution.delete',
       'goal.put',
     ]);
+  });
+
+  it('sets a limit from the month on screen and takes it away', async () => {
+    inDecember();
+    const budget = {
+      id: 'budget',
+      categoryId: 'food',
+      fixedCents: 80000,
+      percentBps: 0,
+      startMonth: '2026-10',
+      endMonth: null,
+      deleted: false,
+    };
+    jest.mocked(pullChanges).mockResolvedValue(feed({ budgets: [budget] }));
+    await ready();
+
+    act(() => {
+      seen.setBudget(
+        {
+          categoryId: 'food',
+          fixedCents: 50000,
+          percentBps: 0,
+          endMonth: '2026-12',
+        },
+        '2026-12',
+      );
+    });
+    await waitFor(() => expect(seen.pending).toBe(0));
+    const [closed, opened] = pushed();
+    expect(closed).toMatchObject({
+      type: 'budget.put',
+      id: 'budget',
+      data: { endMonth: '2026-11' },
+    });
+    expect(opened).toMatchObject({
+      data: { fixedCents: 50000, startMonth: '2026-12', endMonth: '2026-12' },
+    });
+
+    act(() => seen.clearBudget(budget, '2026-10'));
+    await waitFor(() => expect(seen.pending).toBe(0));
+    expect(pushed().at(-1)).toMatchObject({ type: 'budget.put', id: 'budget' });
   });
 
   it('creates a category with a new id and edits one under its own', async () => {

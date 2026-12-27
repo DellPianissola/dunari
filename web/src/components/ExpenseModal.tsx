@@ -13,8 +13,7 @@ import {
 } from '@dunari/core/lib/entryForms';
 import type { YearMonth } from '@dunari/core/lib/month';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
-import { ICON_SIZE } from '../theme';
-import { CategoryIcon, colorOf } from './CategoryIcon';
+import { categoryChoices } from './CategoryIcon';
 import {
   AmountInput,
   ChoiceGroup,
@@ -64,13 +63,8 @@ function ExpenseForm({ month, expense, onClose }: FormProps) {
 
       <ChoiceGroup
         legend={ENTRY_TEXTS.category}
-        options={offeredCategories(categories, expense.categoryId).map(
-          (category) => ({
-            value: category.id,
-            label: category.name,
-            tone: colorOf(category),
-            icon: <CategoryIcon category={category} size={ICON_SIZE.sm} />,
-          }),
+        options={categoryChoices(
+          offeredCategories(categories, expense.categoryId),
         )}
         value={values.categoryId}
         onChange={(categoryId) => set({ categoryId })}

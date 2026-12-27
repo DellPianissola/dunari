@@ -3,9 +3,11 @@ import request from 'supertest';
 import limits from '../../shared/ledger.json';
 import objectiveCases from '../../shared/objectives.json';
 import {
+  BUDGET_OVERLAP,
   CATEGORY_LAST_ACTIVE,
   CATEGORY_NAME_TAKEN,
   CATEGORY_NOT_FOUND,
+  SHARE_OVER,
   CONTRIBUTION_OUTSIDE_GOAL,
   GOAL_NOT_FOUND,
   ID_TAKEN,
@@ -18,6 +20,7 @@ import { createTestApp, type TestContext } from './e2e-app';
 import {
   categoryFields,
   objectiveFields,
+  putBudget,
   putCategory,
   putContribution,
   putDeposit,
@@ -423,6 +426,104 @@ describe('changes', () => {
     ]);
     expect(results).toMatchObject([{ status: 'rejected' }]);
     expect((await pull()).goals).toEqual([]);
+  });
+
+  it('keeps a limit, edits it and deletes it', async () => {
+    const id = randomUUID();
+    const results = await push([
+      putBudget(id, { categoryId, endMonth: '2027-02' }),
+      putBudget(id, { categoryId, fixedCents: 0, percentBps: 1500 }),
+    ]);
+    expect(results).toMatchObject([
+      { status: 'applied' },
+      { status: 'applied' },
+    ]);
+    expect((await pull()).budgets).toEqual([
+      {
+        id,
+        categoryId,
+        fixedCents: 0,
+        percentBps: 1500,
+        startMonth: '2026-12',
+        endMonth: null,
+        deleted: false,
+      },
+    ]);
+
+    await push([remove('budget.delete', id)]);
+    expect((await pull()).budgets).toMatchObject([{ id, deleted: true }]);
+  });
+
+  it('keeps one limit per category and month', async () => {
+    const first = randomUUID();
+    const later = randomUUID();
+    const other = randomUUID();
+    const results = await push([
+      putCategory(other),
+      putBudget(first, { categoryId, endMonth: '2027-02' }),
+      putBudget(randomUUID(), { categoryId, startMonth: '2027-02' }),
+      putBudget(later, { categoryId, startMonth: '2027-03' }),
+      putBudget(first, { categoryId, endMonth: null }),
+      putBudget(randomUUID(), { categoryId: other }),
+      remove('budget.delete', later),
+      putBudget(first, { categoryId, endMonth: null }),
+    ]);
+    expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+      'applied',
+      'applied',
+      BUDGET_OVERLAP,
+      'applied',
+      BUDGET_OVERLAP,
+      'applied',
+      'applied',
+      'applied',
+    ]);
+  });
+
+  it('refuses a limit for a category of another space and one out of the limits', async () => {
+    const results = await push([
+      putBudget(randomUUID()),
+      putBudget(randomUUID(), { categoryId, fixedCents: 0 }),
+      putBudget(randomUUID(), { categoryId, endMonth: '2026-11' }),
+    ]);
+    expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+      CATEGORY_NOT_FOUND,
+      expect.any(String),
+      expect.any(String),
+    ]);
+    expect(results.every(({ status }) => status === 'rejected')).toBe(true);
+    expect((await pull()).budgets).toEqual([]);
+  });
+
+  it('keeps goals and limits within the whole of the incomes of a month', async () => {
+    const goalId = randomUUID();
+    const other = randomUUID();
+    const results = await push([
+      putCategory(other),
+      putGoal(goalId, { percentBps: 6000 }),
+      putBudget(randomUUID(), {
+        categoryId,
+        percentBps: 3000,
+        startMonth: '2027-02',
+      }),
+      putBudget(randomUUID(), { categoryId: other, percentBps: 2000 }),
+      putBudget(randomUUID(), {
+        categoryId: other,
+        percentBps: 2000,
+        endMonth: '2027-01',
+      }),
+      putGoal(goalId, { percentBps: 8000 }),
+      putGoal(randomUUID(), { percentBps: 0, fixedCents: 100 }),
+    ]);
+    expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+      'applied',
+      'applied',
+      'applied',
+      SHARE_OVER,
+      'applied',
+      SHARE_OVER,
+      'applied',
+    ]);
   });
 
   it('keeps an objective with its deposits, and edits both', async () => {

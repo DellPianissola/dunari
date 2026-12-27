@@ -1,6 +1,7 @@
 import { dateToMonth } from '../common/month';
 import type { Tx } from '../prisma/db';
 import type {
+  BudgetFields,
   ContributionFields,
   DepositFields,
   ExpenseFields,
@@ -40,6 +41,11 @@ export interface ContributionView extends ContributionFields {
   deleted: boolean;
 }
 
+export interface BudgetView extends BudgetFields {
+  id: string;
+  deleted: boolean;
+}
+
 export interface ObjectiveView extends ObjectiveFields {
   id: string;
   deleted: boolean;
@@ -62,6 +68,7 @@ export interface ChangeFeed {
   incomes: IncomeView[];
   goals: GoalView[];
   contributions: ContributionView[];
+  budgets: BudgetView[];
   objectives: ObjectiveView[];
   deposits: DepositView[];
   openingBalances: OpeningBalanceView[];
@@ -86,6 +93,7 @@ export async function readFeed(
     where: changed,
     ...order,
   });
+  const budgets = await tx.budget.findMany({ where: changed, ...order });
   const objectives = await tx.objective.findMany({
     where: changed,
     ...order,
@@ -146,6 +154,15 @@ export async function readFeed(
       month: dateToMonth(contribution.month),
       amountCents: contribution.amountCents,
       deleted: contribution.deletedAt !== null,
+    })),
+    budgets: budgets.map((budget) => ({
+      id: budget.id,
+      categoryId: budget.categoryId,
+      fixedCents: budget.fixedCents,
+      percentBps: budget.percentBps,
+      startMonth: dateToMonth(budget.startMonth),
+      endMonth: budget.endMonth ? dateToMonth(budget.endMonth) : null,
+      deleted: budget.deletedAt !== null,
     })),
     objectives: objectives.map((objective) => ({
       id: objective.id,

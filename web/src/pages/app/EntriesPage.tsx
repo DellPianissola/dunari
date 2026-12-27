@@ -19,6 +19,7 @@ import { Cents } from '../../components/Cents';
 import { MotionList } from '../../components/MotionList';
 import { Card } from '../../components/PageHeader';
 import { useEntryModal } from '../../components/useEntryModal';
+import { BudgetsCard } from './BudgetsCard';
 import { IncomesCard } from './IncomesCard';
 import {
   useFilteredSpace,
@@ -117,13 +118,16 @@ export function EntriesPage({ month, onMonth }: PeriodProps) {
             </MotionList>
           </Card>
 
-          <IncomesCard
-            month={month}
-            incomes={monthIncomes(incomes, month)}
-            space={space}
-            filtering={filteringIncomes}
-            onOpen={openIncome}
-          />
+          <div className="dunari-stack">
+            <IncomesCard
+              month={month}
+              incomes={monthIncomes(incomes, month)}
+              space={space}
+              filtering={filteringIncomes}
+              onOpen={openIncome}
+            />
+            <BudgetsCard month={month} />
+          </div>
         </div>
         {modal}
       </div>

@@ -9,12 +9,10 @@ import {
   goalsOfMonth,
   goalTargetCents,
   isPastEdit,
-  pastEditHint,
-  repeatOptions,
-  untilOptions,
 } from '@dunari/core/lib/goals';
 import { formatCents } from '@dunari/core/lib/money';
 import { monthLabel, monthOf, type YearMonth } from '@dunari/core/lib/month';
+import { shareRoom } from '@dunari/core/lib/incomeShare';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import {
   BORDER_WIDTH,
@@ -24,19 +22,8 @@ import {
   SPACING,
   useTheme,
 } from '../theme/theme';
-import {
-  AmountField,
-  EntryForm,
-  EntrySheet,
-  NameField,
-  useFormValues,
-} from './EntrySheet';
-import { MutedLine } from './Card';
-import { Choice } from './Choice';
-import { Explained } from './Explained';
-import { FieldCell, FieldRow } from './FieldRow';
-import { Select } from './Select';
-import { TextField } from './TextField';
+import { EntryForm, EntrySheet, NameField, useFormValues } from './EntrySheet';
+import { RepeatFields, RuleFields } from './RuleFields';
 
 interface Props {
   visible: boolean;
@@ -64,8 +51,13 @@ function GoalForm({ goal, month, onClose }: Omit<Props, 'visible'>) {
   const { values, set } = useFormValues(() =>
     goal ? goalFormOf(goal, month) : emptyGoalForm(month),
   );
-  const past = isPastEdit(goal, month, monthOf(new Date()));
-  const built = buildGoal(values, month, goal);
+  const past = isPastEdit(goal !== null, month, monthOf(new Date()));
+  const built = buildGoal(
+    values,
+    month,
+    goal,
+    shareRoom(ledger, month, { goalId: goal?.id }, past),
+  );
   const fields = 'fields' in built ? built.fields : null;
   const { incomeCents } = goalsOfMonth(ledger, month);
   const target = formatCents(fields ? goalTargetCents(fields, incomeCents) : 0);
@@ -83,43 +75,21 @@ function GoalForm({ goal, month, onClose }: Omit<Props, 'visible'>) {
         onChangeText={(name) => set({ name })}
         placeholder={GOAL_TEXTS.namePlaceholder}
       />
-      <Explained label={GOAL_TEXTS.rule} text={GOAL_TEXTS.ruleHint} />
-      <FieldRow>
-        <FieldCell>
-          <AmountField
-            label={GOAL_TEXTS.fixed}
-            value={values.fixed}
-            onChangeText={(fixed) => set({ fixed })}
-          />
-        </FieldCell>
-        <FieldCell>
-          <TextField
-            label={GOAL_TEXTS.percent}
-            placeholder={GOAL_TEXTS.percentPlaceholder}
-            keyboardType="decimal-pad"
-            value={values.percent}
-            onChangeText={(percent) => set({ percent })}
-          />
-        </FieldCell>
-      </FieldRow>
-      {past ? (
-        <MutedLine text={pastEditHint(month)} />
-      ) : (
-        <Choice
-          label={GOAL_TEXTS.repeat}
-          options={repeatOptions(month, goal)}
-          value={values.repeat}
-          onChange={(repeat) => set({ repeat })}
-        />
-      )}
-      {!past && values.repeat === 'UNTIL' ? (
-        <Select
-          label={GOAL_TEXTS.until}
-          options={untilOptions(month, values.until)}
-          value={values.until}
-          onChange={(until) => set({ until })}
-        />
-      ) : null}
+      <RuleFields
+        label={GOAL_TEXTS.rule}
+        hint={GOAL_TEXTS.ruleHint}
+        fixed={values.fixed}
+        percent={values.percent}
+        onChange={set}
+      />
+      <RepeatFields
+        month={month}
+        past={past}
+        original={goal}
+        repeat={values.repeat}
+        until={values.until}
+        onChange={set}
+      />
       <View
         style={[
           styles.preview,

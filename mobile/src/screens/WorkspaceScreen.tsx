@@ -2,11 +2,13 @@ import { type ReactNode, useState } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
 import type { GoalView, ObjectiveView } from '@dunari/contracts/ledger';
 import type { ExpenseView, IncomeView } from '@dunari/core/api/spaces';
+import type { BudgetRow } from '@dunari/core/lib/budgets';
 import { inYear, monthOf, yearOf } from '@dunari/core/lib/month';
 import { SCREENS, type ScreenKey } from '@dunari/core/lib/screens';
 import { LedgerFilterProvider } from '@dunari/core/sync/ledgerFilter';
 import { AccountSheet } from '../components/AccountSheet';
 import { AppHeader } from '../components/AppHeader';
+import { BudgetSheet } from '../components/BudgetSheet';
 import { BulkSheet } from '../components/BulkSheet';
 import { DepositSheet } from '../components/DepositSheet';
 import { EmailNag } from '../components/EmailNag';
@@ -33,6 +35,7 @@ export function WorkspaceScreen() {
   const expense = useEditing<ExpenseView>();
   const income = useEditing<IncomeView>();
   const goal = useEditing<GoalView>();
+  const budget = useEditing<BudgetRow>();
   const objective = useEditing<ObjectiveView>();
   const deposit = useEditing<ObjectiveView>();
   const opening = useEditing<never>();
@@ -53,6 +56,8 @@ export function WorkspaceScreen() {
         onEditIncome={income.edit}
         onEditExpense={expense.edit}
         onOpening={() => opening.edit(null)}
+        onAddBudget={() => budget.edit(null)}
+        onEditBudget={budget.edit}
       />
     ),
     entries: (
@@ -63,6 +68,8 @@ export function WorkspaceScreen() {
         onEditExpense={expense.edit}
         onAddIncome={() => income.edit(null)}
         onEditIncome={income.edit}
+        onAddBudget={() => budget.edit(null)}
+        onEditBudget={budget.edit}
       />
     ),
     year: (
@@ -115,6 +122,12 @@ export function WorkspaceScreen() {
         goal={goal.target}
         month={month}
         onClose={goal.close}
+      />
+      <BudgetSheet
+        visible={budget.open}
+        row={budget.target}
+        month={month}
+        onClose={budget.close}
       />
       <BulkSheet visible={bulk.open} month={month} onClose={bulk.close} />
       <ObjectiveSheet

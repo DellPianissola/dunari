@@ -5,6 +5,7 @@ import { monthToDate } from '../src/common/month';
 import { registerUser, type TestUser } from './auth-helper';
 import { createTestApp, type TestContext } from './e2e-app';
 import {
+  budgetFields,
   contributionFields,
   expenseFields,
   goalFields,
@@ -83,6 +84,27 @@ describe('ledger constraints in the database', () => {
           id: randomUUID(),
           spaceId: user.spaceId,
           month: monthToDate(month),
+          changeSeq: 1,
+        },
+      }),
+    );
+  };
+
+  const insertBudget = async (
+    over: Parameters<typeof budgetFields>[0] = {},
+  ) => {
+    const { startMonth, endMonth, ...fields } = budgetFields({
+      categoryId: await firstCategoryId(context.app, user),
+      ...over,
+    });
+    return withOwner((owner) =>
+      owner.budget.create({
+        data: {
+          ...fields,
+          id: randomUUID(),
+          spaceId: user.spaceId,
+          startMonth: monthToDate(startMonth),
+          endMonth: endMonth ? monthToDate(endMonth) : null,
           changeSeq: 1,
         },
       }),
@@ -199,6 +221,25 @@ describe('ledger constraints in the database', () => {
     ['an end before the start', { endMonth: '2026-11' }],
   ])('refuses a goal with %s', async (_, over) => {
     await expect(insertGoal(over)).rejects.toThrow();
+  });
+
+  it('accepts the edges of a limit', async () => {
+    await insertBudget({ fixedCents: 1, endMonth: '2026-12' });
+    await insertBudget({ fixedCents: limits.maxCents });
+    await insertBudget({
+      fixedCents: 0,
+      percentBps: goalLimits.maxPercentBps,
+    });
+  });
+
+  it.each<[string, Parameters<typeof budgetFields>[0]]>([
+    ['no target at all', { fixedCents: 0 }],
+    ['cents above the ceiling', { fixedCents: limits.maxCents + 1 }],
+    ['a share above the whole', { percentBps: goalLimits.maxPercentBps + 1 }],
+    ['an end before the start', { endMonth: '2026-11' }],
+    ['a category that does not exist', { categoryId: randomUUID() }],
+  ])('refuses a limit with %s', async (_, over) => {
+    await expect(insertBudget(over)).rejects.toThrow();
   });
 
   it.each([0, limits.maxCents + 1])(

@@ -173,3 +173,12 @@ export function CategoryBadge({
     </span>
   );
 }
+
+export function categoryChoices(categories: CategoryView[]) {
+  return categories.map((category) => ({
+    value: category.id,
+    label: category.name,
+    tone: colorOf(category),
+    icon: <CategoryIcon category={category} size={ICON_SIZE.sm} />,
+  }));
+}

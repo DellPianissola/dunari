@@ -19,6 +19,7 @@ renumerada.
 | [0010](0010-landing-cadastro-e-modelo-de-venda.md) | Landing, cadastro e modelo de venda | Parcial: landing, páginas legais e porta de acesso feitas, a validar; faltam a revisão do texto legal e a cobrança na web |
 | [0011](0011-infra-deploy-e-backup.md) | Infra, deploy e backup | Parcial: backup, ensaio e monitor escritos e testados; 1.0.0 no ar; falta ligar o backup em produção |
 | [0012](0012-importacao-de-planilha-e-lancamento-em-lote.md) | Importação de planilha e lançamento em lote | Parcial: importação na web e lote na web e no app, a validar; há perguntas em aberto |
+| [0013](0013-orcamento-por-categoria.md) | Orçamento por categoria | Implementada na web e no app, a validar pelo dono; há pergunta em aberto |
 
 Situações: **Proposta** · **Aceita** (decidida, sem código a escrever) · **A implementar** ·
 **Parcial** (diz o que falta) · **Implementada** · **Por gatilho** · **Substituída pela NNNN**.

@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type {
+  BudgetFields,
   CategoryFields,
   ChangeOperation,
   ContributionFields,
@@ -61,6 +62,17 @@ export function contributionFields(
   };
 }
 
+export function budgetFields(over: Partial<BudgetFields> = {}): BudgetFields {
+  return {
+    categoryId: randomUUID(),
+    fixedCents: 80000,
+    percentBps: 0,
+    startMonth: '2026-12',
+    endMonth: null,
+    ...over,
+  };
+}
+
 export function objectiveFields(
   over: Partial<ObjectiveFields> = {},
 ): ObjectiveFields {
@@ -108,6 +120,16 @@ export const putContribution = (
   type: 'contribution.put',
   id,
   data: contributionFields(over),
+});
+
+export const putBudget = (
+  id: string,
+  over: Partial<BudgetFields> = {},
+): ChangeOperation => ({
+  opId: randomUUID(),
+  type: 'budget.put',
+  id,
+  data: budgetFields(over),
 });
 
 export const putObjective = (

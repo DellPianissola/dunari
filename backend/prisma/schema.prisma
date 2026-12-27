@@ -79,6 +79,7 @@ model Space {
   expenses      Expense[]
   incomes       Income[]
   goals         Goal[]
+  budgets       Budget[]
   contributions GoalContribution[]
   objectives    Objective[]
   deposits      ObjectiveDeposit[]
@@ -132,6 +133,7 @@ model Category {
 
   space    Space     @relation(fields: [spaceId], references: [id], onDelete: Cascade)
   expenses Expense[]
+  budgets  Budget[]
 
   @@index([spaceId, changeSeq])
   @@map("categories")
@@ -211,6 +213,26 @@ model GoalContribution {
   @@index([spaceId, changeSeq])
   @@index([goalId])
   @@map("goal_contributions")
+}
+
+// The CHECK constraints on budgets live only in the migration.
+model Budget {
+  id          String    @id @db.Uuid
+  spaceId     String    @map("space_id") @db.Uuid
+  categoryId  String    @map("category_id") @db.Uuid
+  fixedCents  Int       @map("fixed_cents")
+  percentBps  Int       @map("percent_bps")
+  startMonth  DateTime  @map("start_month") @db.Date
+  endMonth    DateTime? @map("end_month") @db.Date
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz
+  changeSeq   Int       @map("change_seq")
+
+  space    Space    @relation(fields: [spaceId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@index([spaceId, changeSeq])
+  @@index([categoryId])
+  @@map("budgets")
 }
 
 // The CHECK constraints on the three models below live only in the migrations.

@@ -1,4 +1,5 @@
 import type {
+  BudgetView,
   CategoryView,
   ChangeFeed,
   ChangeOperation,
@@ -67,6 +68,7 @@ class FakeServer implements SpaceTransport {
   categories = new Map<string, Sequenced<CategoryView>>();
   goals = new Map<string, Sequenced<GoalView>>();
   contributions = new Map<string, Sequenced<ContributionView>>();
+  budgets = new Map<string, Sequenced<BudgetView>>();
   objectives = new Map<string, Sequenced<ObjectiveView>>();
   deposits = new Map<string, Sequenced<DepositView>>();
   openings = new Map<string, Sequenced<OpeningBalanceView>>();
@@ -97,6 +99,7 @@ class FakeServer implements SpaceTransport {
       incomes: after(this.incomes),
       goals: after(this.goals),
       contributions: after(this.contributions),
+      budgets: after(this.budgets),
       objectives: after(this.objectives),
       deposits: after(this.deposits),
       openingBalances: after(this.openings),
@@ -157,6 +160,12 @@ class FakeServer implements SpaceTransport {
         break;
       case 'contribution.delete':
         this.bury(this.contributions, id);
+        break;
+      case 'budget.put':
+        this.budgets.set(id, { ...operation.data, id, deleted: false, seq });
+        break;
+      case 'budget.delete':
+        this.bury(this.budgets, id);
         break;
       case 'objective.put':
         if (operation.data.featured) {
@@ -505,6 +514,25 @@ describe('SpaceStore beyond expenses and incomes', () => {
     });
   });
 
+  it('shows a limit before the server answers and drops it when removed', async () => {
+    const data = {
+      categoryId: 'home',
+      fixedCents: 80000,
+      percentBps: 0,
+      startMonth: '2026-12',
+      endMonth: null,
+    };
+    server.down = true;
+    await store.apply([{ type: 'budget.put', id: 'b', data }]);
+    expect(store.getSnapshot().budgets).toEqual([
+      { ...data, id: 'b', deleted: false },
+    ]);
+
+    server.down = false;
+    await store.apply([{ type: 'budget.delete', id: 'b' }]);
+    expect(store.getSnapshot()).toMatchObject({ pending: 0, budgets: [] });
+  });
+
   it('shows goals and what was put in them before the server answers', async () => {
     server.down = true;
     await store.apply([
@@ -747,6 +775,7 @@ describe('SpaceStore on a device', () => {
     expect(second.getSnapshot()).toMatchObject({
       status: 'idle',
       expenses: [{ id: 'a' }],
+      budgets: [],
       objectives: [],
       deposits: [],
       openingBalances: [],
@@ -867,6 +896,7 @@ describe('one featured objective and one opening balance (shared/objectives.json
       incomes: [],
       goals: [],
       contributions: [],
+      budgets: [],
       objectives: [],
       deposits: [],
       openingBalances: [],

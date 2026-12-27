@@ -65,6 +65,14 @@ export interface ContributionFields {
   amountCents: number;
 }
 
+export interface BudgetFields {
+  categoryId: string;
+  fixedCents: number;
+  percentBps: number;
+  startMonth: string;
+  endMonth: string | null;
+}
+
 export interface ObjectiveFields {
   name: string;
   targetCents: number;
@@ -92,6 +100,8 @@ export type ChangeOperation = { opId: string } & (
   | { type: 'goal.delete'; id: string }
   | { type: 'contribution.put'; id: string; data: ContributionFields }
   | { type: 'contribution.delete'; id: string }
+  | { type: 'budget.put'; id: string; data: BudgetFields }
+  | { type: 'budget.delete'; id: string }
   | { type: 'objective.put'; id: string; data: ObjectiveFields }
   | { type: 'objective.delete'; id: string }
   | { type: 'deposit.put'; id: string; data: DepositFields }
@@ -218,10 +228,27 @@ export function categoryViolation(data: Raw): string | null {
   );
 }
 
-export function goalViolation(data: Raw): string | null {
-  const { fixedCents, percentBps, startMonth, endMonth } = data;
+function spanViolation({ startMonth, endMonth }: Raw): string | null {
+  if (!isYearMonth(startMonth)) return 'Mês inválido.';
+  return endMonth === null || (isYearMonth(endMonth) && endMonth >= startMonth)
+    ? null
+    : 'O fim precisa ser no mês de início ou depois.';
+}
+
+export function budgetViolation(data: Raw): string | null {
   return (
-    nameViolation(data.name) ??
+    (isUuid(data.categoryId) ? null : 'Escolha uma categoria.') ??
+    ruleViolation(data) ??
+    spanViolation(data)
+  );
+}
+
+export function goalViolation(data: Raw): string | null {
+  return nameViolation(data.name) ?? ruleViolation(data) ?? spanViolation(data);
+}
+
+function ruleViolation({ fixedCents, percentBps }: Raw): string | null {
+  return (
     (intBetween(fixedCents, 0, LEDGER_LIMITS.maxCents)
       ? null
       : 'Valor fixo inválido.') ??
@@ -230,12 +257,7 @@ export function goalViolation(data: Raw): string | null {
       : 'A parte das entradas vai de 0 a 100%.') ??
     (fixedCents === 0 && percentBps === 0
       ? 'Informe um valor fixo ou uma parte das entradas.'
-      : null) ??
-    (isYearMonth(startMonth) ? null : 'Mês inválido.') ??
-    (endMonth === null ||
-    (isYearMonth(endMonth) && endMonth >= (startMonth as string))
-      ? null
-      : 'O fim precisa ser no mês de início ou depois.')
+      : null)
   );
 }
 
@@ -318,6 +340,16 @@ function goalFields(data: Raw): GoalFields {
   };
 }
 
+function budgetFields(data: Raw): BudgetFields {
+  return {
+    categoryId: data.categoryId as string,
+    fixedCents: data.fixedCents as number,
+    percentBps: data.percentBps as number,
+    startMonth: data.startMonth as string,
+    endMonth: data.endMonth as string | null,
+  };
+}
+
 function contributionFields(data: Raw): ContributionFields {
   return {
     goalId: data.goalId as string,
@@ -349,15 +381,53 @@ function openingFields(data: Raw): OpeningBalanceFields {
   };
 }
 
-export function goalCoversMonth(
-  goal: Pick<GoalFields, 'startMonth' | 'endMonth'>,
-  month: string,
-): boolean {
+export type Span = Pick<GoalFields, 'startMonth' | 'endMonth'>;
+
+export function goalCoversMonth(goal: Span, month: string): boolean {
   return (
     month >= goal.startMonth &&
     (goal.endMonth === null || month <= goal.endMonth)
   );
 }
+
+const reaches = (span: Span, month: string): boolean =>
+  span.endMonth === null || span.endMonth >= month;
+
+export const spansOverlap = (a: Span, b: Span): boolean =>
+  reaches(a, b.startMonth) && reaches(b, a.startMonth);
+
+export type Share = Span & Pick<GoalFields, 'percentBps'>;
+
+export function sharePeakBps(span: Span, others: Share[]): number {
+  const live = others.filter(
+    (other) => other.percentBps > 0 && spansOverlap(other, span),
+  );
+  const months = [
+    span.startMonth,
+    ...live.map((other) => other.startMonth),
+  ].filter((month) => month >= span.startMonth);
+  return Math.max(
+    ...months.map((month) =>
+      live
+        .filter((other) => other.startMonth <= month && reaches(other, month))
+        .reduce((total, other) => total + other.percentBps, 0),
+    ),
+  );
+}
+
+const within = (inner: Span, outer: Span): boolean =>
+  inner.startMonth >= outer.startMonth &&
+  (outer.endMonth === null ||
+    (inner.endMonth !== null && inner.endMonth <= outer.endMonth));
+
+export const addsShare = (fields: Share, previous: Share | null): boolean =>
+  fields.percentBps > 0 &&
+  (previous === null ||
+    fields.percentBps > previous.percentBps ||
+    !within(fields, previous));
+
+export const overShare = (fields: Share, others: Share[]): boolean =>
+  fields.percentBps + sharePeakBps(fields, others) > GOAL_LIMITS.maxPercentBps;
 
 type PutOperation = Extract<ChangeOperation, { data: unknown }>;
 type PutType = PutOperation['type'];
@@ -395,6 +465,10 @@ const PUTS: { [T in PutType]: PutParser<T> } = {
       data: contributionFields(data),
     }),
   },
+  'budget.put': {
+    violation: budgetViolation,
+    body: (data) => ({ type: 'budget.put', data: budgetFields(data) }),
+  },
   'objective.put': {
     violation: objectiveViolation,
     body: (data) => ({ type: 'objective.put', data: objectiveFields(data) }),
@@ -428,6 +502,7 @@ export function parseOperation(raw: unknown): ParsedOperation {
     case 'income.delete':
     case 'goal.delete':
     case 'contribution.delete':
+    case 'budget.delete':
     case 'objective.delete':
     case 'deposit.delete':
     case 'opening.delete':

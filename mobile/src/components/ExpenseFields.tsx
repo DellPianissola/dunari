@@ -2,11 +2,7 @@ import { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { ExpenseView } from '@dunari/core/api/spaces';
 import { BULK_TEXTS } from '@dunari/core/lib/bulkEntries';
-import {
-  categoryColorKey,
-  categoryIconKey,
-  offeredCategories,
-} from '@dunari/core/lib/categories';
+import { offeredCategories } from '@dunari/core/lib/categories';
 import {
   amountLabel,
   asksFirstInstallment,
@@ -16,8 +12,8 @@ import {
 } from '@dunari/core/lib/entryForms';
 import { isShared, spenderOptions } from '@dunari/core/lib/ledger';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
-import { categoryHex, SPACING, useTheme } from '../theme/theme';
-import { CATEGORY_ICON_NAMES } from './categoryIcons';
+import { SPACING, useTheme } from '../theme/theme';
+import { categoryOptions } from './categoryIcons';
 import { AmountField, NameField } from './EntrySheet';
 import { FieldCell, FieldRow } from './FieldRow';
 import { Flow } from './Flow';
@@ -62,13 +58,9 @@ export function ExpenseFields({ values, set, expense, autoFocus }: Props) {
           <FieldCell wide>
             <Select
               label={ENTRY_TEXTS.category}
-              options={offeredCategories(categories, values.categoryId).map(
-                (category) => ({
-                  value: category.id,
-                  label: category.name,
-                  icon: CATEGORY_ICON_NAMES[categoryIconKey(category.icon)],
-                  tone: categoryHex(categoryColorKey(category.color), theme),
-                }),
+              options={categoryOptions(
+                offeredCategories(categories, values.categoryId),
+                theme,
               )}
               value={values.categoryId}
               onChange={(categoryId) => set({ categoryId })}

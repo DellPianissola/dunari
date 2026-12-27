@@ -18,6 +18,7 @@ import {
   type YearMonth,
   yearOf,
 } from './month';
+import type { ShareRoom } from './spans';
 import { counted } from './text';
 
 export const GOAL_TEXTS = {
@@ -119,7 +120,7 @@ export const coverage = (doneCents: number, targetCents: number): number =>
     ? 0
     : Math.min(100, Math.floor((doneCents * 100) / targetCents));
 
-function incomeCentsIn(incomes: IncomeView[], month: YearMonth): number {
+export function incomeCentsIn(incomes: IncomeView[], month: YearMonth): number {
   return monthIncomes(incomes, month).reduce(
     (total, income) => total + income.amountCents,
     0,
@@ -222,7 +223,7 @@ export function yearGoals(
   }));
 }
 
-function percentText(percentBps: number): string {
+export function percentText(percentBps: number): string {
   const whole = Math.floor(percentBps / BPS_PER_PERCENT);
   const fraction = percentBps % BPS_PER_PERCENT;
   if (fraction === 0) return String(whole);
@@ -268,7 +269,10 @@ export function emptyGoalForm(month: YearMonth): GoalFormValues {
   };
 }
 
-function repeatOf(goal: GoalView, month: YearMonth): GoalRepeat {
+export function repeatOf(
+  goal: Pick<GoalFields, 'endMonth'>,
+  month: YearMonth,
+): GoalRepeat {
   if (goal.endMonth === null) return 'ALWAYS';
   return goal.endMonth === month ? 'ONCE' : 'UNTIL';
 }
@@ -287,7 +291,7 @@ export function goalFormOf(goal: GoalView, month: YearMonth): GoalFormValues {
 
 export function repeatOptions(
   month: YearMonth,
-  original: GoalView | null,
+  original: Pick<GoalFields, 'startMonth'> | null,
 ): { value: GoalRepeat; label: string }[] {
   const running = original !== null && original.startMonth < month;
   return [
@@ -310,10 +314,10 @@ export function untilOptions(
 }
 
 export const isPastEdit = (
-  goal: GoalView | null,
+  editing: boolean,
   month: YearMonth,
   today: YearMonth,
-): boolean => goal !== null && month < today;
+): boolean => editing && month < today;
 
 export const pastEditHint = (month: YearMonth): string =>
   `O valor muda só em ${monthLabel(month).toLowerCase()}. Os outros meses ficam como estão.`;
@@ -336,18 +340,39 @@ function parsePercentBps(text: string): number | null {
   return bps > 0 && bps <= GOAL_LIMITS.maxPercentBps ? bps : null;
 }
 
-function endOf(
-  { repeat, until }: GoalFormValues,
+export function endOf(
+  { repeat, until }: Pick<GoalFormValues, 'repeat' | 'until'>,
   month: YearMonth,
 ): YearMonth | null {
   if (repeat === 'ALWAYS') return null;
   return repeat === 'ONCE' ? month : until;
 }
 
+export type GoalRule = Pick<GoalFields, 'fixedCents' | 'percentBps'>;
+
+export function buildRule(
+  values: Pick<GoalFormValues, 'fixed' | 'percent'>,
+  none: string,
+  roomBps: number = GOAL_LIMITS.maxPercentBps,
+): Built<GoalRule> {
+  const asksFixed = values.fixed.trim() !== '';
+  const asksPercent = values.percent.trim() !== '';
+  if (!asksFixed && !asksPercent) return { missing: none };
+  const fixedCents = asksFixed ? parseCents(values.fixed) : 0;
+  if (fixedCents === null) return { missing: 'Valor fixo inválido' };
+  const percentBps = asksPercent ? parsePercentBps(values.percent) : 0;
+  if (percentBps === null)
+    return { missing: 'Parte das entradas entre 0,01 e 100' };
+  if (percentBps > roomBps)
+    return { missing: `Só restam ${percentLabel(roomBps)} das entradas` };
+  return { fields: { fixedCents, percentBps } };
+}
+
 export function buildGoal(
   values: GoalFormValues,
   month: YearMonth,
   original: GoalView | null = null,
+  room?: ShareRoom,
 ): Built<GoalFields> {
   const name = values.name.trim();
   if (!name) return { missing: 'Informe o nome' };
@@ -356,21 +381,15 @@ export function buildGoal(
       missing: `Nome com até ${LEDGER_LIMITS.nameMaxLength} caracteres`,
     };
   }
-  const asksFixed = values.fixed.trim() !== '';
-  const asksPercent = values.percent.trim() !== '';
-  if (!asksFixed && !asksPercent) return { missing: 'Informe quanto por mês' };
-  const fixedCents = asksFixed ? parseCents(values.fixed) : 0;
-  if (fixedCents === null) return { missing: 'Valor fixo inválido' };
-  const percentBps = asksPercent ? parsePercentBps(values.percent) : 0;
-  if (percentBps === null)
-    return { missing: 'Parte das entradas entre 0,01 e 100' };
+  const endMonth = endOf(values, month);
+  const rule = buildRule(values, 'Informe quanto por mês', room?.(endMonth));
+  if ('missing' in rule) return rule;
   return {
     fields: {
       name,
-      fixedCents,
-      percentBps,
+      ...rule.fields,
       startMonth: original?.startMonth ?? month,
-      endMonth: endOf(values, month),
+      endMonth,
     },
   };
 }

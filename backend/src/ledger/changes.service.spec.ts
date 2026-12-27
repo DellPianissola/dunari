@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Logger, NotFoundException } from '@nestjs/common';
 import shared from '../../../shared/categories.json';
 import {
+  putBudget,
   putCategory,
   putContribution,
   putDeposit,
@@ -14,6 +15,8 @@ import {
 } from '../../test/ledger-fixtures';
 import type { Db, Tx } from '../prisma/db';
 import {
+  BUDGET_OVERLAP,
+  SHARE_OVER,
   CATEGORY_LAST_ACTIVE,
   CATEGORY_NAME_TAKEN,
   CATEGORY_NOT_FOUND,
@@ -55,6 +58,7 @@ function fakeTx() {
       findFirst: jest.fn().mockResolvedValue({ id: randomUUID() }),
       aggregate: jest.fn().mockResolvedValue({ _max: { position: 9 } }),
     },
+    budget: syncedTable(),
     goal: syncedTable(),
     goalContribution: syncedTable(),
     objective: syncedTable(),
@@ -251,6 +255,100 @@ describe('ChangesService', () => {
       });
     },
   );
+
+  it('keeps a limit for a live category of the space', async () => {
+    const categoryId = randomUUID();
+    const operation = putBudget(randomUUID(), {
+      categoryId,
+      endMonth: '2027-02',
+    });
+    expect(await push([operation])).toMatchObject([{ status: 'applied' }]);
+    expect(tx.category.findFirst).toHaveBeenCalledWith({
+      where: { id: categoryId, spaceId: SPACE, deletedAt: null },
+      select: { id: true },
+    });
+    expect(tx.budget.createMany).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({
+          id: operation.id,
+          spaceId: SPACE,
+          startMonth: DECEMBER,
+          endMonth: new Date('2027-02-01T00:00:00.000Z'),
+        }),
+      ],
+      skipDuplicates: true,
+    });
+  });
+
+  it('refuses a limit for a category it cannot see', async () => {
+    tx.category.findFirst.mockResolvedValue(null);
+    expect(await push([putBudget(randomUUID())])).toMatchObject([
+      { status: 'rejected', reason: CATEGORY_NOT_FOUND },
+    ]);
+    expect(tx.budget.createMany).not.toHaveBeenCalled();
+  });
+
+  it('refuses a limit that crosses another of the same category', async () => {
+    const categoryId = randomUUID();
+    const operation = putBudget(randomUUID(), { categoryId });
+    tx.budget.findMany.mockResolvedValue([
+      { startMonth: new Date('2027-03-01T00:00:00.000Z'), endMonth: null },
+    ]);
+    expect(await push([operation])).toMatchObject([
+      { status: 'rejected', reason: BUDGET_OVERLAP },
+    ]);
+    expect(tx.budget.findMany).toHaveBeenCalledWith({
+      where: {
+        spaceId: SPACE,
+        categoryId,
+        id: { not: operation.id },
+        deletedAt: null,
+      },
+      select: { startMonth: true, endMonth: true },
+    });
+    expect(tx.budget.createMany).not.toHaveBeenCalled();
+  });
+
+  it('refuses a share of the incomes that goals and limits already took', async () => {
+    const taken = (percentBps: number) => [
+      { percentBps, startMonth: DECEMBER, endMonth: null },
+    ];
+    tx.goal.findMany.mockResolvedValue(taken(6000));
+    tx.budget.findMany.mockResolvedValue(taken(3500));
+    const goal = putGoal(randomUUID(), { percentBps: 1000 });
+
+    expect(await push([goal])).toMatchObject([
+      { status: 'rejected', reason: SHARE_OVER },
+    ]);
+    expect(tx.goal.findMany).toHaveBeenCalledWith({
+      where: {
+        spaceId: SPACE,
+        id: { not: goal.id },
+        deletedAt: null,
+        percentBps: { gt: 0 },
+      },
+      select: { percentBps: true, startMonth: true, endMonth: true },
+    });
+
+    tx.goal.findFirst.mockResolvedValue({ deletedAt: null, ...taken(1000)[0] });
+    expect(
+      await push([putGoal(goal.id, { percentBps: 1000, endMonth: '2027-03' })]),
+    ).toMatchObject([{ status: 'applied' }]);
+    tx.goal.findFirst.mockResolvedValue(null);
+
+    tx.budget.findMany.mockResolvedValue(taken(3000));
+    expect(
+      await push([putGoal(randomUUID(), { percentBps: 1000 })]),
+    ).toMatchObject([{ status: 'applied' }]);
+  });
+
+  it('keeps a limit that ends before the next one starts', async () => {
+    tx.budget.findMany.mockResolvedValue([
+      { startMonth: new Date('2027-03-01T00:00:00.000Z'), endMonth: null },
+    ]);
+    const closed = putBudget(randomUUID(), { endMonth: '2027-02' });
+    expect(await push([closed])).toMatchObject([{ status: 'applied' }]);
+  });
 
   it('creates a goal and refuses an amount for a goal it cannot see', async () => {
     const goal = putGoal(randomUUID());

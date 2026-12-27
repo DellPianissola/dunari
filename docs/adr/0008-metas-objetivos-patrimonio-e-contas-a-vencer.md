@@ -26,6 +26,7 @@ especificação.
 - O valor do mês é **fixo + parte das entradas**: `fixedCents` mais `percentBps` (pontos-base,
   0 a 10000) da soma das entradas do mês. Vale um, o outro ou os dois; pelo menos um é maior
   que zero. A parte das entradas arredonda para o centavo mais próximo, em conta de inteiros.
+  As partes das metas e dos limites por categoria somam no máximo 100% em cada mês (ADR 0013).
 - Mudar o valor a partir de um mês **não reescreve o passado**: a meta antiga
   termina no mês anterior e nasce outra a partir dali, levando o que já foi guardado daquele mês
   em diante. Mudar só o nome reescreve a mesma linha. Encurtar a duração apaga o que foi
