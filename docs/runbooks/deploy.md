@@ -11,8 +11,8 @@ abrir a outras pessoas.
    mobile, infra).
 3. O merge na `main` dispara `deploy.yml`: roda os checks de novo e, se a variável
    `DEPLOY_ENABLED` do repositório for `true`, entra na VPS por SSH e roda `infra/deploy.sh`.
-4. Na mesma execução, depois dos mesmos checks e ao lado do deploy, `release-app.yml` gera o pacote
-   do Android se o merge troca a versão do app ([lojas.md](lojas.md)).
+4. Na mesma execução, depois do deploy, `release-app.yml` pergunta ao EAS o que a versão do app
+   ainda precisa e gera ou envia o pacote do Android ([lojas.md](lojas.md)).
 
 Os checks rodam duas vezes de propósito: sem proteção de branch o GitHub deixa mergear PR
 vermelha, e o que impede código sem verificação de chegar à produção é o `needs: [checks]`.
