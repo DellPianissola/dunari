@@ -50,7 +50,8 @@ Feita em parte em 2026-12-21, sem conferir no navegador nem num aparelho.
 
 - Convite, resgate, troca de espaço, saída, remoção de membro e troca de dono (ADR 0004).
 - "Quem gastou" por membro e filtro por pessoa; quem saiu vira "Ex-membro".
-- **Falta**: canal SSE por espaço (ADR 0006) e o link do convite para a web.
+- Link do convite para a web (ADR 0004). Feito em 2026-12-26.
+- **Falta**: canal SSE por espaço (ADR 0006).
 
 ## Fase 4 — Metas e horizonte
 
@@ -62,6 +63,15 @@ Adiantada em parte em 2026-12-20, a pedido do dono.
 - Lançar vários gastos de uma vez e importar a planilha `.xlsx` (ADR 0012). Feito na web; a
   importação foi conferida no navegador até a revisão, sem gravar. O lote no app foi feito em
   2026-12-21, sem conferir num aparelho; a importação fica só na web.
+- Planilha modelo para baixar na importação (ADR 0012). Feito em 2026-12-26.
+- Limite de gasto por categoria, fixo ou em parte das entradas, com vigência, na Visão mensal
+  e em Lançamentos (ADR 0013). Feito na web e no app em 2026-12-26; na web, conferido no
+  navegador; falta num aparelho.
+- Pago com: conta ou cartão no gasto, com dono e dia de fechamento, criados na hora pelo
+  próprio campo, total por cada um na Visão mensal e filtro em Lançamentos (ADR 0014). Feito na
+  web e no app em 2026-12-27; na web, conferido no navegador; falta num aparelho.
+- Importar extrato OFX ou CSV para a grade de novos gastos (ADR 0015, proposta). Feito na web
+  em 2026-12-27, por conta própria; a validar pelo dono.
 - Criar, editar e arquivar categorias (ADR 0007). Feito na web e no app em 2026-12-21, sem
   conferir no navegador nem num aparelho.
 - Objetivos com aportes e saldo inicial (ADR 0008). Feito na web e no app em 2026-12-21,
@@ -81,8 +91,9 @@ teste interno do Google Play.
   descartáveis (`docs/runbooks/backup.md`).
 - Perfis de build, ícones e workflow das lojas (`docs/runbooks/lojas.md`). Primeiro build
   Android gerado.
+- Guia da Visão mensal na web (ADR 0009). Feito em 2026-12-26. Falta o do app.
 - **Falta, e depende do dono**: bucket e chave do backup, ensaio com backup real, revisão do
-  texto legal, aprovação do traçado da marca, preço do app (ADR 0010) e a publicação nas lojas.
+  texto legal, aprovação do traçado da marca e a publicação nas lojas. O app é gratuito (ADR 0010).
 
 ## Depois
 

@@ -4,11 +4,18 @@ import type {
   ExpenseView,
   IncomeFields,
   IncomeView,
+  PaymentMethodView,
 } from '@dunari/contracts/ledger';
 import { EVERYONE, LEDGER_TEXTS } from './ledger';
 import { LEDGER_LIMITS } from './limits';
 import { CURRENCY, formatAmount, parseCents } from './money';
-import { addMonths, type YearMonth } from './month';
+import { addMonths, monthName, type YearMonth, yearOf } from './month';
+import {
+  closesStatement,
+  methodOf,
+  PAYMENT_TEXTS,
+  statementShift,
+} from './paymentMethods';
 
 export const NAME_MAX_LENGTH = LEDGER_LIMITS.nameMaxLength;
 
@@ -48,6 +55,7 @@ export interface ExpenseFormValues {
   amount: string;
   name: string;
   categoryId: string | null;
+  paidWithId: string | null;
   spentBy: string;
   kind: ExpenseKind;
   installments: string;
@@ -73,6 +81,7 @@ export function emptyExpenseForm(): ExpenseFormValues {
     amount: '',
     name: '',
     categoryId: null,
+    paidWithId: null,
     spentBy: EVERYONE,
     kind: 'ONE_OFF',
     installments: '2',
@@ -86,6 +95,7 @@ export function expenseFormOf(expense: ExpenseView): ExpenseFormValues {
     amount: formatAmount(expense.totalCents),
     name: expense.name,
     categoryId: expense.categoryId,
+    paidWithId: expense.paidWithId ?? null,
     spentBy: expense.spentById ?? EVERYONE,
     kind: expense.kind,
     installments: String(expense.installments ?? 2),
@@ -163,6 +173,7 @@ export function buildExpense(
   values: ExpenseFormValues,
   month: YearMonth,
   original: ExpenseView | null = null,
+  methods: PaymentMethodView[] = [],
 ): Built<ExpenseFields> {
   const totalCents = parseCents(values.amount);
   if (totalCents === null) return { missing: 'Informe o valor' };
@@ -183,22 +194,58 @@ export function buildExpense(
       : { fields: { installments: null, firstInstallment: null } };
   if ('missing' in plan) return plan;
 
+  const asked =
+    !original ||
+    day !== original.day ||
+    values.paidWithId !== (original.paidWithId ?? null);
+  const afterClosing = asked
+    ? statementShift(
+        day,
+        methodOf(methods, values.paidWithId)?.closingDay ?? null,
+      ) === 1
+    : original.afterClosing;
+  const moved = Number(afterClosing) - Number(original?.afterClosing ?? false);
+  const endMonth =
+    values.kind === 'RECURRING' && original?.kind === 'RECURRING'
+      ? original.endMonth
+      : null;
+
   return {
     fields: {
       name,
       categoryId: values.categoryId,
       spentById: values.spentBy === EVERYONE ? null : values.spentBy,
-      startMonth: original?.startMonth ?? month,
+      startMonth: addMonths(original?.startMonth ?? month, moved),
       day,
       kind: values.kind,
       totalCents,
       ...plan.fields,
-      endMonth:
-        values.kind === 'RECURRING' && original?.kind === 'RECURRING'
-          ? original.endMonth
-          : null,
+      endMonth: endMonth && addMonths(endMonth, moved),
+      paidWithId: values.paidWithId,
+      afterClosing,
     },
   };
+}
+
+export function dayLabel(
+  methods: PaymentMethodView[],
+  paidWithId: string | null,
+): string {
+  return closesStatement(methods, paidWithId)
+    ? PAYMENT_TEXTS.purchaseDay
+    : ENTRY_TEXTS.day;
+}
+
+export function statementNote(
+  built: Built<ExpenseFields>,
+  month: YearMonth,
+  original: ExpenseView | null,
+): string | null {
+  if ('missing' in built) return null;
+  const { startMonth } = built.fields;
+  return startMonth === (original?.startMonth ?? month)
+    ? null
+    : `Entra em ${monthName(startMonth).toLowerCase()} de ${yearOf(startMonth)}`;
 }
 
 export function fieldsOf<Row extends { id: string; deleted: boolean }>(

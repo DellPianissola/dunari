@@ -10,7 +10,6 @@ import { ExpenseRow } from './ExpenseRow';
 import { Flow } from './Flow';
 import { Fold } from './Fold';
 import { FoldHeading } from './FoldHeading';
-import { useFold } from './useFold';
 
 interface Props {
   group: EntryGroup;
@@ -30,9 +29,9 @@ export function ExpenseGroup({
   onEdit,
 }: Props) {
   const { colors } = useTheme();
-  const { categories, space } = useFilteredSpace();
+  const filtered = useFilteredSpace();
+  const { space } = filtered;
   const open = !titled || !folded;
-  const { toggle, fold } = useFold(open, onToggle);
 
   return (
     <>
@@ -41,19 +40,19 @@ export function ExpenseGroup({
           title={group.label}
           aside={formatCents(group.cents)}
           open={open}
-          onToggle={toggle}
+          onToggle={onToggle}
           style={[styles.heading, { backgroundColor: colors.surfaceRaised }]}
           textStyle={styles.text}
         />
       ) : null}
-      <Fold {...fold}>
+      <Fold open={open}>
         <Flow order={month}>
           {group.entries.map((entry, index) => (
             <ExpenseRow
               key={entry.expense.id}
               entry={entry}
               day={entryDay(entry, month)}
-              caption={entryDetails(entry, categories, space, {
+              caption={entryDetails(entry, filtered, space, {
                 grouped: titled,
               })}
               divided={index > 0}

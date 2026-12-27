@@ -2,20 +2,26 @@ import { type FormEvent, useState } from 'react';
 import { Button, TextInput } from '@mantine/core';
 import { redeemInvite } from '@dunari/core/api/spaces';
 import { useRequest } from '@dunari/core/api/useRequest';
-import { MEMBER_TEXTS, normalizeInviteCode } from '@dunari/core/lib/members';
+import {
+  MEMBER_TEXTS,
+  normalizeInviteCode,
+  writtenCode,
+} from '@dunari/core/lib/members';
 import { useSpaces } from '@dunari/core/sync/SpaceContext';
 import { webConfig } from '../runtime';
 import { Problem } from './Problem';
 
 export function JoinSpace({
   blocked,
+  invite,
   onClose,
 }: {
   blocked: boolean;
+  invite?: string | null;
   onClose(): void;
 }) {
   const { switchSpace } = useSpaces();
-  const [value, setValue] = useState('');
+  const [value, setValue] = useState(invite ? writtenCode(invite) : '');
   const { busy, error, run } = useRequest();
   const code = normalizeInviteCode(value);
 
@@ -33,9 +39,9 @@ export function JoinSpace({
   return (
     <section aria-label={MEMBER_TEXTS.join}>
       <p className="dunari-eyebrow">{MEMBER_TEXTS.join}</p>
-      <form className="dunari-form" onSubmit={submit} noValidate>
+      <form className="dunari-join" onSubmit={submit} noValidate>
         <TextInput
-          label={MEMBER_TEXTS.code}
+          aria-label={MEMBER_TEXTS.code}
           placeholder={MEMBER_TEXTS.codePlaceholder}
           size="md"
           autoCapitalize="characters"
@@ -44,13 +50,16 @@ export function JoinSpace({
           value={value}
           onChange={(event) => setValue(event.currentTarget.value)}
         />
-        <Problem text={error} />
-        <div className="dunari-modal-footer">
-          <Button type="submit" disabled={!code || busy || blocked}>
-            {code ? MEMBER_TEXTS.redeem : MEMBER_TEXTS.codeInvalid}
-          </Button>
-        </div>
+        <Button
+          type="submit"
+          size="md"
+          data-autofocus={invite && !blocked ? true : undefined}
+          disabled={!code || busy || blocked}
+        >
+          {MEMBER_TEXTS.redeem}
+        </Button>
       </form>
+      <Problem text={error} />
     </section>
   );
 }

@@ -19,6 +19,7 @@ import { Cents } from '../../components/Cents';
 import { MotionList } from '../../components/MotionList';
 import { Card } from '../../components/PageHeader';
 import { useEntryModal } from '../../components/useEntryModal';
+import { BudgetsCard } from './BudgetsCard';
 import { IncomesCard } from './IncomesCard';
 import {
   useFilteredSpace,
@@ -29,8 +30,9 @@ import { EntrySort } from './EntrySort';
 import { MonthHeader, type PeriodProps } from './MonthHeader';
 
 export function EntriesPage({ month, onMonth }: PeriodProps) {
+  const filtered = useFilteredSpace();
   const { space, categories, expenses, incomes, filtering, filteringIncomes } =
-    useFilteredSpace();
+    filtered;
   const { openExpense, openIncome, modal } = useEntryModal(month);
   const { order, setOrder } = useLedgerFilter();
   const { expenses: all } = useSpace();
@@ -102,9 +104,7 @@ export function EntriesPage({ month, onMonth }: PeriodProps) {
                         />
                         <span className="dunari-ledger-name">
                           <strong>{entry.expense.name}</strong>
-                          <small>
-                            {entryDetails(entry, categories, space)}
-                          </small>
+                          <small>{entryDetails(entry, filtered, space)}</small>
                         </span>
                         <span className="dunari-figure">
                           {formatCents(entry.cents)}
@@ -117,13 +117,16 @@ export function EntriesPage({ month, onMonth }: PeriodProps) {
             </MotionList>
           </Card>
 
-          <IncomesCard
-            month={month}
-            incomes={monthIncomes(incomes, month)}
-            space={space}
-            filtering={filteringIncomes}
-            onOpen={openIncome}
-          />
+          <div className="dunari-stack">
+            <IncomesCard
+              month={month}
+              incomes={monthIncomes(incomes, month)}
+              space={space}
+              filtering={filteringIncomes}
+              onOpen={openIncome}
+            />
+            <BudgetsCard month={month} />
+          </div>
         </div>
         {modal}
       </div>

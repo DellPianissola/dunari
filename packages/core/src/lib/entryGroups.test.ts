@@ -15,6 +15,8 @@ const expense = (name: string, over: Partial<ExpenseView> = {}) =>
     totalCents: 1000,
     installments: null,
     firstInstallment: null,
+    paidWithId: null,
+    afterClosing: false,
     endMonth: null,
     deleted: false,
     ...over,

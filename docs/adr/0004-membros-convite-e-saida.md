@@ -13,7 +13,8 @@ saída de membro nem exclusão de conta, e as duas lojas exigem exclusão de con
 
 **Convite**
 
-- O dono gera um convite: código curto + link para a web, validade de 7 dias, uso único.
+- O dono gera um convite: código curto + link para a web, validade de 24 horas (7 dias até
+  2026-12-26), uso único.
   Comprimento e alfabeto do código em `shared/invite-code.json`.
 - Quem recebe precisa ter conta; resgatar o convite cria a participação como `MEMBER`.
 - Teto de **10 membros ativos** por espaço, conferido sob trava por espaço na hora do resgate.
@@ -25,10 +26,20 @@ Como ficou (2026-12-21):
   digitação. O teto de membros está em `shared/members.json`.
 - O servidor guarda só o hash do código (tabela `space_invites`). O código aparece uma vez, ao
   ser gerado; perdeu, o dono cancela e gera outro. A lista de convites em aberto não o mostra.
-- O dono cancela um convite em aberto. Convite cancelado, usado ou vencido responde 410.
+- A API deixa o dono cancelar um convite em aberto. Convite cancelado, usado ou vencido
+  responde 410.
 - Resgatar é limitado por IP, como o login. Quem já participa recebe 409 e o convite não é
   gasto. Quem saiu volta por um convite novo, como `MEMBER`.
-- **Falta o link para a web**: hoje só o código circula.
+- **Link** (2026-12-26): `/convite#codigo=…` na web, com o código no fragmento, que não chega a
+  servidor nem a log. A web copia o link; o app o compartilha junto do código. Quem abre o link
+  entra ou se cadastra e cai em "Entrar com um convite" com o código escrito: entrar no espaço
+  ainda pede um clique. O link só abre a web: o app continua recebendo o código digitado.
+- **Sem lista de convites** (2026-12-26, a pedido do dono): web e app só geram o código e o
+  mostram; não listam os convites em aberto nem cancelam um. Por isso a validade caiu para 24
+  horas: código perdido vence sozinho. As rotas de listar e cancelar continuam na API, sem
+  cliente, e os testes de posse e exclusão as usam para conferir o que foi cancelado.
+- O código de um link aberto sem sessão fica só na memória da página: recarregar antes de
+  entrar o perde, e a pessoa abre o link de novo.
 
 **Saída**
 

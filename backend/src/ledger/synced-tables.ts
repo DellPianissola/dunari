@@ -1,5 +1,6 @@
 import type { Tx } from '../prisma/db';
 import type {
+  BudgetFields,
   CategoryFields,
   ContributionFields,
   DepositFields,
@@ -8,6 +9,7 @@ import type {
   IncomeFields,
   ObjectiveFields,
   OpeningBalanceFields,
+  PaymentMethodFields,
 } from './domain/operations';
 
 export interface RowKey {
@@ -44,15 +46,59 @@ type GoalRow = Omit<GoalFields, 'startMonth' | 'endMonth'> & {
   endMonth: Date | null;
 };
 
+type BudgetRow = Omit<BudgetFields, 'startMonth' | 'endMonth'> & {
+  startMonth: Date;
+  endMonth: Date | null;
+};
+
 type ContributionRow = Omit<ContributionFields, 'month'> & { month: Date };
 
 type DepositRow = Omit<DepositFields, 'month'> & { month: Date };
 
 type OpeningBalanceRow = Omit<OpeningBalanceFields, 'month'> & { month: Date };
 
-type CategoryRow = Omit<CategoryFields, 'archived'> & {
+export type Archivable<Fields> = Omit<Fields, 'archived'> & {
   archivedAt: Date | null;
 };
+
+type CategoryRow = Archivable<CategoryFields>;
+
+type PaymentMethodRow = Archivable<PaymentMethodFields>;
+
+export interface ArchivableTable<Row> extends SyncedTable<Row> {
+  archivedAt(key: RowKey): Promise<Date | null>;
+  activeNamesBut(key: RowKey): Promise<string[]>;
+}
+
+const LIFE = { deletedAt: true, archivedAt: true } as const;
+
+interface ArchivableModel<Row> {
+  findFirst(args: {
+    where: RowKey;
+    select: typeof LIFE;
+  }): Promise<{ deletedAt: Date | null; archivedAt: Date | null } | null>;
+  findMany(args: {
+    where: {
+      spaceId: string;
+      id: { not: string };
+      deletedAt: null;
+      archivedAt: null;
+    };
+    select: { name: true };
+  }): Promise<{ name: string }[]>;
+  updateMany(args: {
+    where: RowKey & { deletedAt: null };
+    data: Stamped<Row | { deletedAt: Date }>;
+  }): Promise<Written>;
+  aggregate(args: {
+    where: { spaceId: string };
+    _max: { position: true };
+  }): Promise<{ _max: { position: number | null } }>;
+  createMany(args: {
+    data: (Stamped<Row> & RowKey & { position: number })[];
+    skipDuplicates: true;
+  }): Promise<Written>;
+}
 
 const live = (key: RowKey) => ({ ...key, deletedAt: null });
 
@@ -69,6 +115,12 @@ export const contributions = (tx: Tx): SyncedTable<ContributionRow> => ({
     tx.goalContribution.updateMany({ where: live(key), data }),
   create: (row) =>
     tx.goalContribution.createMany({ data: [row], skipDuplicates: true }),
+});
+
+export const budgets = (tx: Tx): SyncedTable<BudgetRow> => ({
+  find: (where) => tx.budget.findFirst({ where, select: { deletedAt: true } }),
+  update: (key, data) => tx.budget.updateMany({ where: live(key), data }),
+  create: (row) => tx.budget.createMany({ data: [row], skipDuplicates: true }),
 });
 
 export const objectives = (tx: Tx): SyncedTable<ObjectiveFields> => ({
@@ -97,21 +149,37 @@ export const openingBalances = (tx: Tx): SyncedTable<OpeningBalanceRow> => ({
     tx.openingBalance.createMany({ data: [row], skipDuplicates: true }),
 });
 
-export const categories = (tx: Tx): SyncedTable<CategoryRow> => ({
-  find: (where) =>
-    tx.category.findFirst({ where, select: { deletedAt: true } }),
-  update: (key, data) => tx.category.updateMany({ where: live(key), data }),
-  create: async (row) => {
-    const last = await tx.category.aggregate({
-      where: { spaceId: row.spaceId },
-      _max: { position: true },
-    });
-    return tx.category.createMany({
-      data: [{ ...row, position: (last._max.position ?? -1) + 1 }],
-      skipDuplicates: true,
-    });
-  },
-});
+const archivable = <Row>(model: ArchivableModel<Row>): ArchivableTable<Row> => {
+  const find = (where: RowKey) => model.findFirst({ where, select: LIFE });
+  return {
+    find,
+    update: (key, data) => model.updateMany({ where: live(key), data }),
+    create: async (row) => {
+      const last = await model.aggregate({
+        where: { spaceId: row.spaceId },
+        _max: { position: true },
+      });
+      return model.createMany({
+        data: [{ ...row, position: (last._max.position ?? -1) + 1 }],
+        skipDuplicates: true,
+      });
+    },
+    archivedAt: async (key) => (await find(key))?.archivedAt ?? null,
+    activeNamesBut: async ({ spaceId, id }) => {
+      const others = await model.findMany({
+        where: { spaceId, id: { not: id }, deletedAt: null, archivedAt: null },
+        select: { name: true },
+      });
+      return others.map(({ name }) => name);
+    },
+  };
+};
+
+export const categories = (tx: Tx): ArchivableTable<CategoryRow> =>
+  archivable<CategoryRow>(tx.category);
+
+export const paymentMethods = (tx: Tx): ArchivableTable<PaymentMethodRow> =>
+  archivable<PaymentMethodRow>(tx.paymentMethod);
 
 export const expenses = (tx: Tx): SyncedTable<ExpenseRow> => ({
   find: (where) => tx.expense.findFirst({ where, select: { deletedAt: true } }),

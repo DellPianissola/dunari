@@ -5,11 +5,13 @@ import { freezeToday, THIS_MONTH } from '../../testing/clock';
 import { filterBy } from '../../testing/filters';
 import { renderScreen } from '../../testing/render';
 import {
+  budgetView,
   contributionView,
   depositView,
   expenseView,
   goalView,
   incomeView,
+  METHODS,
   objectiveView,
   SOLO_SPACE,
   spaceValue,
@@ -42,6 +44,8 @@ const power = expenseView({
 });
 const onEditExpense = jest.fn();
 const onOpening = jest.fn();
+const onAddBudget = jest.fn();
+const onEditBudget = jest.fn();
 
 const show = async (patch: Parameters<typeof spaceValue>[0]) => {
   jest.mocked(useSpace).mockReturnValue(
@@ -60,6 +64,8 @@ const show = async (patch: Parameters<typeof spaceValue>[0]) => {
         onEditIncome={jest.fn()}
         onEditExpense={onEditExpense}
         onOpening={onOpening}
+        onAddBudget={onAddBudget}
+        onEditBudget={onEditBudget}
       />
     </LedgerFilterProvider>,
   );
@@ -73,6 +79,28 @@ beforeEach(() => {
 });
 
 describe('MonthScreen', () => {
+  it('shows what was used of each limit and opens it for editing', async () => {
+    await show({ budgets: [budgetView()] });
+
+    expect(headers()).toContain('Limites do mês');
+    expect(screen.getByText('Usado R$\u00a02.370,00')).toBeOnTheScreen();
+    expect(screen.getByText('Restam R$\u00a0130,00')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText('Moradia, R$\u00a02.500,00'));
+    expect(onEditBudget).toHaveBeenCalledWith(
+      expect.objectContaining({ usedCents: 237000, over: false }),
+    );
+
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Definir limite' }),
+    );
+    expect(onAddBudget).toHaveBeenCalled();
+  });
+
+  it('says how far a category went past its limit', async () => {
+    await show({ budgets: [budgetView({ fixedCents: 200000 })] });
+    expect(screen.getByText('Passou R$\u00a0370,00')).toBeOnTheScreen();
+  });
+
   it('splits the month by who spent in a shared space', async () => {
     await show({});
 
@@ -111,6 +139,19 @@ describe('MonthScreen', () => {
       'Feira, À vista, R$\u00a0300,00',
       'Luz, À vista, R$\u00a0200,00',
     ]);
+  });
+
+  it('has no card by account and card while no expense of the month says what paid it', async () => {
+    await show({ paymentMethods: METHODS });
+    expect(screen.queryByText('Por conta e cartão')).toBeNull();
+  });
+
+  it('has the card by account and card once an expense says what paid it', async () => {
+    await show({
+      paymentMethods: METHODS,
+      expenses: [{ ...market, paidWithId: 'card' }],
+    });
+    expect(screen.getByText('Por conta e cartão')).toBeOnTheScreen();
   });
 
   it('shows the totals of the month', async () => {

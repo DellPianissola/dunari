@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { expense, SHARED, spaceValue } from '../../testing/fixtures';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { expense, METHODS, SHARED, spaceValue } from '../../testing/fixtures';
+import { restoreMotion, stubMotion } from '../../testing/motion';
 import { renderUi } from '../../testing/render';
 import { ExpenseModal } from './ExpenseModal';
 import { useEntryModal } from './useEntryModal';
@@ -63,6 +64,90 @@ function Opener() {
 
 describe('ExpenseModal', () => {
   beforeEach(() => vi.clearAllMocks());
+  afterEach(restoreMotion);
+
+  it('asks what it was paid with, and moves a purchase after the card closes', () => {
+    stubMotion(false);
+    const value = spaceValue({ paymentMethods: METHODS });
+    space.current = value as never;
+    renderUi(
+      <ExpenseModal
+        opened
+        turn={1}
+        month="2026-12"
+        expense={expense({ id: 'shoes', name: 'Tênis', day: 25 })}
+        onClose={vi.fn()}
+      />,
+    );
+    const paidWith = screen.getByRole('textbox', { name: 'Pago com' });
+    expect(screen.getByLabelText('Dia do vencimento')).toHaveValue('25');
+    expect(screen.queryByRole('status')).toBeNull();
+
+    fireEvent.click(paidWith);
+    expect(screen.queryByRole('option', { name: 'Cheque' })).toBeNull();
+    fireEvent.click(screen.getByRole('option', { name: 'Nubank' }));
+    expect(screen.getByLabelText('Dia da compra')).toHaveValue('25');
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Entra em janeiro de 2027',
+    );
+
+    fireEvent.change(screen.getByLabelText('Dia da compra'), {
+      target: { value: '20' },
+    });
+    expect(screen.queryByRole('status')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+    expect(value.saveExpense).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'shoes' }),
+      expect.objectContaining({ paidWithId: 'card', startMonth: '2026-12' }),
+      '2026-12',
+    );
+  });
+
+  it('keeps the payment method an old expense has, even archived, and has no field without any', () => {
+    const value = spaceValue({ paymentMethods: METHODS });
+    space.current = value as never;
+    const view = renderUi(
+      <ExpenseModal
+        opened
+        turn={1}
+        month="2026-12"
+        expense={expense({ paidWithId: 'check' })}
+        onClose={vi.fn()}
+      />,
+    );
+    expect(screen.getByRole('textbox', { name: 'Pago com' })).toHaveValue(
+      'Cheque',
+    );
+    view.unmount();
+  });
+
+  it('creates what it was paid with without leaving the expense', async () => {
+    const { saveExpense } = open(RENT);
+    const value = space.current as unknown as {
+      savePaymentMethod: ReturnType<typeof vi.fn>;
+    };
+    value.savePaymentMethod.mockReturnValue('inter');
+    fireEvent.click(screen.getByRole('textbox', { name: 'Pago com' }));
+    fireEvent.click(screen.getByRole('option', { name: 'Adicionar' }));
+    const dialog = await screen.findByRole('dialog', {
+      name: 'Nova conta ou cartão',
+    });
+    fireEvent.change(within(dialog).getByLabelText('Nome'), {
+      target: { value: 'Inter' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }));
+    expect(value.savePaymentMethod).toHaveBeenCalledWith(
+      null,
+      expect.objectContaining({ name: 'Inter' }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(saveExpense).toHaveBeenCalledWith(
+      RENT,
+      expect.objectContaining({ paidWithId: 'inter' }),
+      '2026-12',
+    );
+  });
 
   it('says what is missing on the button until the form is complete', () => {
     const { saveExpense, onClose } = open(RENT);

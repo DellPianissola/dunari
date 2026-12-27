@@ -4,7 +4,10 @@ export const ACCOUNT_LINKS = {
   tokenParam: 'token',
 } as const;
 
+export function fragmentParam(fragment: string, name: string): string | null {
+  return new URLSearchParams(fragment.replace(/^#/, '')).get(name) || null;
+}
+
 export function tokenFromFragment(fragment: string): string | null {
-  const params = new URLSearchParams(fragment.replace(/^#/, ''));
-  return params.get(ACCOUNT_LINKS.tokenParam) || null;
+  return fragmentParam(fragment, ACCOUNT_LINKS.tokenParam);
 }

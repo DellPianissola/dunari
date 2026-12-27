@@ -1,6 +1,7 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 import { AccessibilityInfo } from 'react-native';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { MOTION } from '../../../brand/theme';
 import { inScreen, renderScreen } from '../../testing/render';
 import { depositView, objectiveView, spaceValue } from '../../testing/space';
 import { DepositSheet } from './DepositSheet';
@@ -71,7 +72,9 @@ describe('DepositSheet', () => {
   it('fades the deposit that was removed', async () => {
     const reduceMotion = jest.mocked(AccessibilityInfo.isReduceMotionEnabled);
     reduceMotion.mockResolvedValue(false);
+    jest.useFakeTimers();
     const { onClose } = await open({ deposits: [depositView()] });
+    await act(() => jest.advanceTimersByTimeAsync(MOTION.duration.slow * 2));
     await fireEvent(screen.getByText('Novembro 2026 · R$ 2.500,00'), 'layout', {
       nativeEvent: { layout: { y: 0, height: 40 } },
     });
@@ -90,5 +93,6 @@ describe('DepositSheet', () => {
       screen.getAllByTestId(LEAVING_ROW_ID, { includeHiddenElements: true }),
     ).not.toHaveLength(0);
     reduceMotion.mockResolvedValue(true);
+    jest.useRealTimers();
   });
 });

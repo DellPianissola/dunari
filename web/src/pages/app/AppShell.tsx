@@ -1,8 +1,9 @@
-import { type CSSProperties, useState } from 'react';
+import { type CSSProperties, useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import {
   IconCalendarMonth,
   IconChartBar,
+  IconHelp,
   IconList,
   IconTarget,
   type Icon,
@@ -18,12 +19,17 @@ import {
   type ScreenKey,
   SCREENS,
 } from '@dunari/core/lib/screens';
+import { useTour } from '@dunari/core/auth/useTour';
 import { IMPORT_TEXTS } from '@dunari/core/lib/sheetImport';
+import { TOUR_TEXTS } from '@dunari/core/lib/tour';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { BrandLockup } from '../../components/brand/BrandMark';
 import { CategoriesModal } from '../../components/CategoriesModal';
+import { PaymentMethodsModal } from '../../components/PaymentMethodsModal';
 import { Targeted, useEntryTarget } from '../../components/entryTarget';
 import { MembersModal } from '../../components/MembersModal';
+import { Tour, tourTarget } from '../../components/Tour';
+import { takeInvite } from '../../invite';
 import { isPlainClick, navigate, SCREEN_PATHS, screenAt } from '../../routes';
 import { webConfig } from '../../runtime';
 import { ICON_SIZE } from '../../theme';
@@ -56,8 +62,20 @@ export function AppShell({ path }: { path: string }) {
   const importing = useEntryTarget<never>();
   const [ImportModal, setImportModal] = useState<ImportModalType | null>(null);
   const categories = useEntryTarget<never>();
-  const members = useEntryTarget<never>();
+  const paymentMethods = useEntryTarget<never>();
+  const members = useEntryTarget<string>();
+  const tour = useTour();
   useLeaveGuard(pending > 0);
+
+  useEffect(() => {
+    const invite = takeInvite();
+    if (invite) members.open(invite);
+  }, [members]);
+
+  function startTour() {
+    navigate(SCREEN_PATHS.month);
+    tour.start();
+  }
 
   async function openImport() {
     try {
@@ -72,9 +90,20 @@ export function AppShell({ path }: { path: string }) {
   return (
     <div className="dunari-app">
       <aside className="dunari-sidebar">
-        <BrandLockup size={ICON_SIZE.mark} />
+        <div className="dunari-sidebar-head">
+          <BrandLockup size={ICON_SIZE.mark} />
+          <button
+            type="button"
+            className="dunari-info"
+            aria-label={TOUR_TEXTS.open}
+            onClick={startTour}
+          >
+            <IconHelp aria-hidden size={ICON_SIZE.md} />
+          </button>
+        </div>
         <nav
           aria-label={SCREEN_TEXTS.mainNav}
+          {...tourTarget('screens')}
           style={
             {
               '--nav-index': SCREENS.findIndex(({ key }) => key === screen),
@@ -112,7 +141,9 @@ export function AppShell({ path }: { path: string }) {
             pending={pending}
             onImport={() => void openImport()}
             onCategories={() => categories.open()}
+            onPaymentMethods={() => paymentMethods.open()}
             onMembers={() => members.open()}
+            onTour={startTour}
           />
         </div>
       </aside>
@@ -148,9 +179,24 @@ export function AppShell({ path }: { path: string }) {
           <CategoriesModal opened={opened} onClose={categories.close} />
         )}
       </Targeted>
-      <Targeted target={members}>
+      <Targeted target={paymentMethods}>
         {({ opened }) => (
-          <MembersModal opened={opened} onClose={members.close} />
+          <PaymentMethodsModal opened={opened} onClose={paymentMethods.close} />
+        )}
+      </Targeted>
+      <Targeted target={members}>
+        {({ opened, item }) => (
+          <>
+            <MembersModal
+              opened={opened}
+              invite={item}
+              onClose={members.close}
+            />
+            <Tour
+              open={tour.open && screen === 'month' && !opened}
+              onClose={tour.finish}
+            />
+          </>
         )}
       </Targeted>
     </div>

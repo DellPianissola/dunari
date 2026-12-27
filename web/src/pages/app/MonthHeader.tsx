@@ -15,13 +15,23 @@ export interface PeriodProps {
 
 interface Props extends PeriodProps {
   title: string;
+  guided?: boolean;
   onNewExpense(): void;
 }
 
-export function MonthHeader({ title, month, onMonth, onNewExpense }: Props) {
+const TOUR = { nav: 'period', action: 'expense' } as const;
+
+export function MonthHeader({
+  title,
+  month,
+  onMonth,
+  guided = false,
+  onNewExpense,
+}: Props) {
   return (
     <PageHeader
       title={title}
+      tour={guided ? TOUR : undefined}
       nav={
         <StepNav
           label={monthLabel(month)}

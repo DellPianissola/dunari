@@ -3,9 +3,14 @@ import request from 'supertest';
 import limits from '../../shared/ledger.json';
 import objectiveCases from '../../shared/objectives.json';
 import {
+  BUDGET_OVERLAP,
   CATEGORY_LAST_ACTIVE,
   CATEGORY_NAME_TAKEN,
   CATEGORY_NOT_FOUND,
+  NOT_A_MEMBER,
+  PAYMENT_METHOD_NAME_TAKEN,
+  PAYMENT_METHOD_NOT_FOUND,
+  SHARE_OVER,
   CONTRIBUTION_OUTSIDE_GOAL,
   GOAL_NOT_FOUND,
   ID_TAKEN,
@@ -18,7 +23,9 @@ import { createTestApp, type TestContext } from './e2e-app';
 import {
   categoryFields,
   objectiveFields,
+  putBudget,
   putCategory,
+  putPaymentMethod,
   putContribution,
   putDeposit,
   putExpense,
@@ -60,6 +67,52 @@ describe('changes', () => {
     expect(feed.categories).toHaveLength(10);
     expect(feed.categories.every((category) => !category.deleted)).toBe(true);
     expect(feed.expenses).toEqual([]);
+  });
+
+  it('starts a space with no payment method', async () => {
+    expect((await pull()).paymentMethods).toEqual([]);
+  });
+
+  it('keeps what an expense was paid with, and whose the payment method is', async () => {
+    const card = randomUUID();
+    const spent = randomUUID();
+    const results = await push([
+      putPaymentMethod(card, { ownerId: user.id, closingDay: 20 }),
+      putPaymentMethod(randomUUID(), { name: ' nubank ' }),
+      putPaymentMethod(randomUUID(), { name: 'Outro', ownerId: randomUUID() }),
+      expense(spent, { paidWithId: card, afterClosing: true }),
+      expense(randomUUID(), { paidWithId: randomUUID() }),
+      putPaymentMethod(card, {
+        ownerId: user.id,
+        closingDay: 20,
+        archived: true,
+      }),
+      putPaymentMethod(randomUUID()),
+      expense(randomUUID(), { paidWithId: card }),
+    ]);
+    expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+      'applied',
+      PAYMENT_METHOD_NAME_TAKEN,
+      NOT_A_MEMBER,
+      'applied',
+      PAYMENT_METHOD_NOT_FOUND,
+      'applied',
+      'applied',
+      'applied',
+    ]);
+    const feed = await pull();
+    expect(feed.paymentMethods.find(({ id }) => id === card)).toMatchObject({
+      name: 'Nubank',
+      ownerId: user.id,
+      closingDay: 20,
+      position: 0,
+      archived: true,
+    });
+    expect(feed.paymentMethods.at(-1)?.position).toBe(1);
+    expect(feed.expenses.find(({ id }) => id === spent)).toMatchObject({
+      paidWithId: card,
+      afterClosing: true,
+    });
   });
 
   it('marks a deleted category in the feed', async () => {
@@ -423,6 +476,104 @@ describe('changes', () => {
     ]);
     expect(results).toMatchObject([{ status: 'rejected' }]);
     expect((await pull()).goals).toEqual([]);
+  });
+
+  it('keeps a limit, edits it and deletes it', async () => {
+    const id = randomUUID();
+    const results = await push([
+      putBudget(id, { categoryId, endMonth: '2027-02' }),
+      putBudget(id, { categoryId, fixedCents: 0, percentBps: 1500 }),
+    ]);
+    expect(results).toMatchObject([
+      { status: 'applied' },
+      { status: 'applied' },
+    ]);
+    expect((await pull()).budgets).toEqual([
+      {
+        id,
+        categoryId,
+        fixedCents: 0,
+        percentBps: 1500,
+        startMonth: '2026-12',
+        endMonth: null,
+        deleted: false,
+      },
+    ]);
+
+    await push([remove('budget.delete', id)]);
+    expect((await pull()).budgets).toMatchObject([{ id, deleted: true }]);
+  });
+
+  it('keeps one limit per category and month', async () => {
+    const first = randomUUID();
+    const later = randomUUID();
+    const other = randomUUID();
+    const results = await push([
+      putCategory(other),
+      putBudget(first, { categoryId, endMonth: '2027-02' }),
+      putBudget(randomUUID(), { categoryId, startMonth: '2027-02' }),
+      putBudget(later, { categoryId, startMonth: '2027-03' }),
+      putBudget(first, { categoryId, endMonth: null }),
+      putBudget(randomUUID(), { categoryId: other }),
+      remove('budget.delete', later),
+      putBudget(first, { categoryId, endMonth: null }),
+    ]);
+    expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+      'applied',
+      'applied',
+      BUDGET_OVERLAP,
+      'applied',
+      BUDGET_OVERLAP,
+      'applied',
+      'applied',
+      'applied',
+    ]);
+  });
+
+  it('refuses a limit for a category of another space and one out of the limits', async () => {
+    const results = await push([
+      putBudget(randomUUID()),
+      putBudget(randomUUID(), { categoryId, fixedCents: 0 }),
+      putBudget(randomUUID(), { categoryId, endMonth: '2026-11' }),
+    ]);
+    expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+      CATEGORY_NOT_FOUND,
+      expect.any(String),
+      expect.any(String),
+    ]);
+    expect(results.every(({ status }) => status === 'rejected')).toBe(true);
+    expect((await pull()).budgets).toEqual([]);
+  });
+
+  it('keeps goals and limits within the whole of the incomes of a month', async () => {
+    const goalId = randomUUID();
+    const other = randomUUID();
+    const results = await push([
+      putCategory(other),
+      putGoal(goalId, { percentBps: 6000 }),
+      putBudget(randomUUID(), {
+        categoryId,
+        percentBps: 3000,
+        startMonth: '2027-02',
+      }),
+      putBudget(randomUUID(), { categoryId: other, percentBps: 2000 }),
+      putBudget(randomUUID(), {
+        categoryId: other,
+        percentBps: 2000,
+        endMonth: '2027-01',
+      }),
+      putGoal(goalId, { percentBps: 8000 }),
+      putGoal(randomUUID(), { percentBps: 0, fixedCents: 100 }),
+    ]);
+    expect(results.map(({ status, reason }) => reason ?? status)).toEqual([
+      'applied',
+      'applied',
+      'applied',
+      SHARE_OVER,
+      'applied',
+      SHARE_OVER,
+      'applied',
+    ]);
   });
 
   it('keeps an objective with its deposits, and edits both', async () => {

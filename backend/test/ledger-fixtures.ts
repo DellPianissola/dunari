@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type {
+  BudgetFields,
   CategoryFields,
   ChangeOperation,
   ContributionFields,
@@ -9,6 +10,7 @@ import type {
   IncomeFields,
   ObjectiveFields,
   OpeningBalanceFields,
+  PaymentMethodFields,
 } from '../src/ledger/domain/operations';
 
 export function expenseFields(
@@ -25,6 +27,8 @@ export function expenseFields(
     installments: null,
     firstInstallment: null,
     endMonth: null,
+    paidWithId: null,
+    afterClosing: false,
     ...over,
   };
 }
@@ -61,6 +65,17 @@ export function contributionFields(
   };
 }
 
+export function budgetFields(over: Partial<BudgetFields> = {}): BudgetFields {
+  return {
+    categoryId: randomUUID(),
+    fixedCents: 80000,
+    percentBps: 0,
+    startMonth: '2026-12',
+    endMonth: null,
+    ...over,
+  };
+}
+
 export function objectiveFields(
   over: Partial<ObjectiveFields> = {},
 ): ObjectiveFields {
@@ -90,6 +105,29 @@ export function categoryFields(
   return { name: 'Pet', color: 'sage', icon: 'dots', archived: false, ...over };
 }
 
+export function paymentMethodFields(
+  over: Partial<PaymentMethodFields> = {},
+): PaymentMethodFields {
+  return {
+    name: 'Nubank',
+    color: 'plum',
+    ownerId: null,
+    closingDay: null,
+    archived: false,
+    ...over,
+  };
+}
+
+export const putPaymentMethod = (
+  id: string,
+  over: Partial<PaymentMethodFields> = {},
+): ChangeOperation => ({
+  opId: randomUUID(),
+  type: 'paymentMethod.put',
+  id,
+  data: paymentMethodFields(over),
+});
+
 export const putGoal = (
   id: string,
   over: Partial<GoalFields> = {},
@@ -108,6 +146,16 @@ export const putContribution = (
   type: 'contribution.put',
   id,
   data: contributionFields(over),
+});
+
+export const putBudget = (
+  id: string,
+  over: Partial<BudgetFields> = {},
+): ChangeOperation => ({
+  opId: randomUUID(),
+  type: 'budget.put',
+  id,
+  data: budgetFields(over),
 });
 
 export const putObjective = (

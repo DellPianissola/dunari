@@ -17,6 +17,7 @@ interface Props {
   cents: number;
   percent: number;
   finished: string | null;
+  alert?: boolean;
   start: string;
   end?: string;
   onPress: () => void;
@@ -29,13 +30,15 @@ export function ProgressItem({
   cents,
   percent,
   finished,
+  alert = false,
   start,
   end,
   onPress,
   children,
 }: Props) {
   const { colors } = useTheme();
-  const tone = finished ? colors.positive : colors.accent;
+  const done = finished ? colors.positive : colors.accent;
+  const tone = alert ? colors.negative : done;
 
   return (
     <View
@@ -57,7 +60,7 @@ export function ProgressItem({
         <Text
           style={[
             styles.figure,
-            { color: finished ? colors.positive : colors.text },
+            { color: finished || alert ? tone : colors.text },
           ]}
         >
           {finished ?? end}

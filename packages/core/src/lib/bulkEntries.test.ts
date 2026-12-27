@@ -14,6 +14,7 @@ import {
   rowsFromPaste,
   removeRow,
 } from './bulkEntries';
+import { method } from '../../testing/paymentMethods';
 import { BULK_LIMITS } from './limits';
 
 const category = (
@@ -61,6 +62,11 @@ describe('rows', () => {
       spentBy: 'paul',
       categoryId: 'market',
     });
+  });
+
+  it('keeps what the row above was paid with', () => {
+    const [, next] = addRow([row({ paidWithId: 'card' })], newKey);
+    expect(next.paidWithId).toBe('card');
   });
 
   it('adds a row that follows the last one', () => {
@@ -153,9 +159,27 @@ describe('buildBulk', () => {
         totalCents: 30000,
         installments: 3,
         firstInstallment: 1,
+        paidWithId: null,
+        afterClosing: false,
       },
     ]);
     expect(bulkStatus(build)).toBeNull();
+  });
+
+  it('sends a purchase made after the card closed to the next month, and says so', () => {
+    const card = method({ closingDay: 20 });
+    const rows = [
+      row({ day: '25', paidWithId: 'card' }),
+      row({ day: '10', paidWithId: 'card' }),
+    ];
+
+    const build = buildBulk(rows, '2026-12', [card]);
+    expect(build.entries.map((entry) => entry.startMonth)).toEqual([
+      '2027-01',
+      '2026-12',
+    ]);
+    expect(build.moved).toBe(true);
+    expect(buildBulk(rows.slice(1), '2026-12', [card]).moved).toBe(false);
   });
 
   it('starts a plan in the middle when the parcels say 3/10', () => {
@@ -166,6 +190,8 @@ describe('buildBulk', () => {
     expect(build.entries[0]).toMatchObject({
       installments: 10,
       firstInstallment: 3,
+      paidWithId: null,
+      afterClosing: false,
     });
     expect(
       buildBulk(

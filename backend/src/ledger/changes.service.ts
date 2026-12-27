@@ -7,6 +7,7 @@ import { Db, keepOrUndo, type Tx } from '../prisma/db';
 import { SPACE_NOT_FOUND } from '../spaces/space-member.guard';
 import { nextChangeSeq } from '../spaces/spaces.service';
 import {
+  type BudgetFields,
   type CategoryFields,
   type ChangeOperation,
   type ContributionFields,
@@ -16,10 +17,18 @@ import {
   type IncomeFields,
   type ObjectiveFields,
   type OpeningBalanceFields,
+  type PaymentMethodFields,
+  addsShare,
+  overShare,
   parseOperation,
+  type Share,
+  spansOverlap,
 } from './domain/operations';
 import { type ChangeFeed, readFeed } from './change-feed';
 import {
+  type Archivable,
+  type ArchivableTable,
+  budgets,
   categories,
   contributions,
   deposits,
@@ -28,6 +37,7 @@ import {
   incomes,
   objectives,
   openingBalances,
+  paymentMethods,
   type RowKey,
   type SyncedTable,
   type Tombstone,
@@ -52,8 +62,38 @@ export const GOAL_NOT_FOUND = 'Meta não encontrada.';
 export const CATEGORY_NAME_TAKEN = 'Já existe uma categoria com esse nome.';
 export const CATEGORY_LAST_ACTIVE =
   'O espaço precisa de ao menos uma categoria ativa.';
+export const PAYMENT_METHOD_NOT_FOUND = 'Forma de pagamento não encontrada.';
+export const PAYMENT_METHOD_NAME_TAKEN =
+  'Já existe uma forma de pagamento com esse nome.';
 export const CONTRIBUTION_OUTSIDE_GOAL = 'A meta não vale neste mês.';
+export const BUDGET_OVERLAP = 'Essa categoria já tem limite nesses meses.';
+export const SHARE_OVER =
+  'As metas e os limites passam de 100% das entradas nesses meses.';
 export const OBJECTIVE_NOT_FOUND = 'Objetivo não encontrado.';
+
+const SHARE = { percentBps: true, startMonth: true, endMonth: true } as const;
+
+interface StoredShare {
+  percentBps: number;
+  startMonth: Date;
+  endMonth: Date | null;
+}
+
+const shareOf = (row: StoredShare): Share => ({
+  percentBps: row.percentBps,
+  startMonth: dateToMonth(row.startMonth),
+  endMonth: row.endMonth ? dateToMonth(row.endMonth) : null,
+});
+
+interface ArchivableFields {
+  name: string;
+  archived: boolean;
+}
+
+interface ArchivableRefusals {
+  nameTaken: string;
+  lastActive?: string;
+}
 
 interface UnderSpaceLock {
   refusal?: () => Promise<string | null>;
@@ -152,20 +192,43 @@ export class ChangesService {
         return this.remove(tx, incomes(tx), key);
       case 'category.put':
         return this.putCategory(tx, key, operation.data);
+      case 'paymentMethod.put':
+        return this.putPaymentMethod(tx, key, operation.data);
       case 'goal.put':
-        return this.put(tx, goals(tx), key, {
-          ...operation.data,
-          startMonth: monthToDate(operation.data.startMonth),
-          endMonth: operation.data.endMonth
-            ? monthToDate(operation.data.endMonth)
-            : null,
-        });
+        return this.put(
+          tx,
+          goals(tx),
+          key,
+          {
+            ...operation.data,
+            startMonth: monthToDate(operation.data.startMonth),
+            endMonth: operation.data.endMonth
+              ? monthToDate(operation.data.endMonth)
+              : null,
+          },
+          {
+            refusal: async () =>
+              this.shareRefusal(
+                tx,
+                key,
+                operation.data,
+                await tx.goal.findFirst({
+                  where: { ...key, deletedAt: null },
+                  select: SHARE,
+                }),
+              ),
+          },
+        );
       case 'goal.delete':
         return this.removeGoal(tx, key);
       case 'contribution.put':
         return this.putContribution(tx, key, operation.data);
       case 'contribution.delete':
         return this.remove(tx, contributions(tx), key);
+      case 'budget.put':
+        return this.putBudget(tx, key, operation.data);
+      case 'budget.delete':
+        return this.remove(tx, budgets(tx), key);
       case 'objective.put':
         return this.putObjective(tx, key, operation.data);
       case 'objective.delete':
@@ -181,35 +244,50 @@ export class ChangesService {
     }
   }
 
-  private async putCategory(
+  private putCategory(
     tx: Tx,
     key: RowKey,
-    { archived, ...fields }: CategoryFields,
+    fields: CategoryFields,
   ): Promise<string | null> {
-    const current = archived
-      ? await tx.category.findFirst({
-          where: key,
-          select: { archivedAt: true },
-        })
-      : null;
+    return this.putArchivable(tx, categories(tx), key, fields, {
+      nameTaken: CATEGORY_NAME_TAKEN,
+      lastActive: CATEGORY_LAST_ACTIVE,
+    });
+  }
+
+  private async putPaymentMethod(
+    tx: Tx,
+    key: RowKey,
+    fields: PaymentMethodFields,
+  ): Promise<string | null> {
+    return (
+      (await this.memberViolation(tx, key.spaceId, fields.ownerId)) ??
+      this.putArchivable(tx, paymentMethods(tx), key, fields, {
+        nameTaken: PAYMENT_METHOD_NAME_TAKEN,
+      })
+    );
+  }
+
+  private async putArchivable<Fields extends ArchivableFields>(
+    tx: Tx,
+    table: ArchivableTable<Archivable<Fields>>,
+    key: RowKey,
+    { archived, ...fields }: Fields,
+    { nameTaken, lastActive }: ArchivableRefusals,
+  ): Promise<string | null> {
     const row = {
       ...fields,
-      archivedAt: archived ? (current?.archivedAt ?? new Date()) : null,
+      archivedAt: archived
+        ? ((await table.archivedAt(key)) ?? new Date())
+        : null,
     };
-    return this.put(tx, categories(tx), key, row, {
+    return this.put(tx, table, key, row, {
       refusal: async () => {
-        const others = await tx.category.findMany({
-          where: {
-            spaceId: key.spaceId,
-            id: { not: key.id },
-            deletedAt: null,
-            archivedAt: null,
-          },
-          select: { name: true },
-        });
-        if (archived) return others.length > 0 ? null : CATEGORY_LAST_ACTIVE;
-        return others.some((other) => sameName(other.name, fields.name))
-          ? CATEGORY_NAME_TAKEN
+        if (archived && !lastActive) return null;
+        const others = await table.activeNamesBut(key);
+        if (archived) return others.length > 0 ? null : (lastActive ?? null);
+        return others.some((other) => sameName(other, fields.name))
+          ? nameTaken
           : null;
       },
     });
@@ -255,6 +333,79 @@ export class ChangesService {
           }),
       },
     );
+  }
+
+  private putBudget(
+    tx: Tx,
+    key: RowKey,
+    fields: BudgetFields,
+  ): Promise<string | null> {
+    const { spaceId } = key;
+    const { categoryId } = fields;
+    return this.put(
+      tx,
+      budgets(tx),
+      key,
+      {
+        ...fields,
+        startMonth: monthToDate(fields.startMonth),
+        endMonth: fields.endMonth ? monthToDate(fields.endMonth) : null,
+      },
+      {
+        refusal: async () => {
+          const category = await tx.category.findFirst({
+            where: { id: categoryId, spaceId, deletedAt: null },
+            select: { id: true },
+          });
+          if (!category) return CATEGORY_NOT_FOUND;
+          const others = await tx.budget.findMany({
+            where: {
+              spaceId,
+              categoryId,
+              id: { not: key.id },
+              deletedAt: null,
+            },
+            select: { startMonth: true, endMonth: true },
+          });
+          const crosses = others.some((other) =>
+            spansOverlap(fields, {
+              startMonth: dateToMonth(other.startMonth),
+              endMonth: other.endMonth ? dateToMonth(other.endMonth) : null,
+            }),
+          );
+          if (crosses) return BUDGET_OVERLAP;
+          return this.shareRefusal(
+            tx,
+            key,
+            fields,
+            await tx.budget.findFirst({
+              where: { ...key, deletedAt: null },
+              select: SHARE,
+            }),
+          );
+        },
+      },
+    );
+  }
+
+  private async shareRefusal(
+    tx: Tx,
+    { spaceId, id }: RowKey,
+    fields: Share,
+    previous: StoredShare | null,
+  ): Promise<string | null> {
+    if (!addsShare(fields, previous && shareOf(previous))) return null;
+    const where = {
+      spaceId,
+      id: { not: id },
+      deletedAt: null,
+      percentBps: { gt: 0 },
+    };
+    const rows = [
+      ...(await tx.goal.findMany({ where, select: SHARE })),
+      ...(await tx.budget.findMany({ where, select: SHARE })),
+    ];
+    return overShare(fields, rows.map(shareOf)) ? SHARE_OVER : null;
   }
 
   private removeGoal(tx: Tx, key: RowKey): Promise<null> {
@@ -355,6 +506,17 @@ export class ChangesService {
       select: { id: true },
     });
     if (!category) return CATEGORY_NOT_FOUND;
+    const paidWith =
+      fields.paidWithId === null ||
+      (await tx.paymentMethod.findFirst({
+        where: {
+          id: fields.paidWithId,
+          spaceId: key.spaceId,
+          deletedAt: null,
+        },
+        select: { id: true },
+      }));
+    if (!paidWith) return PAYMENT_METHOD_NOT_FOUND;
     return (
       (await this.memberViolation(tx, key.spaceId, fields.spentById)) ??
       this.put(tx, expenses(tx), key, {

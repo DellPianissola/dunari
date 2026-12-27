@@ -115,10 +115,12 @@ function SpaceDeletion({
 }
 
 function Overview({
+  invite,
   onAsk,
   onDelete,
   onClose,
 }: {
+  invite?: string | null;
   onAsk(ask: Ask): void;
   onDelete(): void;
   onClose(): void;
@@ -185,7 +187,12 @@ function Overview({
         {refusal && <p className="dunari-caption">{refusal}</p>}
       </section>
       {isOwner(current) && <Invites space={current} />}
-      <JoinSpace blocked={blocked} onClose={onClose} />
+      <JoinSpace
+        key={invite}
+        blocked={blocked}
+        invite={invite}
+        onClose={onClose}
+      />
       {spaces.length > 1 && (
         <section aria-label={MEMBER_TEXTS.spaces}>
           <p className="dunari-eyebrow">{MEMBER_TEXTS.spaces}</p>
@@ -230,9 +237,11 @@ function Overview({
 
 export function MembersModal({
   opened,
+  invite,
   onClose,
 }: {
   opened: boolean;
+  invite?: string | null;
   onClose(): void;
 }) {
   const [ask, setAsk] = useState<Ask | null>(null);
@@ -276,6 +285,7 @@ export function MembersModal({
         )}
         {!deleting && !ask && (
           <Overview
+            invite={invite}
             onAsk={setAsk}
             onDelete={() => setDeleting(true)}
             onClose={onClose}

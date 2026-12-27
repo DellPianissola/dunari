@@ -3,6 +3,7 @@ import type {
   ExpenseKind,
   ExpenseView,
   IncomeView,
+  PaymentMethodView,
 } from '@dunari/contracts/ledger';
 import type { SpaceMemberView } from '@dunari/contracts/spaces';
 import { spenderIdOf, spenderOptions } from './ledger';
@@ -13,6 +14,7 @@ export interface LedgerFilter {
   name: string;
   kinds: ExpenseKind[];
   categoryIds: string[];
+  paidWithIds: string[];
   spenderIds: string[];
 }
 
@@ -25,6 +27,7 @@ export const NO_FILTER: LedgerFilter = {
   name: '',
   kinds: [],
   categoryIds: [],
+  paidWithIds: [],
   spenderIds: [],
 };
 
@@ -33,6 +36,7 @@ export const FILTER_TEXTS = {
   searchHint: 'Buscar',
   kind: 'Pagamento',
   category: 'Categoria',
+  paidWith: 'Pago com',
   spender: 'Pessoa',
   clear: 'Limpar filtros',
   clearSearch: 'Limpar busca',
@@ -46,7 +50,10 @@ const picked = <T>(list: T[], value: T): boolean =>
 
 export function pickedCount(filter: LedgerFilter): number {
   return (
-    filter.kinds.length + filter.categoryIds.length + filter.spenderIds.length
+    filter.kinds.length +
+    filter.categoryIds.length +
+    filter.paidWithIds.length +
+    filter.spenderIds.length
   );
 }
 
@@ -68,16 +75,21 @@ export function prunedFilter(
   filter: LedgerFilter,
   categories: CategoryView[],
   members: SpaceMemberView[],
+  methods: PaymentMethodView[] = [],
 ): LedgerFilter {
   const spenders = spenderOptions(members).map((option) => option.value);
   const categoryIds = filter.categoryIds.filter((id) =>
     categories.some((category) => category.id === id && !category.deleted),
   );
   const spenderIds = filter.spenderIds.filter((id) => spenders.includes(id));
+  const paidWithIds = filter.paidWithIds.filter((id) =>
+    methods.some((method) => method.id === id && !method.deleted),
+  );
   const kept =
     categoryIds.length === filter.categoryIds.length &&
+    paidWithIds.length === filter.paidWithIds.length &&
     spenderIds.length === filter.spenderIds.length;
-  return kept ? filter : { ...filter, categoryIds, spenderIds };
+  return kept ? filter : { ...filter, categoryIds, paidWithIds, spenderIds };
 }
 
 export function filterLedger<T extends Ledger>(
@@ -99,6 +111,8 @@ export function filterLedger<T extends Ledger>(
         named(expense) &&
         picked(filter.kinds, expense.kind) &&
         picked(filter.categoryIds, expense.categoryId) &&
+        (filter.paidWithIds.length === 0 ||
+          filter.paidWithIds.includes(expense.paidWithId ?? '')) &&
         owned(expense.spentById),
     ),
     incomes: reachesIncomes(filter)

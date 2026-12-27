@@ -10,7 +10,7 @@ import {
   type PaletteColor,
 } from './categories';
 import type { Built } from './entryForms';
-import { plainText } from './text';
+import { nameTaken } from './archivable';
 
 export const CATEGORY_TEXTS = {
   open: 'Categorias',
@@ -137,16 +137,6 @@ export function categoryFormOf(category: CategoryView): CategoryFormValues {
     color: categoryColorKey(category.color),
     icon: categoryIconKey(category.icon),
   };
-}
-
-function nameTaken(
-  categories: CategoryView[],
-  name: string,
-  ownId: string | undefined,
-): boolean {
-  return activeCategories(categories).some(
-    (other) => other.id !== ownId && plainText(other.name) === plainText(name),
-  );
 }
 
 export function buildCategory(

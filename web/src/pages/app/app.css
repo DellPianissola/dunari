@@ -19,7 +19,10 @@
   view-transition-name: dunari-nav;
 }
 
-.dunari-sidebar > .dunari-lockup {
+.dunari-sidebar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   padding-left: var(--dunari-space-5);
 }
 
@@ -407,6 +410,10 @@
 
 :root:has(.mantine-Modal-overlay) {
   overflow: hidden;
+}
+
+.mantine-Modal-content {
+  overflow-x: hidden;
 }
 
 @media (min-width: 901px) {
@@ -798,6 +805,14 @@
 }
 
 @media (min-width: 1241px) {
+  .dunari-grid[data-layout='hero'] > .dunari-stack {
+    grid-auto-rows: 1fr;
+  }
+
+  .dunari-grid[data-layout='breakdown']:has([data-fit]) {
+    grid-template-rows: 1fr auto;
+  }
+
   .dunari-grid[data-layout='breakdown'] > :first-child {
     grid-row: span 2;
   }
@@ -878,6 +893,22 @@
 .dunari-ledger,
 .dunari-table {
   overflow-anchor: none;
+}
+
+.dunari-rows[data-fit] {
+  flex: 1 1 0;
+  align-content: start;
+  overflow: hidden;
+}
+
+.dunari-rows[data-fit='full'] {
+  grid-auto-rows: 1fr;
+  align-content: stretch;
+}
+
+.dunari-rows[data-fit] > li {
+  display: grid;
+  align-items: center;
 }
 
 .dunari-legend li + li,
@@ -1186,6 +1217,7 @@
 }
 
 .dunari-form {
+  position: relative;
   display: grid;
   gap: var(--dunari-space-6);
 }
@@ -1286,6 +1318,70 @@
   color: var(--dunari-muted);
 }
 
+.dunari-tour {
+  position: fixed;
+  z-index: 150;
+  inset: 0;
+}
+
+.dunari-tour-spot {
+  position: fixed;
+  border-radius: var(--dunari-radius-card);
+  outline: 2px solid var(--dunari-accent);
+  box-shadow: 0 0 0 100vmax
+    color-mix(
+      in srgb,
+      var(--dunari-scene-dune-near-shade)
+        calc(var(--dunari-opacity-scrim) * 100%),
+      transparent
+    );
+  pointer-events: none;
+}
+
+.dunari-tour-card {
+  position: fixed;
+  display: grid;
+  gap: var(--dunari-space-3);
+  width: min(
+    var(--dunari-size-tour-card),
+    calc(100vw - var(--dunari-space-6) * 2)
+  );
+  padding: var(--dunari-space-7);
+  border: 1px solid var(--dunari-border);
+  border-radius: var(--dunari-radius-card);
+  background: var(--dunari-surface);
+}
+
+.dunari-tour-card:not([data-placed]) {
+  visibility: hidden;
+}
+
+.dunari-tour-card h2 {
+  margin: 0;
+  font-size: var(--dunari-font-size-lead);
+  font-weight: 600;
+}
+
+.dunari-tour-card > p {
+  margin: 0;
+}
+
+.dunari-tour-card > p:not(.dunari-caption) {
+  color: var(--dunari-muted);
+}
+
+.dunari-tour-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--dunari-space-3);
+  padding-top: var(--dunari-space-3);
+}
+
+.dunari-tour-actions .dunari-link {
+  margin-right: auto;
+}
+
 @media (min-width: 901px) and (max-width: 1240px) {
   .dunari-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1322,7 +1418,7 @@
     border-right: 0;
   }
 
-  .dunari-sidebar > .dunari-lockup,
+  .dunari-sidebar-head,
   .dunari-account-text {
     display: none;
   }
@@ -1523,6 +1619,18 @@
     animation: dunari-step-in var(--dunari-duration-base) var(--dunari-ease-out);
   }
 
+  .dunari-tour-card[data-placed] {
+    animation: dunari-step-in var(--dunari-duration-base) var(--dunari-ease-out);
+  }
+
+  .dunari-tour-spot {
+    transition:
+      top var(--dunari-duration-slow) var(--dunari-ease-out),
+      left var(--dunari-duration-slow) var(--dunari-ease-out),
+      width var(--dunari-duration-slow) var(--dunari-ease-out),
+      height var(--dunari-duration-slow) var(--dunari-ease-out);
+  }
+
   .dunari-stepnav button,
   .dunari-choice {
     transition:
@@ -1613,7 +1721,21 @@
       transform var(--dunari-duration-base) var(--dunari-ease-out);
   }
 
+  .dunari-label-in {
+    transition: opacity var(--dunari-duration-base) var(--dunari-ease-out);
+  }
+
+  .dunari-modal-footer .mantine-Button-root {
+    transition:
+      background-color var(--dunari-duration-base) var(--dunari-ease-out),
+      color var(--dunari-duration-base) var(--dunari-ease-out);
+  }
+
   @starting-style {
+    .dunari-label-in {
+      opacity: 0;
+    }
+
     .dunari-empty {
       opacity: 0;
       transform: translateY(calc(var(--dunari-space-1) * -1));

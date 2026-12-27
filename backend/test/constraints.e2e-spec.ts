@@ -1,10 +1,12 @@
 import { randomUUID } from 'node:crypto';
 import goalLimits from '../../shared/goals.json';
 import limits from '../../shared/ledger.json';
+import methods from '../../shared/payment-methods.json';
 import { monthToDate } from '../src/common/month';
 import { registerUser, type TestUser } from './auth-helper';
 import { createTestApp, type TestContext } from './e2e-app';
 import {
+  budgetFields,
   contributionFields,
   expenseFields,
   goalFields,
@@ -42,6 +44,25 @@ describe('ledger constraints in the database', () => {
       }),
     );
   };
+
+  const insertMethod = (
+    closingDay: number | null,
+    ownerId: string | null = null,
+  ) =>
+    withOwner((owner) =>
+      owner.paymentMethod.create({
+        data: {
+          id: randomUUID(),
+          spaceId: user.spaceId,
+          name: 'Nubank',
+          color: 'plum',
+          ownerId,
+          closingDay,
+          position: 9,
+          changeSeq: 1,
+        },
+      }),
+    );
 
   const insertIncome = (over: IncomeOver) => {
     const { month, ...fields } = incomeFields(over);
@@ -83,6 +104,27 @@ describe('ledger constraints in the database', () => {
           id: randomUUID(),
           spaceId: user.spaceId,
           month: monthToDate(month),
+          changeSeq: 1,
+        },
+      }),
+    );
+  };
+
+  const insertBudget = async (
+    over: Parameters<typeof budgetFields>[0] = {},
+  ) => {
+    const { startMonth, endMonth, ...fields } = budgetFields({
+      categoryId: await firstCategoryId(context.app, user),
+      ...over,
+    });
+    return withOwner((owner) =>
+      owner.budget.create({
+        data: {
+          ...fields,
+          id: randomUUID(),
+          spaceId: user.spaceId,
+          startMonth: monthToDate(startMonth),
+          endMonth: endMonth ? monthToDate(endMonth) : null,
           changeSeq: 1,
         },
       }),
@@ -199,6 +241,50 @@ describe('ledger constraints in the database', () => {
     ['an end before the start', { endMonth: '2026-11' }],
   ])('refuses a goal with %s', async (_, over) => {
     await expect(insertGoal(over)).rejects.toThrow();
+  });
+
+  it.each<[string, ExpenseOver]>([
+    ['a payment method that does not exist', { paidWithId: randomUUID() }],
+  ])('refuses an expense paid with %s', async (_, over) => {
+    await expect(insertExpense(over)).rejects.toThrow();
+  });
+
+  it.each([0, methods.closingDay.max + 1])(
+    'refuses a payment method that closes on day %p',
+    async (closingDay) => {
+      await expect(insertMethod(closingDay)).rejects.toThrow();
+    },
+  );
+
+  it('accepts the edges of a closing day, and none', async () => {
+    await insertMethod(null);
+    await insertMethod(methods.closingDay.min);
+    await insertMethod(methods.closingDay.max);
+  });
+
+  it('takes a member as the owner of a payment method, and nobody from another space', async () => {
+    const outsider = await registerUser(context.app);
+    await insertMethod(null, user.id);
+    await expect(insertMethod(null, outsider.id)).rejects.toThrow();
+  });
+
+  it('accepts the edges of a limit', async () => {
+    await insertBudget({ fixedCents: 1, endMonth: '2026-12' });
+    await insertBudget({ fixedCents: limits.maxCents });
+    await insertBudget({
+      fixedCents: 0,
+      percentBps: goalLimits.maxPercentBps,
+    });
+  });
+
+  it.each<[string, Parameters<typeof budgetFields>[0]]>([
+    ['no target at all', { fixedCents: 0 }],
+    ['cents above the ceiling', { fixedCents: limits.maxCents + 1 }],
+    ['a share above the whole', { percentBps: goalLimits.maxPercentBps + 1 }],
+    ['an end before the start', { endMonth: '2026-11' }],
+    ['a category that does not exist', { categoryId: randomUUID() }],
+  ])('refuses a limit with %s', async (_, over) => {
+    await expect(insertBudget(over)).rejects.toThrow();
   });
 
   it.each([0, limits.maxCents + 1])(

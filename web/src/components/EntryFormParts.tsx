@@ -4,6 +4,7 @@ import type { SpaceView } from '@dunari/contracts/spaces';
 import { ACCOUNT_TEXTS } from '@dunari/core/lib/account';
 import { ENTRY_TEXTS, NAME_MAX_LENGTH } from '@dunari/core/lib/entryForms';
 import { isShared, spenderOptions } from '@dunari/core/lib/ledger';
+import { useWidthMotion } from '../motion/useWidthMotion';
 
 export interface ChoiceOption {
   value: string;
@@ -164,6 +165,8 @@ export function EntryFooter({
   };
 }) {
   const [confirming, setConfirming] = useState(false);
+  const label = missing ?? labels.save;
+  const save = useWidthMotion<HTMLButtonElement>(label);
 
   if (confirming && onRemove) {
     return (
@@ -200,8 +203,10 @@ export function EntryFooter({
           {labels.remove}
         </Button>
       )}
-      <Button key="save" type="submit" disabled={missing !== null}>
-        {missing ?? labels.save}
+      <Button key="save" ref={save} type="submit" disabled={missing !== null}>
+        <span key={label} className="dunari-label-in">
+          {label}
+        </span>
       </Button>
     </div>
   );

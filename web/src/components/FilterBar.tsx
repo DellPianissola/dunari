@@ -12,11 +12,13 @@ import {
 } from '@dunari/core/lib/filters';
 import { toggled } from '@dunari/core/lib/lists';
 import { isShared, spenderOptions } from '@dunari/core/lib/ledger';
+import { listedMethods } from '@dunari/core/lib/paymentMethods';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { slot } from '../motion/slotMotion';
 import { ICON_SIZE, POP_FROM_RIGHT } from '../theme';
 import { CategoryIcon, colorOf } from './CategoryIcon';
 import { Choice, type ChoiceOption } from './EntryFormParts';
+import { methodChoices } from './PaymentMethodsModal';
 
 interface GroupProps<T extends string> {
   legend: string;
@@ -57,7 +59,8 @@ interface Props {
 }
 
 export function FilterBar({ filter, onFilter }: Props) {
-  const { categories, space } = useSpace();
+  const { categories, paymentMethods, space } = useSpace();
+  const methods = listedMethods(paymentMethods);
   const set = (patch: Partial<LedgerFilter>) =>
     onFilter({ ...filter, ...patch });
   const picked = pickedCount(filter);
@@ -128,6 +131,14 @@ export function FilterBar({ filter, onFilter }: Props) {
               picked={filter.categoryIds}
               onPick={(categoryIds) => set({ categoryIds })}
             />
+            {methods.length > 0 && (
+              <FilterGroup
+                legend={FILTER_TEXTS.paidWith}
+                options={methodChoices(methods)}
+                picked={filter.paidWithIds}
+                onPick={(paidWithIds) => set({ paidWithIds })}
+              />
+            )}
             {isShared(space) && (
               <FilterGroup
                 legend={FILTER_TEXTS.spender}

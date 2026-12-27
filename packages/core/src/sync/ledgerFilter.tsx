@@ -39,13 +39,13 @@ const FilteredContext = createContext<FilteredSpace | null>(null);
 
 export function LedgerFilterProvider({ children }: { children: ReactNode }) {
   const space = useSpace();
-  const { categories } = space;
+  const { categories, paymentMethods } = space;
   const { members } = space.space;
   const [picked, setFilter] = useState(NO_FILTER);
   const [order, setOrder] = useState<EntryOrder>(DEFAULT_ENTRY_ORDER);
   const filter = useMemo(
-    () => prunedFilter(picked, categories, members),
-    [picked, categories, members],
+    () => prunedFilter(picked, categories, members, paymentMethods),
+    [picked, categories, members, paymentMethods],
   );
   const value = useMemo(
     () => ({ filter, setFilter, order, setOrder }),

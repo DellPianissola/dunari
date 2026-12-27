@@ -2,25 +2,30 @@ import { useRef } from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { ExpenseView } from '@dunari/core/api/spaces';
 import { BULK_TEXTS } from '@dunari/core/lib/bulkEntries';
-import {
-  categoryColorKey,
-  categoryIconKey,
-  offeredCategories,
-} from '@dunari/core/lib/categories';
+import { offeredCategories } from '@dunari/core/lib/categories';
 import {
   amountLabel,
   asksFirstInstallment,
+  dayLabel,
   ENTRY_TEXTS,
   type ExpenseFormValues,
   KIND_OPTIONS,
 } from '@dunari/core/lib/entryForms';
 import { isShared, spenderOptions } from '@dunari/core/lib/ledger';
+import {
+  closesStatement,
+  NOT_SET,
+  paidWithOptions,
+  PAYMENT_TEXTS,
+} from '@dunari/core/lib/paymentMethods';
+import { CREATE, type CreateKind } from '@dunari/core/lib/quickCreate';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
-import { categoryHex, SPACING, useTheme } from '../theme/theme';
-import { CATEGORY_ICON_NAMES } from './categoryIcons';
+import { SPACING, useTheme } from '../theme/theme';
+import { categoryOptions } from './categoryIcons';
 import { AmountField, NameField } from './EntrySheet';
 import { FieldCell, FieldRow } from './FieldRow';
 import { Flow } from './Flow';
+import { useCreateOption } from './QuickCreate';
 import { Select } from './Select';
 import { TextField, type TextFieldRef } from './TextField';
 
@@ -29,12 +34,24 @@ interface Props {
   set: (patch: Partial<ExpenseFormValues>) => void;
   expense: ExpenseView | null;
   autoFocus?: boolean;
+  onCreate: (
+    kind: CreateKind,
+    patch: (id: string) => Partial<ExpenseFormValues>,
+  ) => void;
 }
 
-export function ExpenseFields({ values, set, expense, autoFocus }: Props) {
+export function ExpenseFields({
+  values,
+  set,
+  expense,
+  autoFocus,
+  onCreate,
+}: Props) {
   const { name: theme } = useTheme();
-  const { space, categories } = useSpace();
+  const { space, categories, paymentMethods } = useSpace();
+  const paidWith = paidWithOptions(paymentMethods, expense?.paidWithId ?? null);
   const amount = useRef<TextFieldRef>(null);
+  const withCreate = useCreateOption();
 
   return (
     <View style={styles.fields}>
@@ -62,16 +79,19 @@ export function ExpenseFields({ values, set, expense, autoFocus }: Props) {
           <FieldCell wide>
             <Select
               label={ENTRY_TEXTS.category}
-              options={offeredCategories(categories, values.categoryId).map(
-                (category) => ({
-                  value: category.id,
-                  label: category.name,
-                  icon: CATEGORY_ICON_NAMES[categoryIconKey(category.icon)],
-                  tone: categoryHex(categoryColorKey(category.color), theme),
-                }),
+              options={withCreate(
+                'category',
+                categoryOptions(
+                  offeredCategories(categories, values.categoryId),
+                  theme,
+                ),
               )}
               value={values.categoryId}
-              onChange={(categoryId) => set({ categoryId })}
+              onChange={(categoryId) =>
+                categoryId === CREATE
+                  ? onCreate('category', (id) => ({ categoryId: id }))
+                  : set({ categoryId })
+              }
             />
           </FieldCell>
           {isShared(space) ? (
@@ -96,8 +116,12 @@ export function ExpenseFields({ values, set, expense, autoFocus }: Props) {
           </FieldCell>
           <FieldCell>
             <TextField
-              label={BULK_TEXTS.day}
-              accessibilityLabel={ENTRY_TEXTS.day}
+              label={
+                closesStatement(paymentMethods, values.paidWithId)
+                  ? PAYMENT_TEXTS.purchaseDay
+                  : BULK_TEXTS.day
+              }
+              accessibilityLabel={dayLabel(paymentMethods, values.paidWithId)}
               value={values.day}
               onChangeText={(day) => set({ day })}
               placeholder={ENTRY_TEXTS.optional}
@@ -105,6 +129,16 @@ export function ExpenseFields({ values, set, expense, autoFocus }: Props) {
             />
           </FieldCell>
         </FieldRow>
+        <Select
+          label={PAYMENT_TEXTS.paidWith}
+          options={withCreate('paymentMethod', paidWith)}
+          value={values.paidWithId ?? NOT_SET}
+          onChange={(picked) =>
+            picked === CREATE
+              ? onCreate('paymentMethod', (id) => ({ paidWithId: id }))
+              : set({ paidWithId: picked === NOT_SET ? null : picked })
+          }
+        />
         {values.kind === 'INSTALLMENT' ? (
           <FieldRow>
             <FieldCell>

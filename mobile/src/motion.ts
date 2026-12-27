@@ -128,6 +128,16 @@ export function useRuns<T extends object>(easing: EasingFunction) {
   return [runs, run] as const;
 }
 
+export type Resize = Run<{ by: number }>;
+
+export const shiftOf = (runs: Resize[], sign = 1) =>
+  runs.map(({ progress, by }) => ({
+    translateY: progress.interpolate({
+      inputRange: [0, 1],
+      outputRange: [sign * by, 0],
+    }),
+  }));
+
 export function usePress() {
   const [scale] = useState(() => new Animated.Value(1));
   const still = useReducedMotion();

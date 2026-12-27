@@ -2,6 +2,7 @@ import type {
   CategoryView,
   ExpenseView,
   IncomeView,
+  PaymentMethodView,
 } from '@dunari/contracts/ledger';
 import type { SpaceMemberView } from '@dunari/contracts/spaces';
 import {
@@ -45,6 +46,8 @@ const expense = (over: Partial<ExpenseView> = {}): ExpenseView => ({
   totalCents: 10000,
   installments: null,
   firstInstallment: null,
+  paidWithId: null,
+  afterClosing: false,
   endMonth: null,
   deleted: false,
   ...over,
@@ -101,6 +104,8 @@ describe('weightIn', () => {
       startMonth: '2026-11',
       installments: 3,
       firstInstallment: 1,
+      paidWithId: null,
+      afterClosing: false,
       totalCents: 10000,
     });
     expect(weightIn(item, '2026-10')).toBe(0);
@@ -116,6 +121,8 @@ describe('weightIn', () => {
       startMonth: '2026-12',
       installments: 10,
       firstInstallment: 9,
+      paidWithId: null,
+      afterClosing: false,
       totalCents: 100000,
     });
     expect(weightIn(item, '2026-12')).toBe(10000);
@@ -151,6 +158,8 @@ describe('month', () => {
       startMonth: '2026-11',
       installments: 2,
       firstInstallment: 1,
+      paidWithId: null,
+      afterClosing: false,
       totalCents: 200000,
     }),
     expense({ name: 'Antigo', startMonth: '2026-10' }),
@@ -331,21 +340,35 @@ describe('shares', () => {
       [expense({ startMonth: '2027-02', day: 31, spentById: 'paul' })],
       '2027-02',
     )[0];
-    const categories = [category('food')];
-    expect(entryDetails(february, categories, { members })).toBe(
+    const lists = { categories: [category('food')], paymentMethods: [] };
+    expect(entryDetails(february, lists, { members })).toBe(
       'food · À vista · Paul',
     );
     expect(
-      entryDetails(february, categories, { members: members.slice(0, 1) }),
+      entryDetails(february, lists, { members: members.slice(0, 1) }),
     ).toBe('food · À vista');
-    expect(entryDetails(february, [], { members: [] })).toBe('À vista');
     expect(
-      entryDetails(february, categories, { members }, { grouped: true }),
-    ).toBe('food · Paul');
+      entryDetails(
+        february,
+        { categories: [], paymentMethods: [] },
+        { members: [] },
+      ),
+    ).toBe('À vista');
+    expect(entryDetails(february, lists, { members }, { grouped: true })).toBe(
+      'food · Paul',
+    );
     const second = { ...february, installment: { current: 2, total: 3 } };
+    expect(entryDetails(second, lists, { members }, { grouped: true })).toBe(
+      'food · Parcela 2 de 3 · Paul',
+    );
+    const paid = {
+      ...february,
+      expense: { ...february.expense, paidWithId: 'card' },
+    };
+    const cards = [{ id: 'card', name: 'Nubank' }] as PaymentMethodView[];
     expect(
-      entryDetails(second, categories, { members }, { grouped: true }),
-    ).toBe('food · Parcela 2 de 3 · Paul');
+      entryDetails(paid, { ...lists, paymentMethods: cards }, { members }),
+    ).toBe('food · À vista · Nubank · Paul');
     expect(entryDay(february, '2027-02')).toBe('28');
     expect(
       entryDay({ ...february, expense: expense({ day: 5 }) }, '2027-02'),

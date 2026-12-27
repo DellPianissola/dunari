@@ -1,4 +1,10 @@
-import type { CategoryIcon } from '@dunari/core/lib/categories';
+import type { CategoryView } from '@dunari/core/api/spaces';
+import {
+  type CategoryIcon,
+  categoryColorKey,
+  categoryIconKey,
+} from '@dunari/core/lib/categories';
+import { categoryHex, type ThemeName } from '../theme/theme';
 import type { IconName } from './Icon';
 
 export const CATEGORY_ICON_NAMES: Record<CategoryIcon, IconName> = {
@@ -68,3 +74,12 @@ export const CATEGORY_ICON_NAMES: Record<CategoryIcon, IconName> = {
   star: 'star-outline',
   dots: 'dots-horizontal',
 };
+
+export function categoryOptions(categories: CategoryView[], theme: ThemeName) {
+  return categories.map((category) => ({
+    value: category.id,
+    label: category.name,
+    icon: CATEGORY_ICON_NAMES[categoryIconKey(category.icon)],
+    tone: categoryHex(categoryColorKey(category.color), theme),
+  }));
+}

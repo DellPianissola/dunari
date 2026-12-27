@@ -1,7 +1,7 @@
 {
   "length": 8,
   "alphabet": "23456789ABCDEFGHJKLMNPQRSTUVWXYZ",
-  "validDays": 7,
+  "validHours": 24,
   "cases": [
     { "input": "K7MQ2XHB", "code": "K7MQ2XHB" },
     { "input": " k7mq-2xhb ", "code": "K7MQ2XHB" },

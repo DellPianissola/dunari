@@ -5,6 +5,7 @@ import { freezeToday, THIS_MONTH } from '../../testing/clock';
 import { filterBy } from '../../testing/filters';
 import { renderScreen } from '../../testing/render';
 import {
+  budgetView,
   expenseView,
   incomeView,
   SOLO_SPACE,
@@ -33,6 +34,8 @@ const market = expenseView({
 
 const onAddExpense = jest.fn();
 const onEditExpense = jest.fn();
+const onAddBudget = jest.fn();
+const onEditBudget = jest.fn();
 
 const show = async (patch: Parameters<typeof spaceValue>[0] = {}) => {
   jest.mocked(useSpace).mockReturnValue(
@@ -51,6 +54,8 @@ const show = async (patch: Parameters<typeof spaceValue>[0] = {}) => {
         onEditExpense={onEditExpense}
         onAddIncome={jest.fn()}
         onEditIncome={jest.fn()}
+        onAddBudget={onAddBudget}
+        onEditBudget={onEditBudget}
       />
     </LedgerFilterProvider>,
   );
@@ -63,6 +68,20 @@ const names = () =>
     .map((node) => node.children[0]);
 
 describe('EntriesScreen', () => {
+  it('sets and opens the limits of the month', async () => {
+    await show({ budgets: [budgetView()] });
+    expect(screen.getByText('Usado R$\u00a02.270,00')).toBeOnTheScreen();
+
+    await fireEvent.press(screen.getByLabelText('Moradia, R$\u00a02.500,00'));
+    expect(onEditBudget).toHaveBeenCalledWith(
+      expect.objectContaining({ usedCents: 227000 }),
+    );
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Definir limite' }),
+    );
+    expect(onAddBudget).toHaveBeenCalled();
+  });
+
   it('shows day, category and who spent on each expense', async () => {
     await show();
 

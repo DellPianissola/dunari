@@ -34,21 +34,7 @@ export function placeOf(element: HTMLElement): Place {
   };
 }
 
-export function isMoving(element: HTMLElement) {
-  return element.getAnimations().some((animation) => animation.id === MOVE);
-}
-
-function sized(width: number): Keyframe {
-  return { minWidth: `${width}px`, maxWidth: `${width}px` };
-}
-
-function placedWith(element: HTMLElement, width: number): Place {
-  Object.assign(element.style, sized(width));
-  const place = placeOf(element);
-  element.style.removeProperty('min-width');
-  element.style.removeProperty('max-width');
-  return place;
-}
+const reveal = (hidden: number) => `inset(0 ${Math.max(0, hidden)}px 0 0)`;
 
 export interface Step {
   element: HTMLElement;
@@ -59,27 +45,24 @@ export interface Step {
 export function moveAll(
   steps: Step[],
   timing: KeyframeAnimationOptions = MOVING,
+  stretch = true,
 ) {
   const offsets = steps.map(({ element }) => offsetOf(element));
   steps.forEach(({ element }) => settle(element, MOVE));
-  const starts = steps.map(({ element, was, now }) =>
-    was.width === now.width ? now : placedWith(element, was.width),
-  );
   steps.forEach(({ element, was, now }, index) => {
-    const start = starts[index];
-    const resized = was.width !== now.width;
-    const x = was.left - start.left + offsets[index].x;
-    const y = was.top - start.top + offsets[index].y;
-    if (x === 0 && y === 0 && !resized) return;
+    const wider = stretch ? now.width - was.width : 0;
+    const x = was.left - now.left + offsets[index].x;
+    const y = was.top - now.top + offsets[index].y;
+    if (x === 0 && y === 0 && wider <= 0) return;
     play(
       element,
       MOVE,
       [
         {
           transform: `translate(${x}px, ${y}px)`,
-          ...(resized && sized(was.width)),
+          ...(wider > 0 && { clipPath: reveal(wider) }),
         },
-        { transform: 'none', ...(resized && sized(now.width)) },
+        { transform: 'none', ...(wider > 0 && { clipPath: reveal(0) }) },
       ],
       timing,
     );

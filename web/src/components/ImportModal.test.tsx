@@ -1,16 +1,18 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Sheet } from '@dunari/core/lib/sheetRead';
-import { expense, spaceValue } from '../../testing/fixtures';
+import { CATEGORIES, expense, spaceValue } from '../../testing/fixtures';
 import { renderUi } from '../../testing/render';
 import { ImportModal } from './ImportModal';
 
 const space = vi.hoisted(() => ({ current: {} as never }));
 const readWorkbook = vi.hoisted(() => vi.fn());
+const download = vi.hoisted(() => vi.fn());
 
 vi.mock('@dunari/core/sync/SpaceContext', () => ({
   useSpace: () => space.current,
 }));
+vi.mock('../lib/download', () => ({ download }));
 vi.mock('../lib/xlsx', () => ({
   readWorkbook,
   WORKBOOK_LIMITS: { fileBytes: 1024 },
@@ -52,6 +54,22 @@ const target = (name: string) => screen.getByRole('textbox', { name });
 
 describe('ImportModal', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('hands over an empty spreadsheet with the categories in use', () => {
+    const [kept, archived] = CATEGORIES;
+    open({ categories: [kept, { ...archived, archived: true }] });
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Baixar planilha modelo' }),
+    );
+
+    const [bytes, name, type] = download.mock.calls[0];
+    const written = new TextDecoder().decode(bytes);
+    expect(name).toBe('dunari-modelo.xlsx');
+    expect(type).toContain('spreadsheetml');
+    expect(written).toContain(`<t>${kept.name}</t>`);
+    expect(written).not.toContain(`<t>${archived.name}</t>`);
+  });
 
   it('shows what it found before writing anything', async () => {
     const { applyChanges } = open();

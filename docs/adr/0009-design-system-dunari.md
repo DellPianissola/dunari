@@ -50,6 +50,15 @@ medida. A marca aprovada existe só como PNG.
   sai da linha quando o título do grupo já o diz; a parcela fica sempre.
 - **Recolher no app** (2026-12-25): todo cartão com título e todo grupo de lançamentos recolhe ao
   tocar no título, com o total do grupo à vista. A escolha volta ao padrão quando o app reabre.
+- **Guia** (2026-12-26, a pedido do dono): na primeira visita, a Visão mensal da web abre um guia
+  que escurece a tela, destaca um controle por vez e diz para que ele serve: telas, mês, novo gasto,
+  saldo acumulado, resumo, entradas e conta. Passo sem alvo na tela é pulado. Sai por Pular,
+  Concluir ou Esc e volta pelo botão de ajuda ao lado da marca ou por "Ver o guia" no menu da
+  conta. Ter visto fica no navegador, por conta (`localStorage`, só o id da conta). O app ainda
+  não tem guia.
+- **Maiores gastos na web** (2026-12-26): a lista mostra quantos couberem ao lado do cartão de
+  categorias, nunca menos de cinco, e as linhas se esticam por igual para fechar a sobra. Os
+  cartões ao lado do saldo acumulado têm a mesma altura.
 - **Web**: Mantine com tema derivado dos tokens. **App**: `StyleSheet` com hook de tema.
 - **Gráficos** mostram os valores ao passar o mouse na web (2026-12-25).
 - **Gráficos**: recharts (`@mantine/charts`) na web; `react-native-svg` no app, com a geometria
@@ -62,8 +71,11 @@ medida. A marca aprovada existe só como PNG.
   nativa. `LayoutAnimation` não entra: vem desligada no Android.
 - **Nada redesenha a cada quadro no app** (2026-12-25): valor em dinheiro troca na hora (a contagem
   fica na web) e gráfico cresce por escala. Na troca de mês o período responde primeiro e o corpo
-  vem em seguida, sem cópia da lista antiga. As únicas alturas animadas são a do cartão ou grupo
-  que recolhe, que anima só a própria, a dos avisos do topo e a do formulário de entrada.
+  vem em seguida, sem cópia da lista antiga.
+- **Altura não se anima no app** (2026-12-27): o layout assume o tamanho novo de uma vez e
+  `transform` fecha a diferença, na thread nativa. Vale para o cartão, o grupo que recolhe, os
+  avisos do topo, o formulário de entrada e o Sheet, inclusive quando um campo aparece dentro da
+  mesma etapa. Quem muda de altura avisa a lista de cima, que desloca o que vem depois.
 - **As quatro telas do app ficam montadas** (2026-12-25): a aba só desliza a que já existe, e a
   escondida se atualiza sem animar, com o app ocioso. Montar a cada toque travava a troca.
 - **Alvo de toque** de 44 px no mínimo, inclusive as colunas do gráfico anual, que a

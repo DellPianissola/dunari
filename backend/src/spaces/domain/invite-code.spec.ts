@@ -11,7 +11,7 @@ describe('invite code', () => {
   it('matches the shared contract', () => {
     expect(INVITE_CODE.length).toBe(shared.length);
     expect(INVITE_CODE.alphabet).toBe(shared.alphabet);
-    expect(INVITE_CODE.validDays).toBe(shared.validDays);
+    expect(INVITE_CODE.validHours).toBe(shared.validHours);
   });
 
   it.each(shared.cases)('reads "$input" as $code', ({ input, code }) => {
@@ -29,9 +29,9 @@ describe('invite code', () => {
     expect(new Set(drawn.join('')).size).toBe(INVITE_CODE.alphabet.length);
   });
 
-  it('expires after the shared number of days', () => {
+  it('expires after the shared number of hours', () => {
     const now = new Date('2026-12-21T12:00:00Z');
-    expect(inviteExpiry(now)).toEqual(new Date('2026-12-28T12:00:00Z'));
+    expect(inviteExpiry(now)).toEqual(new Date('2026-12-22T12:00:00Z'));
   });
 
   it('has a refusal in Portuguese for every outcome but joining', () => {

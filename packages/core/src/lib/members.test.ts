@@ -1,7 +1,9 @@
 import type { SpaceView } from '@dunari/contracts/spaces';
 import shared from '../../../../shared/invite-code.json';
 import {
-  inviteExpiry,
+  inviteCodeFromFragment,
+  inviteLink,
+  inviteMessage,
   isFullSpace,
   leaveRefusal,
   memberRows,
@@ -30,6 +32,31 @@ describe('invite code', () => {
 
   it('is written in two groups', () => {
     expect(writtenCode('K7MQ2XHB')).toBe('K7MQ-2XHB');
+  });
+});
+
+describe('invite link', () => {
+  const LINK = 'https://dunari.test/convite#codigo=K7MQ2XHB';
+
+  it('carries the code in the fragment, which no server sees', () => {
+    expect(inviteLink('https://dunari.test', 'K7MQ2XHB')).toBe(LINK);
+  });
+
+  it.each([
+    ['#codigo=K7MQ2XHB', 'K7MQ2XHB'],
+    ['#codigo=k7mq-2xhb', 'K7MQ2XHB'],
+    ['#codigo=K7MQ2XH0', null],
+    ['#token=K7MQ2XHB', null],
+    ['', null],
+  ])('reads the fragment "%s" as %s', (fragment, code) => {
+    expect(inviteCodeFromFragment(fragment)).toBe(code);
+  });
+
+  it('is passed on with the code, for whoever opens the app instead', () => {
+    expect(inviteMessage('https://dunari.test', 'K7MQ2XHB')).toBe(
+      `${LINK}\nCódigo: K7MQ-2XHB`,
+    );
+    expect(inviteMessage(null, 'K7MQ2XHB')).toBe('K7MQ-2XHB');
   });
 });
 
@@ -77,20 +104,6 @@ describe('leaving and room', () => {
     expect(isFullSpace(space({ members: crowd }))).toBe(true);
     expect(isFullSpace(space({ members: crowd.slice(1) }))).toBe(false);
   });
-});
-
-describe('inviteExpiry', () => {
-  it.each([
-    [0, 30],
-    [14, 0],
-    [23, 30],
-  ])(
-    'writes the local day the invite stops working, at %i:%i',
-    (hours, minutes) => {
-      const expiresAt = new Date(2026, 11, 8, hours, minutes).toISOString();
-      expect(inviteExpiry({ id: 'i', expiresAt })).toBe('Vale até 08/12/2026');
-    },
-  );
 });
 
 describe('unsentHold', () => {

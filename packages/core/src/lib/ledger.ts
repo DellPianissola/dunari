@@ -4,6 +4,7 @@ import type {
   ExpenseView,
   IncomeView,
   OpeningBalanceFields,
+  PaymentMethodView,
 } from '@dunari/contracts/ledger';
 import type { SpaceMemberView, SpaceView } from '@dunari/contracts/spaces';
 import { categoryOf, type PaletteColor } from './categories';
@@ -166,7 +167,7 @@ export function monthSummary(
   };
 }
 
-function shares<T>(
+export function shares<T>(
   entries: MonthEntry[],
   items: T[],
   owns: (item: T, entry: MonthEntry) => boolean,
@@ -419,15 +420,22 @@ export function entryDay(entry: MonthEntry, month: YearMonth): string {
   return day === null ? NO_DAY : String(dayIn(month, day)).padStart(2, '0');
 }
 
+export interface EntryLists {
+  categories: CategoryView[];
+  paymentMethods: PaymentMethodView[];
+}
+
 export function entryDetails(
   entry: MonthEntry,
-  categories: CategoryView[],
+  { categories, paymentMethods }: EntryLists,
   space: Pick<SpaceView, 'members'>,
   { grouped = false }: { grouped?: boolean } = {},
 ): string {
   return [
     categoryOf(categories, entry.expense.categoryId)?.name,
     grouped && !entry.installment ? null : entryCaption(entry),
+    paymentMethods.find((method) => method.id === entry.expense.paidWithId)
+      ?.name,
     isShared(space)
       ? spenderName(space.members, entry.expense.spentById)
       : null,

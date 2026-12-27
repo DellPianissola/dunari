@@ -24,12 +24,20 @@ import { ExpenseFields } from './ExpenseFields';
 import { FieldCell, FieldRow } from './FieldRow';
 import { Flow } from './Flow';
 import { ListRow } from './ListRow';
+import { type Pending, useQuickCreate } from './QuickCreate';
 import { SheetBody, SheetFooter } from './Sheet';
 import { Slide } from './Slide';
 
 const FIRST_KEY = 'row-0';
 const BEHIND = '0';
 const AHEAD = '1';
+
+interface Draft {
+  rows: BulkRow[];
+  open: string;
+  keys: number;
+  tried: boolean;
+}
 
 interface Props {
   visible: boolean;
@@ -40,6 +48,10 @@ interface Props {
 export function BulkSheet({ visible, month, onClose }: Props) {
   const typedRef = useRef(false);
   const [leaving, setLeaving] = useState(false);
+  const create = useQuickCreate<Draft>(
+    visible,
+    `${BULK_TEXTS.title} · ${monthLabel(month)}`,
+  );
   const leave = () => {
     setLeaving(false);
     onClose();
@@ -48,39 +60,58 @@ export function BulkSheet({ visible, month, onClose }: Props) {
   return (
     <EntrySheet
       visible={visible}
-      title={`${BULK_TEXTS.title} · ${monthLabel(month)}`}
+      {...create.sheet}
       targetId={null}
-      onClose={() => (typedRef.current ? setLeaving(true) : leave())}
+      onClose={() => {
+        if (create.sheet.onBack) return create.sheet.onBack();
+        return typedRef.current ? setLeaving(true) : leave();
+      }}
     >
-      <BulkForm
-        month={month}
-        typedRef={typedRef}
-        leaving={leaving}
-        onStay={() => setLeaving(false)}
-        onLeave={leave}
-      />
+      {create.form ?? (
+        <BulkForm
+          month={month}
+          draft={create.draft}
+          onCreate={create.open}
+          typedRef={typedRef}
+          leaving={leaving}
+          onStay={() => setLeaving(false)}
+          onLeave={leave}
+        />
+      )}
     </EntrySheet>
   );
 }
 
 interface FormProps {
   month: YearMonth;
+  draft: Draft | null;
+  onCreate: (pending: Pending<Draft>) => void;
   typedRef: RefObject<boolean>;
   leaving: boolean;
   onStay: () => void;
   onLeave: () => void;
 }
 
-function BulkForm({ month, typedRef, leaving, onStay, onLeave }: FormProps) {
+function BulkForm({
+  month,
+  draft,
+  onCreate,
+  typedRef,
+  leaving,
+  onStay,
+  onLeave,
+}: FormProps) {
   const { colors } = useTheme();
-  const { addExpenses } = useSpace();
-  const keys = useRef(0);
+  const { paymentMethods, addExpenses } = useSpace();
+  const keys = useRef(draft?.keys ?? 0);
   const newKey = () => `row-${(keys.current += 1)}`;
-  const [rows, setRows] = useState<BulkRow[]>(() => [emptyBulkRow(FIRST_KEY)]);
-  const [open, setOpen] = useState(FIRST_KEY);
+  const [rows, setRows] = useState<BulkRow[]>(
+    () => draft?.rows ?? [emptyBulkRow(FIRST_KEY)],
+  );
+  const [open, setOpen] = useState(draft?.open ?? FIRST_KEY);
   const [added, setAdded] = useState<string | null>(null);
-  const [tried, setTried] = useState(false);
-  const build = buildBulk(rows, month);
+  const [tried, setTried] = useState(draft?.tried ?? false);
+  const build = buildBulk(rows, month, paymentMethods);
   const status = bulkStatus(build);
 
   useEffect(() => {
@@ -138,6 +169,16 @@ function BulkForm({ month, typedRef, leaving, onStay, onLeave }: FormProps) {
                         set={(patch) => change(row.key, patch)}
                         expense={null}
                         autoFocus={row.key === added}
+                        onCreate={(kind, patch) =>
+                          onCreate({
+                            kind,
+                            draft: { rows, open, keys: keys.current, tried },
+                            filled: (kept, id) => ({
+                              ...kept,
+                              rows: changeRow(kept.rows, row.key, patch(id)),
+                            }),
+                          })
+                        }
                       />
                       {missing ? <MutedLine text={missing} /> : null}
                       {rows.length > 1 ? (
@@ -163,6 +204,7 @@ function BulkForm({ month, typedRef, leaving, onStay, onLeave }: FormProps) {
             })}
           </Flow>
         </View>
+        {build.moved ? <MutedLine text={BULK_TEXTS.statement} /> : null}
         {isFull(rows) ? <MutedLine text={BULK_TEXTS.full} /> : null}
       </SheetBody>
       <Slide order={leaving ? AHEAD : BEHIND}>

@@ -2,6 +2,7 @@ import type {
   CategoryView,
   ExpenseView,
   IncomeView,
+  PaymentMethodView,
 } from '@dunari/contracts/ledger';
 import type { SpaceMemberView } from '@dunari/contracts/spaces';
 import {
@@ -27,6 +28,8 @@ const expense = (over: Partial<ExpenseView> = {}): ExpenseView => ({
   totalCents: 10000,
   installments: null,
   firstInstallment: null,
+  paidWithId: null,
+  afterClosing: false,
   endMonth: null,
   deleted: false,
   ...over,
@@ -139,6 +142,24 @@ describe('filterLedger', () => {
   });
 });
 
+describe('filtering by what it was paid with', () => {
+  it('keeps the expenses of the picked methods and leaves the incomes alone', () => {
+    const ledger = {
+      expenses: [
+        expense({ name: 'Mercado', paidWithId: 'card' }),
+        expense({ name: 'Feira', paidWithId: 'pix' }),
+        expense({ name: 'Padaria' }),
+      ],
+      incomes: [],
+    };
+    const filter = { ...NO_FILTER, paidWithIds: ['card'] };
+    expect(
+      filterLedger(ledger, filter, MEMBERS).expenses.map(({ name }) => name),
+    ).toEqual(['Mercado']);
+    expect(reachesIncomes(filter)).toBe(false);
+  });
+});
+
 describe('filter state', () => {
   it('is filtering once any dimension is in use', () => {
     expect(isFiltering(NO_FILTER)).toBe(false);
@@ -146,6 +167,7 @@ describe('filter state', () => {
     expect(isFiltering({ ...NO_FILTER, name: 'x' })).toBe(true);
     expect(isFiltering({ ...NO_FILTER, kinds: ['ONE_OFF'] })).toBe(true);
     expect(isFiltering({ ...NO_FILTER, categoryIds: ['food'] })).toBe(true);
+    expect(isFiltering({ ...NO_FILTER, paidWithIds: ['card'] })).toBe(true);
     expect(isFiltering({ ...NO_FILTER, spenderIds: ['paul'] })).toBe(true);
   });
 
@@ -168,12 +190,18 @@ describe('filter state', () => {
       name: 'x',
       kinds: ['ONE_OFF' as const],
       categoryIds: ['food', 'gone', 'never'],
+      paidWithIds: ['card', 'gone', 'never'],
       spenderIds: ['paul', 'left', EVERYONE],
     };
+    const methods = [
+      { id: 'card', deleted: false },
+      { id: 'gone', deleted: true },
+    ] as PaymentMethodView[];
 
-    expect(prunedFilter(filter, categories, MEMBERS)).toEqual({
+    expect(prunedFilter(filter, categories, MEMBERS, methods)).toEqual({
       ...filter,
       categoryIds: ['food'],
+      paidWithIds: ['card'],
       spenderIds: ['paul', EVERYONE],
     });
   });
@@ -196,9 +224,10 @@ describe('filter state', () => {
         name: 'x',
         kinds: ['ONE_OFF', 'RECURRING'],
         categoryIds: ['food'],
+        paidWithIds: ['card'],
         spenderIds: ['paul'],
       }),
-    ).toBe(4);
+    ).toBe(5);
   });
 
   it('says a list is empty because of the filter', () => {

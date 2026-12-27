@@ -1,8 +1,5 @@
-import type {
-  InviteView,
-  SpaceMemberView,
-  SpaceView,
-} from '@dunari/contracts/spaces';
+import type { SpaceMemberView, SpaceView } from '@dunari/contracts/spaces';
+import { fragmentParam } from './accountLinks';
 import { activeMembers } from './ledger';
 import { INVITE_CODE, MEMBER_LIMITS } from './limits';
 import { unsentChanges } from './screens';
@@ -14,15 +11,15 @@ export const MEMBER_TEXTS = {
   owner: 'Dono',
   you: 'você',
   invite: 'Convidar alguém',
-  inviteLead: `O código vale por ${counted(INVITE_CODE.validDays, 'dia', 'dias')} e serve uma vez.`,
+  inviteLead: `O código vale por ${counted(INVITE_CODE.validHours, 'hora', 'horas')} e serve uma vez.`,
   newInvite: 'Gerar código',
   inviteCode: 'Código do convite',
   inviteOnce: 'Anote agora: o código não aparece de novo.',
   copy: 'Copiar código',
   copied: 'Código copiado',
-  share: 'Compartilhar código',
-  pending: 'Convites em aberto',
-  revoke: 'Cancelar convite',
+  copyLink: 'Copiar link',
+  linkCopied: 'Link copiado',
+  share: 'Compartilhar convite',
   full: `O espaço já tem ${MEMBER_LIMITS.maxActive} pessoas, que é o máximo.`,
   remove: 'Remover do espaço',
   confirmRemove: 'Remover',
@@ -41,7 +38,6 @@ export const MEMBER_TEXTS = {
   code: 'Código',
   codePlaceholder: 'Ex.: K7MQ-2XHB',
   redeem: 'Entrar no espaço',
-  codeInvalid: 'Informe o código do convite',
   joined: 'Você entrou no espaço',
   spaces: 'Espaços',
   current: 'aberto',
@@ -61,6 +57,24 @@ export function normalizeInviteCode(input: string): string | null {
 
 export function writtenCode(code: string): string {
   return `${code.slice(0, GROUP)}-${code.slice(GROUP)}`;
+}
+
+export const INVITE_LINK = { path: '/convite', param: 'codigo' } as const;
+
+export function inviteLink(origin: string, code: string): string {
+  return `${origin}${INVITE_LINK.path}#${INVITE_LINK.param}=${code}`;
+}
+
+export function inviteCodeFromFragment(fragment: string): string | null {
+  const written = fragmentParam(fragment, INVITE_LINK.param);
+  return written ? normalizeInviteCode(written) : null;
+}
+
+export function inviteMessage(origin: string | null, code: string): string {
+  const written = writtenCode(code);
+  return origin
+    ? `${inviteLink(origin, code)}\n${MEMBER_TEXTS.code}: ${written}`
+    : written;
 }
 
 export interface MemberRow {
@@ -106,15 +120,6 @@ export function leaveRefusal(space: SpaceView): string | null {
   return activeMembers(space.members).length > 1
     ? MEMBER_TEXTS.ownerStays
     : MEMBER_TEXTS.aloneStays;
-}
-
-const twoDigits = (value: number): string => String(value).padStart(2, '0');
-
-export function inviteExpiry(invite: InviteView): string {
-  const expires = new Date(invite.expiresAt);
-  const day = twoDigits(expires.getDate());
-  const month = twoDigits(expires.getMonth() + 1);
-  return `Vale até ${day}/${month}/${expires.getFullYear()}`;
 }
 
 export function unsentHold(pending: number): string | null {

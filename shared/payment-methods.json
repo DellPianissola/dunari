@@ -1,0 +1,34 @@
+{
+  "nameMaxLength": 40,
+  "closingDay": {
+    "min": 1,
+    "max": 31
+  },
+  "statement": [
+    {
+      "day": null,
+      "closingDay": 20,
+      "shift": 0
+    },
+    {
+      "day": 25,
+      "closingDay": null,
+      "shift": 0
+    },
+    {
+      "day": 20,
+      "closingDay": 20,
+      "shift": 0
+    },
+    {
+      "day": 21,
+      "closingDay": 20,
+      "shift": 1
+    },
+    {
+      "day": 1,
+      "closingDay": 31,
+      "shift": 0
+    }
+  ]
+}

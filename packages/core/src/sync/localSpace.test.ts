@@ -12,6 +12,8 @@ const BASE: SavedBase = {
     incomes: [],
     goals: [],
     contributions: [],
+    paymentMethods: [],
+    budgets: [],
     objectives: [],
     deposits: [],
     openingBalances: [],

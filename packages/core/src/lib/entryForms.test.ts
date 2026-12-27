@@ -4,13 +4,16 @@ import {
   asksFirstInstallment,
   buildExpense,
   buildIncome,
+  dayLabel,
   emptyExpenseForm,
   emptyIncomeForm,
   expenseFormOf,
   type ExpenseFormValues,
   expenseWrites,
   NAME_MAX_LENGTH,
+  statementNote,
 } from './entryForms';
+import { method } from '../../testing/paymentMethods';
 import { EVERYONE } from './ledger';
 import { LEDGER_LIMITS } from './limits';
 
@@ -52,6 +55,8 @@ describe('entry forms', () => {
         totalCents: 129720,
         installments: null,
         firstInstallment: null,
+        paidWithId: null,
+        afterClosing: false,
         endMonth: null,
       },
     });
@@ -63,6 +68,7 @@ describe('entry forms', () => {
         kind: 'INSTALLMENT',
         installments: '10',
         firstInstallment: '3',
+        paidWithId: null,
         spentBy: 'paul',
         day: '7',
       }),
@@ -72,6 +78,8 @@ describe('entry forms', () => {
       fields: {
         installments: 10,
         firstInstallment: 3,
+        paidWithId: null,
+        afterClosing: false,
         spentById: 'paul',
         day: 7,
       },
@@ -103,6 +111,8 @@ describe('entry forms', () => {
         kind: 'INSTALLMENT' as const,
         installments: '3',
         firstInstallment: '4',
+        paidWithId: null,
+        afterClosing: false,
       },
       'Parcela deste mês inválida',
     ],
@@ -128,6 +138,8 @@ describe('entry forms', () => {
       startMonth: '2026-10',
       installments: 10,
       firstInstallment: 4,
+      paidWithId: null,
+      afterClosing: false,
     });
 
     it('asks which installment this month is only for a new plan', () => {
@@ -144,6 +156,7 @@ describe('entry forms', () => {
           amount: '900',
           installments: '12',
           firstInstallment: '6',
+          paidWithId: null,
         },
         '2026-12',
         plan,
@@ -153,6 +166,8 @@ describe('entry forms', () => {
         totalCents: 90000,
         installments: 12,
         firstInstallment: 4,
+        paidWithId: null,
+        afterClosing: false,
       });
     });
 
@@ -273,6 +288,7 @@ describe('entry forms', () => {
         kind: 'INSTALLMENT',
         installments: '6',
         firstInstallment: '2',
+        paidWithId: null,
         day: '15',
       }),
       '2026-12',
@@ -291,7 +307,126 @@ describe('entry forms', () => {
       kind: 'INSTALLMENT',
       installments: '6',
       firstInstallment: '2',
+      paidWithId: null,
       day: '15',
+    });
+  });
+
+  describe('paid with a card that closes a statement', () => {
+    const methods = [
+      method({ closingDay: 20 }),
+      method({ id: 'pix', name: 'Pix', position: 1 }),
+    ];
+    const built = (
+      over: Partial<ExpenseFormValues>,
+      month: string,
+      original: ExpenseView | null = null,
+    ) => {
+      const result = buildExpense(form(over), month, original, methods);
+      if (!('fields' in result)) throw new Error(result.missing);
+      return result.fields;
+    };
+
+    it('keeps the month of the screen up to the closing day and without a day', () => {
+      expect(built({ paidWithId: 'card', day: '20' }, '2026-12')).toMatchObject(
+        {
+          startMonth: '2026-12',
+          paidWithId: 'card',
+        },
+      );
+      expect(built({ paidWithId: 'card' }, '2026-12').startMonth).toBe(
+        '2026-12',
+      );
+      expect(
+        built({ paidWithId: 'pix', day: '25' }, '2026-12').startMonth,
+      ).toBe('2026-12');
+    });
+
+    it('puts a purchase after the closing day in the next month, and says so', () => {
+      const late = buildExpense(
+        form({ paidWithId: 'card', day: '21' }),
+        '2026-12',
+        null,
+        methods,
+      );
+      expect(late).toMatchObject({ fields: { startMonth: '2027-01' } });
+      expect(statementNote(late, '2026-12', null)).toBe(
+        'Entra em janeiro de 2027',
+      );
+      expect(
+        statementNote(buildExpense(form(), '2026-12'), '2026-12', null),
+      ).toBeNull();
+      expect(statementNote({ missing: 'x' }, '2026-12', null)).toBeNull();
+    });
+
+    it('moves an expense only by what changed when it is edited', () => {
+      const late = saved({
+        ...built({ paidWithId: 'card', day: '25' }, '2026-12'),
+      });
+      expect(late.startMonth).toBe('2027-01');
+      const same = { paidWithId: 'card', day: '25' };
+      expect(built(same, '2027-01', late).startMonth).toBe('2027-01');
+      expect(built({ ...same, day: '5' }, '2027-01', late).startMonth).toBe(
+        '2026-12',
+      );
+      expect(
+        built({ ...same, paidWithId: null }, '2027-01', late).startMonth,
+      ).toBe('2026-12');
+      const early = saved({ startMonth: '2026-10', day: 25 });
+      expect(built(same, '2026-10', early).startMonth).toBe('2026-11');
+    });
+
+    it('does not move what was saved before the closing day changed', () => {
+      const before = saved({
+        startMonth: '2026-12',
+        day: 25,
+        paidWithId: 'card',
+      });
+      const same = { paidWithId: 'card', day: '25' };
+      expect(
+        built({ ...same, name: 'Outro' }, '2026-12', before),
+      ).toMatchObject({ startMonth: '2026-12', afterClosing: false });
+      expect(built({ ...same, day: '10' }, '2026-12', before).startMonth).toBe(
+        '2026-12',
+      );
+      expect(built({ ...same, day: '26' }, '2026-12', before)).toMatchObject({
+        startMonth: '2027-01',
+        afterClosing: true,
+      });
+      const moved = saved({
+        startMonth: '2027-01',
+        day: 15,
+        paidWithId: 'card',
+        afterClosing: true,
+      });
+      expect(
+        built({ paidWithId: 'card', day: '15' }, '2027-01', moved),
+      ).toMatchObject({ startMonth: '2027-01', afterClosing: true });
+      expect(
+        built({ paidWithId: 'card', day: '14' }, '2027-01', moved),
+      ).toMatchObject({ startMonth: '2026-12', afterClosing: false });
+    });
+
+    it('moves the end of a recurring one along with its start', () => {
+      const rent = saved({
+        kind: 'RECURRING',
+        startMonth: '2026-10',
+        endMonth: '2026-12',
+        day: 25,
+      });
+      expect(
+        built(
+          { kind: 'RECURRING', paidWithId: 'card', day: '25' },
+          '2026-11',
+          rent,
+        ),
+      ).toMatchObject({ startMonth: '2026-11', endMonth: '2027-01' });
+    });
+
+    it('calls the day the day of the purchase', () => {
+      expect(dayLabel(methods, 'card')).toBe('Dia da compra');
+      expect(dayLabel(methods, 'pix')).toBe('Dia do vencimento');
+      expect(dayLabel(methods, null)).toBe('Dia do vencimento');
     });
   });
 

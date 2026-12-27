@@ -13,6 +13,7 @@ import {
   pickedCount,
 } from '@dunari/core/lib/filters';
 import { isShared, spenderOptions } from '@dunari/core/lib/ledger';
+import { listedMethods } from '@dunari/core/lib/paymentMethods';
 import { useLedgerFilter } from '@dunari/core/sync/ledgerFilter';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { APP_TEXTS } from '../texts';
@@ -25,7 +26,8 @@ import { Sheet, SheetBody, SheetFooter } from './Sheet';
 
 export function FilterButton() {
   const { name } = useTheme();
-  const { categories, space } = useSpace();
+  const { categories, paymentMethods, space } = useSpace();
+  const methods = listedMethods(paymentMethods);
   const { filter, setFilter } = useLedgerFilter();
   const [open, setOpen] = useState(false);
   const count = pickedCount(filter);
@@ -64,6 +66,18 @@ export function FilterButton() {
             values={filter.categoryIds}
             onChange={(categoryIds) => setFilter({ ...filter, categoryIds })}
           />
+          {methods.length > 0 ? (
+            <SelectMany
+              label={FILTER_TEXTS.paidWith}
+              placeholder={APP_TEXTS.anyFeminine}
+              options={methods.map(({ id, name: label }) => ({
+                value: id,
+                label,
+              }))}
+              values={filter.paidWithIds}
+              onChange={(paidWithIds) => setFilter({ ...filter, paidWithIds })}
+            />
+          ) : null}
           {isShared(space) ? (
             <SelectMany
               label={FILTER_TEXTS.spender}

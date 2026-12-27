@@ -25,6 +25,8 @@ describe('planImport', () => {
           totalCents: 400000,
           installments: 10,
           firstInstallment: 3,
+          paidWithId: null,
+          afterClosing: false,
           endMonth: null,
         },
       },
@@ -127,6 +129,8 @@ describe('planImport on a card block', () => {
       totalCents: 10000,
       installments: 3,
       firstInstallment: 1,
+      paidWithId: null,
+      afterClosing: false,
     });
   });
 

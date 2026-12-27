@@ -11,6 +11,7 @@ import {
 } from '@dunari/core/lib/objectives';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { EntryFooter } from './EntryFormParts';
+import { Form } from './Form';
 
 interface FormProps {
   objective: ObjectiveView | null;
@@ -34,7 +35,7 @@ function ObjectiveForm({ objective, onClose }: FormProps) {
   }
 
   return (
-    <form className="dunari-form" onSubmit={submit} noValidate>
+    <Form onSubmit={submit}>
       <TextInput
         label={OBJECTIVE_TEXTS.name}
         placeholder={OBJECTIVE_TEXTS.namePlaceholder}
@@ -70,7 +71,7 @@ function ObjectiveForm({ objective, onClose }: FormProps) {
             : undefined
         }
       />
-    </form>
+    </Form>
   );
 }
 

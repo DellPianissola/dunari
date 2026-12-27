@@ -82,9 +82,9 @@ export const CHAPTERS = {
   },
   together: {
     id: 'junto',
-    label: 'Quem divide',
-    title: 'Sozinho ou com quem divide a casa.',
-    text: 'Convide com um código e todos veem as mesmas contas. Cada gasto pode dizer quem pagou.',
+    label: 'Em família',
+    title: 'Sozinho ou em família.',
+    text: 'Convide com um código e todos veem as mesmas contas. Cada gasto pode dizer quem pagou, mas ninguém fica devendo a ninguém: o dinheiro é da casa.',
   },
   start: {
     id: 'comecar',

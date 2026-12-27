@@ -16,6 +16,7 @@ import {
   NameInput,
   SpenderChoices,
 } from './EntryFormParts';
+import { Form } from './Form';
 
 interface FormProps {
   month: YearMonth;
@@ -41,7 +42,7 @@ function IncomeForm({ month, income, onClose }: FormProps) {
   }
 
   return (
-    <form className="dunari-form" onSubmit={submit} noValidate>
+    <Form onSubmit={submit}>
       <AmountInput
         label={ENTRY_TEXTS.amount}
         value={values.amount}
@@ -69,7 +70,7 @@ function IncomeForm({ month, income, onClose }: FormProps) {
             : undefined
         }
       />
-    </form>
+    </Form>
   );
 }
 

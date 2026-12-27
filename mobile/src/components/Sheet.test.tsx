@@ -1,10 +1,18 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, StyleSheet, Text } from 'react-native';
+import { useState } from 'react';
+import { AccessibilityInfo, Text } from 'react-native';
 import { MOTION } from '../../../brand/theme';
-import { animateInJs } from '../../testing/motion';
+import { animateInJs, shiftOf } from '../../testing/motion';
 import { inScreen } from '../../testing/render';
+import { Flow } from './Flow';
 import * as rowPlaces from './rowPlaces';
-import { Sheet, SHEET_CARD_ID, SHEET_GAP_ID } from './Sheet';
+import {
+  Sheet,
+  SHEET_CARD_ID,
+  SHEET_FOOTER_ID,
+  SHEET_GAP_ID,
+  SheetFooter,
+} from './Sheet';
 
 const reduceMotion = jest.mocked(AccessibilityInfo.isReduceMotionEnabled);
 
@@ -25,6 +33,7 @@ beforeEach(() => {
   reduceMotion.mockResolvedValue(false);
 });
 afterEach(() => {
+  jest.restoreAllMocks();
   jest.useRealTimers();
   reduceMotion.mockResolvedValue(true);
 });
@@ -72,18 +81,11 @@ describe('Sheet', () => {
           <Text>{step}</Text>
         </Sheet>,
       );
-    const shift = () => {
-      const card = screen.getByTestId(SHEET_CARD_ID);
-      const { transform } = StyleSheet.flatten(card.props.style);
-      return (transform as unknown as { translateY: number }[]).reduce(
-        (sum, { translateY }) => sum + translateY,
-        0,
-      );
-    };
-    const turn = async (from: number, to: number) => {
+    const shift = () => shiftOf(screen.getByTestId(SHEET_CARD_ID).props.style);
+    const turn = async (from: number, to: number, next = '2') => {
       const placeOf = jest
         .spyOn(rowPlaces, 'placeOf')
-        .mockReturnValue({ top: 0, height: to });
+        .mockReturnValue({ top: 0, height: from });
       await render(at('1'));
       await pass(1);
       await fireEvent(screen.getByTestId(SHEET_CARD_ID), 'layout', {
@@ -91,9 +93,79 @@ describe('Sheet', () => {
       });
       await pass(MOTION.duration.slow * 2);
       expect(shift()).toBe(0);
-      await screen.rerender(at('2'));
-      placeOf.mockRestore();
+      placeOf.mockReturnValue({ top: 0, height: to });
+      await screen.rerender(at(next));
     };
+
+    it('grows in the same pass when a list inside it changes by itself', async () => {
+      function Lines() {
+        const [lines, setLines] = useState(['luz']);
+        return (
+          <>
+            <Text onPress={() => setLines([...lines, 'gás'])}>mais</Text>
+            <Flow>
+              {lines.map((line) => (
+                <Text key={line}>{line}</Text>
+              ))}
+            </Flow>
+          </>
+        );
+      }
+      const placeOf = jest
+        .spyOn(rowPlaces, 'placeOf')
+        .mockReturnValue({ top: 0, height: SHORT });
+      await render(
+        inScreen(
+          <Sheet visible title="Conta" onClose={jest.fn()}>
+            <Lines />
+          </Sheet>,
+        ),
+      );
+      await pass(1);
+      await fireEvent(screen.getByTestId(SHEET_CARD_ID), 'layout', {
+        nativeEvent: { layout: { height: SHORT } },
+      });
+      await pass(MOTION.duration.slow * 2);
+
+      placeOf.mockReturnValue({ top: 0, height: TALL });
+      await fireEvent.press(screen.getByText('mais'));
+      expect(shift()).toBeCloseTo(TALL - SHORT, 0);
+    });
+
+    it('keeps the footer where it was while the card moves under it', async () => {
+      const placeOf = jest
+        .spyOn(rowPlaces, 'placeOf')
+        .mockReturnValue({ top: 0, height: SHORT });
+      const withFooter = (lines: number) =>
+        inScreen(
+          <Sheet visible title="Conta" onClose={jest.fn()}>
+            <Text>{lines}</Text>
+            <SheetFooter>
+              <Text>Salvar</Text>
+            </SheetFooter>
+          </Sheet>,
+        );
+      await render(withFooter(1));
+      await pass(1);
+      await fireEvent(screen.getByTestId(SHEET_CARD_ID), 'layout', {
+        nativeEvent: { layout: { height: SHORT } },
+      });
+      await pass(MOTION.duration.slow * 2);
+
+      placeOf.mockReturnValue({ top: 0, height: TALL });
+      await screen.rerender(withFooter(2));
+      const footer = shiftOf(screen.getByTestId(SHEET_FOOTER_ID).props.style);
+      expect(shift()).toBeCloseTo(TALL - SHORT, 0);
+      expect(shift() + footer).toBeCloseTo(0, 0);
+    });
+
+    it('grows too when the content changes inside a step', async () => {
+      await turn(SHORT, TALL, '1');
+      expect(shift()).toBeCloseTo(TALL - SHORT, 0);
+
+      await pass(MOTION.duration.slow * 2);
+      expect(shift()).toBe(0);
+    });
 
     it('grows from the height it had', async () => {
       await turn(SHORT, TALL);

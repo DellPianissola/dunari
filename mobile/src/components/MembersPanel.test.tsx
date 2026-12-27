@@ -6,9 +6,7 @@ import {
   deleteSpace,
   createInvite,
   endMembership,
-  listInvites,
   redeemInvite,
-  revokeInvite,
   type SpaceView,
   transferOwnership,
 } from '@dunari/core/api/spaces';
@@ -37,15 +35,12 @@ jest.mock('@dunari/core/api/spaces', () => ({
   createInvite: jest.fn(),
   deleteSpace: jest.fn(),
   endMembership: jest.fn(),
-  listInvites: jest.fn(),
   redeemInvite: jest.fn(),
-  revokeInvite: jest.fn(),
   transferOwnership: jest.fn(),
 }));
 
 const AS_MEMBER: SpaceView = { ...SPACE, role: 'MEMBER' };
 const OTHER: SpaceView = { ...SPACE, id: 'space-2', name: 'Casa da praia' };
-const INVITE = { id: 'invite-1', expiresAt: '2026-12-28T12:00:00.000Z' };
 const CREATED = {
   id: 'invite-2',
   code: 'K7MQ2XHB',
@@ -101,9 +96,7 @@ const open = async (
 
 beforeEach(() => {
   jest.clearAllMocks();
-  jest.mocked(listInvites).mockResolvedValue([INVITE]);
   jest.mocked(createInvite).mockResolvedValue(CREATED);
-  jest.mocked(revokeInvite).mockResolvedValue(undefined);
   jest.mocked(endMembership).mockResolvedValue(undefined);
   jest.mocked(transferOwnership).mockResolvedValue(SPACE);
   jest.mocked(redeemInvite).mockResolvedValue(OTHER);
@@ -233,25 +226,16 @@ describe('people', () => {
 });
 
 describe('invites', () => {
-  it('lists the open invites when the panel opens', async () => {
-    await open('people');
-    await fireEvent.press(button('Convidar alguém'));
-
-    expect(listInvites).toHaveBeenCalledWith('space-1');
-    expect(await screen.findByText('Convites em aberto')).toBeOnTheScreen();
-    expect(screen.getByText('Vale até 28/12/2026')).toBeOnTheScreen();
-    await fireEvent.press(button('Informação: Convidar alguém'));
-    expect(
-      screen.getByText('O código vale por 7 dias e serve uma vez.'),
-    ).toBeOnTheScreen();
-  });
-
   it('creates an invite and shows its code once, ready to pass on', async () => {
     const share = jest
       .spyOn(Share, 'share')
       .mockResolvedValue({ action: 'sharedAction', activityType: undefined });
-    await open('invite');
-    await screen.findByText('Convites em aberto');
+    await open('people');
+    await fireEvent.press(button('Convidar alguém'));
+    await fireEvent.press(button('Informação: Convidar alguém'));
+    expect(
+      screen.getByText('O código vale por 24 horas e serve uma vez.'),
+    ).toBeOnTheScreen();
 
     await fireEvent.press(button('Gerar código'));
     expect(createInvite).toHaveBeenCalledWith('space-1');
@@ -260,54 +244,11 @@ describe('invites', () => {
     expect(
       screen.getByText('Anote agora: o código não aparece de novo.'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('Vale até 29/12/2026')).toBeOnTheScreen();
 
-    await fireEvent.press(button('Compartilhar código'));
-    expect(share).toHaveBeenCalledWith({ message: 'K7MQ-2XHB' });
-  });
-
-  it('cancels an invite', async () => {
-    await open('invite');
-
-    await fireEvent.press(
-      await screen.findByRole('button', {
-        name: 'Cancelar convite: Vale até 28/12/2026',
-      }),
-    );
-    expect(revokeInvite).toHaveBeenCalledWith('space-1', 'invite-1');
-    expect(
-      await screen.findByRole('button', { name: 'Gerar código' }),
-    ).toBeEnabled();
-    expect(screen.queryByText('Vale até 28/12/2026')).toBeNull();
-  });
-
-  it('forgets the code of the invite that was cancelled', async () => {
-    jest.mocked(listInvites).mockResolvedValue([]);
-    await open('invite');
-    await fireEvent.press(
-      await screen.findByRole('button', { name: 'Gerar código' }),
-    );
-    await screen.findByText('K7MQ-2XHB');
-
-    await fireEvent.press(button('Cancelar convite: Vale até 29/12/2026'));
-    expect(revokeInvite).toHaveBeenCalledWith('space-1', 'invite-2');
-    expect(
-      await screen.findByRole('button', { name: 'Gerar código' }),
-    ).toBeEnabled();
-    expect(screen.queryByText('K7MQ-2XHB')).toBeNull();
-  });
-
-  it('keeps working when the list does not load', async () => {
-    jest
-      .mocked(listInvites)
-      .mockRejectedValue(new ApiError(0, 'Sem conexão com o servidor.'));
-    await open('invite');
-
-    expect(
-      await screen.findByText('Sem conexão com o servidor.'),
-    ).toBeOnTheScreen();
-    expect(screen.queryByText('Convites em aberto')).toBeNull();
-    expect(button('Gerar código')).toBeEnabled();
+    await fireEvent.press(button('Compartilhar convite'));
+    expect(share).toHaveBeenCalledWith({
+      message: 'https://dunari.test/convite#codigo=K7MQ2XHB\nCódigo: K7MQ-2XHB',
+    });
   });
 
   it('says the space is full in place of a new code', async () => {
@@ -331,10 +272,10 @@ describe('join', () => {
 
     expect(field.props.autoCapitalize).toBe('characters');
     expect(field.props.autoCorrect).toBe(false);
-    expect(button('Informe o código do convite')).toBeDisabled();
+    expect(button('Entrar no espaço')).toBeDisabled();
 
     await fireEvent.changeText(field, 'k7mq-2x');
-    expect(button('Informe o código do convite')).toBeDisabled();
+    expect(button('Entrar no espaço')).toBeDisabled();
     expect(redeemInvite).not.toHaveBeenCalled();
   });
 

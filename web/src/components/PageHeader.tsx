@@ -1,6 +1,8 @@
 import { type ReactNode, useLayoutEffect } from 'react';
 import { Info } from './Info';
+import type { TourStepKey } from '@dunari/core/lib/tour';
 import { slot, slotMotion } from '../motion/slotMotion';
+import { tourTarget } from './Tour';
 
 const useHeaderMotion = slotMotion();
 const HEIGHT = '--dunari-page-header';
@@ -10,9 +12,10 @@ interface Props {
   nav: ReactNode;
   tools?: ReactNode;
   action?: ReactNode;
+  tour?: { nav: TourStepKey; action: TourStepKey };
 }
 
-export function PageHeader({ title, nav, tools, action }: Props) {
+export function PageHeader({ title, nav, tools, action, tour }: Props) {
   const header = useHeaderMotion<HTMLElement>();
   useLayoutEffect(() => {
     const bar = header.current;
@@ -27,14 +30,22 @@ export function PageHeader({ title, nav, tools, action }: Props) {
   return (
     <header ref={header} className="dunari-page-header">
       <h1 {...slot(`title:${title}`)}>{title}</h1>
-      <div className="dunari-page-slot" {...slot('nav')}>
+      <div
+        className="dunari-page-slot"
+        {...slot('nav')}
+        {...(tour && tourTarget(tour.nav))}
+      >
         {nav}
       </div>
       {(tools || action) && (
         <div className="dunari-page-action">
           {tools}
           {action && (
-            <div className="dunari-page-slot" {...slot('action')}>
+            <div
+              className="dunari-page-slot"
+              {...slot('action')}
+              {...(tour && tourTarget(tour.action))}
+            >
               {action}
             </div>
           )}
@@ -50,15 +61,20 @@ export function Card({
   action,
   children,
   className,
+  tour,
 }: {
   title?: string;
   info?: string;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
+  tour?: TourStepKey;
 }) {
   return (
-    <section className={`dunari-card ${className ?? ''}`.trim()}>
+    <section
+      className={`dunari-card ${className ?? ''}`.trim()}
+      {...(tour && tourTarget(tour))}
+    >
       {title && (
         <header>
           {info ? (

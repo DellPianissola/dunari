@@ -16,12 +16,17 @@ tempo de execução.
   uma categoria pode ser arquivada.
 - `objectives.json`: sequências de escrita e o que sobra destacado ou vivo, para "um objetivo
   destacado" e "um saldo inicial" por espaço.
+- `budgets.json`: pares de vigências de limite que se cruzam e que não se cruzam.
+- `payment-methods.json`: o tamanho do nome de uma conta ou cartão, os dias de fechamento
+  aceitos e casos de quando a compra cai na fatura seguinte.
 - `goals.json`: o teto da parte das entradas de uma meta, em pontos-base.
+- `income-share.json`: casos do maior total de partes das entradas que outras metas e limites
+  já tomam nos meses de uma vigência.
 - `months.json`: o primeiro e o último ano que um mês pode ter.
 - `names.json`: pares de nomes que contam como o mesmo (sem acento, maiúscula nem espaço nas
   pontas) e pares que não.
 - `password-policy.json`: composição da senha e casos com o resultado esperado.
-- `invite-code.json`: tamanho, alfabeto e validade em dias do código de convite, e entradas com
+- `invite-code.json`: tamanho, alfabeto e validade em horas do código de convite, e entradas com
   o código que resulta delas (ou nenhum).
 - `account-links.json`: os caminhos da web que os links de e-mail abrem, o nome do parâmetro
   do token no fragmento e casos com o link que resulta.

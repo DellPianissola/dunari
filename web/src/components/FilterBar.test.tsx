@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { type LedgerFilter, NO_FILTER } from '@dunari/core/lib/filters';
-import { SHARED, spaceValue } from '../../testing/fixtures';
+import { METHODS, SHARED, spaceValue } from '../../testing/fixtures';
 import { renderUi } from '../../testing/render';
 import { FilterBar } from './FilterBar';
 
@@ -68,6 +68,25 @@ describe('FilterBar', () => {
       ...NO_FILTER,
       spenderIds: ['everyone'],
     });
+  });
+
+  it('picks what it was paid with, archived ones included, and offers none without any', async () => {
+    space.current = spaceValue({ paymentMethods: METHODS }) as never;
+    const onFilter = vi.fn();
+    const view = renderUi(<FilterBar filter={NO_FILTER} onFilter={onFilter} />);
+
+    open();
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Cheque' }));
+    expect(onFilter).toHaveBeenLastCalledWith({
+      ...NO_FILTER,
+      paidWithIds: ['check'],
+    });
+
+    view.unmount();
+    show();
+    open();
+    await screen.findByRole('group', { name: 'Categoria' });
+    expect(screen.queryByRole('group', { name: 'Pago com' })).toBeNull();
   });
 
   it('counts the options picked, whatever the group', () => {

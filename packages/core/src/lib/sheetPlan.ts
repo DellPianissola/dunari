@@ -49,6 +49,8 @@ function oneOff(row: SheetExpense): PlannedExpense {
       totalCents: row.cents,
       installments: null,
       firstInstallment: null,
+      paidWithId: null,
+      afterClosing: false,
       endMonth: null,
     },
   };
@@ -119,6 +121,8 @@ function installmentPlans(rows: SheetExpense[]): PlannedExpense[] {
         totalCents,
         installments: total,
         firstInstallment: first.installment?.current ?? 1,
+        paidWithId: null,
+        afterClosing: false,
         endMonth: null,
       },
     });

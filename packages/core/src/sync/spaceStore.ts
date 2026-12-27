@@ -1,4 +1,5 @@
 import type {
+  BudgetView,
   CategoryView,
   ChangeFeed,
   ChangeOperation,
@@ -11,6 +12,7 @@ import type {
   ObjectiveView,
   OpeningBalanceView,
   OperationResult,
+  PaymentMethodView,
   PushChangesResult,
 } from '@dunari/contracts/ledger';
 import { isGone, isOffline } from '../api/client';
@@ -19,10 +21,12 @@ import { LEDGER_LIMITS, OFFLINE_LIMITS } from '../lib/limits';
 
 export interface SpaceData {
   categories: CategoryView[];
+  paymentMethods: PaymentMethodView[];
   expenses: ExpenseView[];
   incomes: IncomeView[];
   goals: GoalView[];
   contributions: ContributionView[];
+  budgets: BudgetView[];
   objectives: ObjectiveView[];
   deposits: DepositView[];
   openingBalances: OpeningBalanceView[];
@@ -78,10 +82,12 @@ const QUEUE_MAX_AGE_MS = OFFLINE_LIMITS.queueMaxAgeDays * DAY_MS;
 
 const EMPTY: SpaceData = {
   categories: [],
+  paymentMethods: [],
   expenses: [],
   incomes: [],
   goals: [],
   contributions: [],
+  budgets: [],
   objectives: [],
   deposits: [],
   openingBalances: [],
@@ -142,6 +148,21 @@ export function withPending(
           }),
         };
       }
+      case 'paymentMethod.put': {
+        const methods = view.paymentMethods;
+        const known = methods.find((method) => method.id === id);
+        const last = Math.max(-1, ...methods.map((m) => m.position));
+        return {
+          ...view,
+          paymentMethods: put(methods, {
+            position: last + 1,
+            ...known,
+            ...operation.data,
+            id,
+            deleted: false,
+          }),
+        };
+      }
       case 'goal.put':
         return {
           ...view,
@@ -163,6 +184,13 @@ export function withPending(
           ...view,
           contributions: view.contributions.filter((c) => c.id !== id),
         };
+      case 'budget.put':
+        return {
+          ...view,
+          budgets: put(view.budgets, { ...operation.data, id, deleted: false }),
+        };
+      case 'budget.delete':
+        return { ...view, budgets: view.budgets.filter((b) => b.id !== id) };
       case 'objective.put': {
         const others = operation.data.featured
           ? view.objectives.map((other) => ({ ...other, featured: false }))
@@ -334,6 +362,11 @@ export class SpaceStore {
           feed.categories,
           (c) => c.deleted,
         ),
+        paymentMethods: merged(
+          this.confirmed.paymentMethods,
+          feed.paymentMethods,
+          (m) => m.deleted,
+        ),
         expenses: merged(
           this.confirmed.expenses,
           feed.expenses,
@@ -346,6 +379,7 @@ export class SpaceStore {
           feed.contributions,
           (c) => c.deleted,
         ),
+        budgets: merged(this.confirmed.budgets, feed.budgets, (b) => b.deleted),
         objectives: merged(
           this.confirmed.objectives,
           feed.objectives,

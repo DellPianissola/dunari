@@ -3,7 +3,7 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import request from 'supertest';
 import shared from '../../shared/invite-code.json';
 import limits from '../../shared/members.json';
-import { DAY_MS } from '../src/common/duration';
+import { HOUR_MS } from '../src/common/duration';
 import { hashSecret } from '../src/common/secret';
 import { REDEEM_REFUSALS } from '../src/spaces/domain/invite-code';
 import { MEMBERSHIP_REFUSALS } from '../src/spaces/domain/membership';
@@ -69,15 +69,15 @@ describe('members, invites and leaving', () => {
   });
 
   describe('invite', () => {
-    it('gives the owner a code of the shared shape, valid for the shared days, kept only as a hash', async () => {
+    it('gives the owner a code of the shared shape, valid for the shared hours, kept only as a hash', async () => {
       const before = Date.now();
       const invite = await createInvite(context.app, owner);
       expect(invite.code).toMatch(
         new RegExp(`^[${shared.alphabet}]{${shared.length}}$`),
       );
       const lifetime = new Date(invite.expiresAt).getTime() - before;
-      expect(lifetime).toBeGreaterThanOrEqual(shared.validDays * DAY_MS);
-      expect(lifetime).toBeLessThan(shared.validDays * DAY_MS + 60_000);
+      expect(lifetime).toBeGreaterThanOrEqual(shared.validHours * HOUR_MS);
+      expect(lifetime).toBeLessThan(shared.validHours * HOUR_MS + 60_000);
 
       const [row] = await withOwner(
         (db) =>

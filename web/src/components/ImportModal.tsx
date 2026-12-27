@@ -5,7 +5,7 @@ import {
   IconCircleCheck,
   IconFileSpreadsheet,
 } from '@tabler/icons-react';
-import { listedCategories } from '@dunari/core/lib/categories';
+import { offeredCategories } from '@dunari/core/lib/categories';
 import { monthOf } from '@dunari/core/lib/month';
 import {
   CREATE_CATEGORY,
@@ -18,6 +18,7 @@ import {
   resolveChoices,
 } from '@dunari/core/lib/sheetImport';
 import { planImport } from '@dunari/core/lib/sheetPlan';
+import { sheetTemplate, TEMPLATE_FILE } from '@dunari/core/lib/sheetTemplate';
 import {
   parseSheetYear,
   readSheets,
@@ -25,9 +26,12 @@ import {
   sheetYear,
 } from '@dunari/core/lib/sheetRead';
 import { coreConfig } from '@dunari/core/runtime';
+import { download } from '../lib/download';
+import { writeWorkbook, XLSX_TYPE } from '../lib/xlsxWrite';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { readWorkbook, WORKBOOK_LIMITS } from '../lib/xlsx';
 import { ICON_SIZE } from '../theme';
+import { Info } from './Info';
 import { ModalSteps } from './ModalSteps';
 import { Problem } from './Problem';
 
@@ -63,7 +67,7 @@ function Review({
       ),
     [sheets, year, suggestedYear],
   );
-  const offered = listedCategories(categories).filter((item) => !item.archived);
+  const offered = offeredCategories(categories, null);
   const choices = useMemo(
     () => resolveChoices(plan.categories, categories, picked),
     [plan, categories, picked],
@@ -207,6 +211,14 @@ function Review({
 function ImportFlow({ onClose }: { onClose(): void }) {
   const [step, setStep] = useState<Step>({ name: 'pick' });
   const [over, setOver] = useState(false);
+  const { categories } = useSpace();
+
+  function downloadTemplate() {
+    const names = offeredCategories(categories, null).map(
+      (category) => category.name,
+    );
+    download(writeWorkbook(sheetTemplate(names)), TEMPLATE_FILE, XLSX_TYPE);
+  }
 
   async function read(file: File | undefined) {
     if (!file || step.name === 'reading') return;
@@ -260,7 +272,6 @@ function ImportFlow({ onClose }: { onClose(): void }) {
   return (
     <ModalSteps step="pick" depth={0}>
       <div className="dunari-import">
-        <p className="dunari-caption">{IMPORT_TEXTS.lead}</p>
         <label
           className="dunari-drop"
           data-over={over ? '' : undefined}
@@ -280,13 +291,23 @@ function ImportFlow({ onClose }: { onClose(): void }) {
           <small>{IMPORT_TEXTS.hint}</small>
           <input
             type="file"
-            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            accept={`.xlsx,${XLSX_TYPE}`}
             aria-label={IMPORT_TEXTS.pick}
             disabled={step.name === 'reading'}
             onChange={(event) => void read(event.currentTarget.files?.[0])}
           />
         </label>
         {step.name === 'pick' && <Problem text={step.problem ?? null} />}
+        <div className="dunari-explained">
+          <button
+            type="button"
+            className="dunari-link"
+            onClick={downloadTemplate}
+          >
+            {IMPORT_TEXTS.template}
+          </button>
+          <Info about={IMPORT_TEXTS.title} text={IMPORT_TEXTS.lead} />
+        </div>
       </div>
     </ModalSteps>
   );

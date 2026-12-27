@@ -1,9 +1,10 @@
-import { lazy, type ReactNode, Suspense, useEffect } from 'react';
+import { lazy, type ReactNode, Suspense, useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from '@dunari/core/auth/AuthContext';
 import { ACCOUNT_TEXTS } from '@dunari/core/lib/account';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { SpaceProvider } from '@dunari/core/sync/SpaceContext';
 import { ScreenBoundary } from './components/ScreenBoundary';
+import { keepInviteLink } from './invite';
 import { AuthForm } from './pages/auth/AuthForm';
 import { AuthLayout } from './pages/auth/AuthLayout';
 import { ConfirmEmail } from './pages/auth/ConfirmEmail';
@@ -93,6 +94,7 @@ function Session() {
 }
 
 export function App() {
+  useState(keepInviteLink);
   return (
     <AuthProvider>
       <Session />

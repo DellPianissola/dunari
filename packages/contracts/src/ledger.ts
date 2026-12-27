@@ -13,6 +13,20 @@ export interface CategoryView extends CategoryFields {
   deleted: boolean;
 }
 
+export interface PaymentMethodFields {
+  name: string;
+  color: string;
+  ownerId: string | null;
+  closingDay: number | null;
+  archived: boolean;
+}
+
+export interface PaymentMethodView extends PaymentMethodFields {
+  id: string;
+  position: number;
+  deleted: boolean;
+}
+
 export interface ExpenseFields {
   name: string;
   categoryId: string;
@@ -24,6 +38,8 @@ export interface ExpenseFields {
   installments: number | null;
   firstInstallment: number | null;
   endMonth: string | null;
+  paidWithId: string | null;
+  afterClosing: boolean;
 }
 
 export interface ExpenseView extends ExpenseFields {
@@ -67,6 +83,19 @@ export interface ContributionView extends ContributionFields {
   deleted: boolean;
 }
 
+export interface BudgetFields {
+  categoryId: string;
+  fixedCents: number;
+  percentBps: number;
+  startMonth: string;
+  endMonth: string | null;
+}
+
+export interface BudgetView extends BudgetFields {
+  id: string;
+  deleted: boolean;
+}
+
 export interface ObjectiveFields {
   name: string;
   targetCents: number;
@@ -105,10 +134,13 @@ export type ChangeOperation = { opId: string } & (
   | { type: 'income.put'; id: string; data: IncomeFields }
   | { type: 'income.delete'; id: string }
   | { type: 'category.put'; id: string; data: CategoryFields }
+  | { type: 'paymentMethod.put'; id: string; data: PaymentMethodFields }
   | { type: 'goal.put'; id: string; data: GoalFields }
   | { type: 'goal.delete'; id: string }
   | { type: 'contribution.put'; id: string; data: ContributionFields }
   | { type: 'contribution.delete'; id: string }
+  | { type: 'budget.put'; id: string; data: BudgetFields }
+  | { type: 'budget.delete'; id: string }
   | { type: 'objective.put'; id: string; data: ObjectiveFields }
   | { type: 'objective.delete'; id: string }
   | { type: 'deposit.put'; id: string; data: DepositFields }
@@ -139,10 +171,12 @@ export interface PushChangesResult {
 export interface ChangeFeed {
   cursor: number;
   categories: CategoryView[];
+  paymentMethods: PaymentMethodView[];
   expenses: ExpenseView[];
   incomes: IncomeView[];
   goals: GoalView[];
   contributions: ContributionView[];
+  budgets: BudgetView[];
   objectives: ObjectiveView[];
   deposits: DepositView[];
   openingBalances: OpeningBalanceView[];

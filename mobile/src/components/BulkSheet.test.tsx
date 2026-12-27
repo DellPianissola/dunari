@@ -58,6 +58,26 @@ describe('BulkSheet', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('creates a category from a line and keeps every line typed', async () => {
+    jest.mocked(space.saveCategory).mockReturnValue('pet');
+    await fill('120,50', 'Feira');
+    await choose('Categoria', 'Moradia');
+    await fireEvent.press(button('Adicionar gasto'));
+    await fill('30', 'Ração');
+    await choose('Categoria', 'Adicionar categoria');
+    expect(screen.getByText('Nova categoria')).toBeOnTheScreen();
+
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Pet');
+    await fireEvent.press(button('Salvar categoria'));
+    expect(button('Feira, R$ 120,50')).toBeOnTheScreen();
+    await fireEvent.press(button('Lançar 2 gastos'));
+
+    expect(space.addExpenses).toHaveBeenCalledWith([
+      expect.objectContaining({ name: 'Feira', categoryId: 'home' }),
+      expect.objectContaining({ name: 'Ração', categoryId: 'pet' }),
+    ]);
+  });
+
   it('opens the line that is wrong instead of launching', async () => {
     await fill('50', 'Sem categoria');
     await fireEvent.press(button('Adicionar gasto'));

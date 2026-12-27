@@ -6,6 +6,7 @@ import type {
 } from '@dunari/contracts/ledger';
 import { fieldsOf } from './entryForms';
 import { addMonths, type YearMonth } from './month';
+import { reaches } from './spans';
 
 const fromMonthOn = (
   contributions: ContributionView[],
@@ -25,9 +26,6 @@ interface Edit {
   contributions: ContributionView[];
   newId: () => string;
 }
-
-const reaches = (goal: GoalFields, month: YearMonth): boolean =>
-  goal.endMonth === null || goal.endMonth >= month;
 
 const hasTail = (goal: GoalView, { month, today }: Edit): boolean =>
   month < today && reaches(goal, addMonths(month, 1));

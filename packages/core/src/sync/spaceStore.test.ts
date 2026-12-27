@@ -1,4 +1,5 @@
 import type {
+  BudgetView,
   CategoryView,
   ChangeFeed,
   ChangeOperation,
@@ -13,6 +14,7 @@ import type {
   ObjectiveView,
   OpeningBalanceView,
   OperationResult,
+  PaymentMethodView,
 } from '@dunari/contracts/ledger';
 import shared from '../../../../shared/objectives.json';
 import { ApiError } from '../api/client';
@@ -36,6 +38,8 @@ const fields = (over: Partial<ExpenseFields> = {}): ExpenseFields => ({
   totalCents: 217000,
   installments: null,
   firstInstallment: null,
+  paidWithId: null,
+  afterClosing: false,
   endMonth: null,
   ...over,
 });
@@ -65,8 +69,10 @@ class FakeServer implements SpaceTransport {
   expenses = new Map<string, Sequenced<ExpenseView>>();
   incomes = new Map<string, Sequenced<IncomeView>>();
   categories = new Map<string, Sequenced<CategoryView>>();
+  paymentMethods = new Map<string, Sequenced<PaymentMethodView>>();
   goals = new Map<string, Sequenced<GoalView>>();
   contributions = new Map<string, Sequenced<ContributionView>>();
+  budgets = new Map<string, Sequenced<BudgetView>>();
   objectives = new Map<string, Sequenced<ObjectiveView>>();
   deposits = new Map<string, Sequenced<DepositView>>();
   openings = new Map<string, Sequenced<OpeningBalanceView>>();
@@ -93,10 +99,12 @@ class FakeServer implements SpaceTransport {
     return {
       cursor: this.seq,
       categories: after(this.categories),
+      paymentMethods: after(this.paymentMethods),
       expenses: after(this.expenses),
       incomes: after(this.incomes),
       goals: after(this.goals),
       contributions: after(this.contributions),
+      budgets: after(this.budgets),
       objectives: after(this.objectives),
       deposits: after(this.deposits),
       openingBalances: after(this.openings),
@@ -141,6 +149,15 @@ class FakeServer implements SpaceTransport {
           seq,
         });
         break;
+      case 'paymentMethod.put':
+        this.paymentMethods.set(id, {
+          position: this.paymentMethods.size,
+          ...operation.data,
+          id,
+          deleted: false,
+          seq,
+        });
+        break;
       case 'goal.put':
         this.goals.set(id, { ...operation.data, id, deleted: false, seq });
         break;
@@ -157,6 +174,12 @@ class FakeServer implements SpaceTransport {
         break;
       case 'contribution.delete':
         this.bury(this.contributions, id);
+        break;
+      case 'budget.put':
+        this.budgets.set(id, { ...operation.data, id, deleted: false, seq });
+        break;
+      case 'budget.delete':
+        this.bury(this.budgets, id);
         break;
       case 'objective.put':
         if (operation.data.featured) {
@@ -505,6 +528,25 @@ describe('SpaceStore beyond expenses and incomes', () => {
     });
   });
 
+  it('shows a limit before the server answers and drops it when removed', async () => {
+    const data = {
+      categoryId: 'home',
+      fixedCents: 80000,
+      percentBps: 0,
+      startMonth: '2026-12',
+      endMonth: null,
+    };
+    server.down = true;
+    await store.apply([{ type: 'budget.put', id: 'b', data }]);
+    expect(store.getSnapshot().budgets).toEqual([
+      { ...data, id: 'b', deleted: false },
+    ]);
+
+    server.down = false;
+    await store.apply([{ type: 'budget.delete', id: 'b' }]);
+    expect(store.getSnapshot()).toMatchObject({ pending: 0, budgets: [] });
+  });
+
   it('shows goals and what was put in them before the server answers', async () => {
     server.down = true;
     await store.apply([
@@ -646,6 +688,44 @@ describe('SpaceStore beyond expenses and incomes', () => {
     ]);
   });
 
+  it('puts a new payment method after the ones it has, keeping an edited one in place', async () => {
+    const card = { color: 'plum', ownerId: null, closingDay: null };
+    await store.apply([
+      {
+        type: 'paymentMethod.put',
+        id: 'pix',
+        data: { ...card, name: 'Pix', archived: false },
+      },
+      {
+        type: 'paymentMethod.put',
+        id: 'card',
+        data: { ...card, name: 'Nubank', archived: false },
+      },
+    ]);
+    server.down = true;
+    await store.apply([
+      {
+        type: 'paymentMethod.put',
+        id: 'pix',
+        data: { ...card, name: 'Pix', archived: true },
+      },
+    ]);
+
+    expect(
+      store
+        .getSnapshot()
+        .paymentMethods.map(({ id, position, archived }) => ({
+          id,
+          position,
+          archived,
+        }))
+        .sort((a, b) => a.position - b.position),
+    ).toEqual([
+      { id: 'pix', position: 0, archived: true },
+      { id: 'card', position: 1, archived: false },
+    ]);
+  });
+
   it('does nothing when asked to apply nothing', async () => {
     await store.apply([]);
 
@@ -747,6 +827,8 @@ describe('SpaceStore on a device', () => {
     expect(second.getSnapshot()).toMatchObject({
       status: 'idle',
       expenses: [{ id: 'a' }],
+      paymentMethods: [],
+      budgets: [],
       objectives: [],
       deposits: [],
       openingBalances: [],
@@ -867,6 +949,8 @@ describe('one featured objective and one opening balance (shared/objectives.json
       incomes: [],
       goals: [],
       contributions: [],
+      paymentMethods: [],
+      budgets: [],
       objectives: [],
       deposits: [],
       openingBalances: [],

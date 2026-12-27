@@ -1,11 +1,11 @@
 import { randomInt } from 'node:crypto';
-import { DAY_MS } from '../../common/duration';
+import { HOUR_MS } from '../../common/duration';
 import { MAX_ACTIVE_MEMBERS } from './membership';
 
 export const INVITE_CODE = {
   length: 8,
   alphabet: '23456789ABCDEFGHJKLMNPQRSTUVWXYZ',
-  validDays: 7,
+  validHours: 24,
 } as const;
 
 const SEPARATORS = /[\s-]/g;
@@ -27,7 +27,7 @@ export function normalizeInviteCode(input: unknown): string | null {
 }
 
 export function inviteExpiry(now: Date): Date {
-  return new Date(now.getTime() + INVITE_CODE.validDays * DAY_MS);
+  return new Date(now.getTime() + INVITE_CODE.validHours * HOUR_MS);
 }
 
 export type RedeemOutcome =
