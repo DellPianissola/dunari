@@ -21,7 +21,12 @@ jest.mock('@dunari/core/sync/SpaceContext', () => ({
 freezeToday();
 
 const rent = expenseView();
-const gym = expenseView({ id: 'gym', name: 'Academia', totalCents: 10000 });
+const gym = expenseView({
+  id: 'gym',
+  name: 'Academia',
+  totalCents: 10000,
+  day: 20,
+});
 const market = expenseView({
   id: 'market',
   name: 'Feira',
@@ -32,7 +37,7 @@ const market = expenseView({
   day: null,
 });
 
-const onAddExpense = jest.fn();
+const onAddEntry = jest.fn();
 const onEditExpense = jest.fn();
 const onAddBudget = jest.fn();
 const onEditBudget = jest.fn();
@@ -50,9 +55,8 @@ const show = async (patch: Parameters<typeof spaceValue>[0] = {}) => {
       <EntriesScreen
         month={THIS_MONTH}
         onMonth={jest.fn()}
-        onAddExpense={onAddExpense}
+        onAddEntry={onAddEntry}
         onEditExpense={onEditExpense}
-        onAddIncome={jest.fn()}
         onEditIncome={jest.fn()}
         onAddBudget={onAddBudget}
         onEditBudget={onEditBudget}
@@ -105,7 +109,7 @@ describe('EntriesScreen', () => {
       pinned().getByLabelText('Dezembro · 3 lançamentos, R$ 2.570,00'),
     ).toBeOnTheScreen();
     expect(
-      pinned().getByRole('button', { name: 'Ordenar por: Primeiros dias' }),
+      pinned().getByRole('button', { name: 'Ordenar por: Últimos dias' }),
     ).toBeOnTheScreen();
   });
 
@@ -117,8 +121,10 @@ describe('EntriesScreen', () => {
       screen.getByTestId(SCREEN_SCROLL_ID).props.stickyHeaderIndices,
     ).toEqual([1]);
 
-    await fireEvent.press(pinned().getByRole('button', { name: 'Novo gasto' }));
-    expect(onAddExpense).toHaveBeenCalledTimes(1);
+    await fireEvent.press(
+      pinned().getByRole('button', { name: 'Novo lançamento' }),
+    );
+    expect(onAddEntry).toHaveBeenCalledTimes(1);
   });
 
   it('counts only what the filters leave', async () => {
@@ -133,8 +139,8 @@ describe('EntriesScreen', () => {
     await show();
     expect(names()).toEqual(['Academia', 'Aluguel', 'Feira']);
 
-    await fireEvent.press(screen.getByLabelText('Ordenar por: Primeiros dias'));
-    expect(screen.getByRole('radio', { name: 'Primeiros dias' })).toBeChecked();
+    await fireEvent.press(screen.getByLabelText('Ordenar por: Últimos dias'));
+    expect(screen.getByRole('radio', { name: 'Últimos dias' })).toBeChecked();
     await fireEvent.press(screen.getByRole('radio', { name: 'Maior valor' }));
 
     expect(names()).toEqual(['Aluguel', 'Academia', 'Feira']);

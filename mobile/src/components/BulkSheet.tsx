@@ -7,23 +7,25 @@ import {
   type BulkRow,
   changeRow,
   bulkStatus,
-  bulkSummary,
+  bulkSaveLabel,
+  bulkTotals,
   emptyBulkRow,
   isBlankRow,
   isFull,
   removeRow,
 } from '@dunari/core/lib/bulkEntries';
-import { formatCents, parseCents } from '@dunari/core/lib/money';
 import { monthLabel, type YearMonth } from '@dunari/core/lib/month';
+import { importStatement, STATEMENT_TEXTS } from '@dunari/core/lib/statement';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
-import { BORDER_WIDTH, RADIUS, SPACING, useTheme } from '../theme/theme';
+import { pickStatement } from '../statementFile';
+import { SPACING } from '../theme/theme';
+import { BulkLine } from './BulkLine';
 import { Button } from './Button';
 import { MutedLine } from './Card';
 import { EntrySheet } from './EntrySheet';
-import { ExpenseFields } from './ExpenseFields';
 import { FieldCell, FieldRow } from './FieldRow';
 import { Flow } from './Flow';
-import { ListRow } from './ListRow';
+import { InfoButton } from './InfoButton';
 import { type Pending, useQuickCreate } from './QuickCreate';
 import { SheetBody, SheetFooter } from './Sheet';
 import { Slide } from './Slide';
@@ -34,9 +36,10 @@ const AHEAD = '1';
 
 interface Draft {
   rows: BulkRow[];
-  open: string;
+  open: string | null;
   keys: number;
   tried: boolean;
+  imported: string | null;
 }
 
 interface Props {
@@ -64,7 +67,7 @@ export function BulkSheet({ visible, month, onClose }: Props) {
       targetId={null}
       onClose={() => {
         if (create.sheet.onBack) return create.sheet.onBack();
-        return typedRef.current ? setLeaving(true) : leave();
+        return typedRef.current && !leaving ? setLeaving(true) : leave();
       }}
     >
       {create.form ?? (
@@ -101,16 +104,19 @@ function BulkForm({
   onStay,
   onLeave,
 }: FormProps) {
-  const { colors } = useTheme();
-  const { paymentMethods, addExpenses } = useSpace();
+  const { categories, expenses, incomes, paymentMethods, addEntries } =
+    useSpace();
   const keys = useRef(draft?.keys ?? 0);
   const newKey = () => `row-${(keys.current += 1)}`;
   const [rows, setRows] = useState<BulkRow[]>(
     () => draft?.rows ?? [emptyBulkRow(FIRST_KEY)],
   );
-  const [open, setOpen] = useState(draft?.open ?? FIRST_KEY);
+  const [open, setOpen] = useState(draft ? draft.open : FIRST_KEY);
+  const [closed, setClosed] = useState<string | null>(null);
   const [added, setAdded] = useState<string | null>(null);
   const [tried, setTried] = useState(draft?.tried ?? false);
+  const [imported, setImported] = useState(draft?.imported ?? null);
+  const [reading, setReading] = useState(false);
   const build = buildBulk(rows, month, paymentMethods);
   const status = bulkStatus(build);
 
@@ -118,8 +124,9 @@ function BulkForm({
     typedRef.current = build.filled > 0;
   }, [typedRef, build.filled]);
 
-  function show(key: string) {
+  function show(key: string | null) {
     setAdded(null);
+    setClosed(open);
     setOpen(key);
   }
 
@@ -137,7 +144,25 @@ function BulkForm({
   function remove(key: string) {
     const next = removeRow(rows, key, newKey);
     setRows(next);
-    show(next[next.length - 1].key);
+    show(next.length === 1 ? next[0].key : null);
+  }
+
+  async function bring() {
+    setReading(true);
+    const picked = await pickStatement().finally(() => setReading(false));
+    if (!picked) return;
+    const found = await importStatement(picked, {
+      month,
+      categories,
+      expenses,
+      incomes,
+      newKey,
+      rows,
+    });
+    setImported(found.note);
+    if (!found.rows) return;
+    setRows(found.rows);
+    show(found.rows.length === 1 ? found.rows[0].key : null);
   }
 
   function submit() {
@@ -147,59 +172,67 @@ function BulkForm({
       if (wrong) show(wrong.key);
       return;
     }
-    addExpenses(build.entries);
+    addEntries(build.entries, build.incomes);
     onLeave();
   }
 
   return (
     <>
       <SheetBody>
+        <View style={styles.tools}>
+          <Button
+            label={STATEMENT_TEXTS.open}
+            onPress={() => void bring()}
+            busy={reading}
+            variant="quiet"
+            icon="file-import-outline"
+          />
+          <InfoButton
+            about={STATEMENT_TEXTS.open}
+            text={STATEMENT_TEXTS.hint}
+          />
+        </View>
+        {imported ? (
+          <View accessibilityLiveRegion="polite">
+            <MutedLine text={imported} />
+          </View>
+        ) : null}
         <View style={styles.rows}>
-          <Flow shape={`${open}:${tried}`}>
+          <Flow shape={`${tried}:${rows.map(({ side }) => side).join()}`}>
             {rows.map((row, index) => {
-              const line = BULK_TEXTS.row(index + 1);
-              const missing = tried ? build.missing[row.key] : undefined;
-              const opened = row.key === open;
+              const alone = rows.length === 1;
+              const opened = alone || row.key === open;
               return (
-                <Slide key={row.key} order={opened ? AHEAD : BEHIND}>
-                  {opened ? (
-                    <View style={[styles.row, { borderColor: colors.border }]}>
-                      <ExpenseFields
-                        values={row}
-                        set={(patch) => change(row.key, patch)}
-                        expense={null}
-                        autoFocus={row.key === added}
-                        onCreate={(kind, patch) =>
-                          onCreate({
-                            kind,
-                            draft: { rows, open, keys: keys.current, tried },
-                            filled: (kept, id) => ({
-                              ...kept,
-                              rows: changeRow(kept.rows, row.key, patch(id)),
-                            }),
-                          })
-                        }
-                      />
-                      {missing ? <MutedLine text={missing} /> : null}
-                      {rows.length > 1 ? (
-                        <Button
-                          label={BULK_TEXTS.removeRow}
-                          accessibilityLabel={`${BULK_TEXTS.removeRow}, ${line}`}
-                          onPress={() => remove(row.key)}
-                          variant="quiet"
-                          icon="trash-can-outline"
-                        />
-                      ) : null}
-                    </View>
-                  ) : (
-                    <ListRow
-                      name={row.name.trim() || line}
-                      caption={missing}
-                      cents={parseCents(row.amount) ?? 0}
-                      onPress={() => show(row.key)}
-                    />
-                  )}
-                </Slide>
+                <BulkLine
+                  key={row.key}
+                  row={row}
+                  month={month}
+                  line={BULK_TEXTS.row(index + 1)}
+                  missing={tried ? build.missing[row.key] : undefined}
+                  alone={alone}
+                  opened={opened}
+                  mounted={opened || row.key === closed}
+                  autoFocus={row.key === added}
+                  onToggle={() => show(opened ? null : row.key)}
+                  onChange={(patch) => change(row.key, patch)}
+                  onRemove={() => remove(row.key)}
+                  onCreate={(kind, patch) =>
+                    onCreate({
+                      kind,
+                      draft: {
+                        rows,
+                        open,
+                        keys: keys.current,
+                        tried,
+                        imported,
+                      },
+                      filled: (kept, id) => ({
+                        ...kept,
+                        rows: changeRow(kept.rows, row.key, patch(id)),
+                      }),
+                    })
+                  }
+                />
               );
             })}
           </Flow>
@@ -226,11 +259,7 @@ function BulkForm({
           </SheetFooter>
         ) : (
           <SheetFooter>
-            {rows.length > 1 ? (
-              <MutedLine
-                text={`${bulkSummary(build.filled)} · ${formatCents(build.totalCents)}`}
-              />
-            ) : null}
+            {rows.length > 1 ? <MutedLine text={bulkTotals(build)} /> : null}
             <FieldRow>
               <Button
                 label={BULK_TEXTS.addShort}
@@ -242,11 +271,7 @@ function BulkForm({
               />
               <FieldCell>
                 <Button
-                  label={
-                    tried && status
-                      ? status
-                      : `${BULK_TEXTS.save} ${bulkSummary(build.filled)}`
-                  }
+                  label={tried && status ? status : bulkSaveLabel(build)}
                   onPress={submit}
                   disabled={build.filled === 0}
                 />
@@ -260,13 +285,12 @@ function BulkForm({
 }
 
 const styles = StyleSheet.create({
-  rows: {
-    gap: SPACING[5],
+  tools: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING[3],
   },
-  row: {
-    gap: SPACING[4],
-    padding: SPACING[4],
-    borderWidth: BORDER_WIDTH,
-    borderRadius: RADIUS.control,
+  rows: {
+    gap: SPACING[3],
   },
 });

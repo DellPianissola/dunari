@@ -151,10 +151,14 @@ describe('WorkspaceScreen', () => {
     await fireEvent.press(tab('Lançamentos'));
     expect(screen.queryByRole('button', { name: 'Lançar vários' })).toBeNull();
 
-    await fireEvent.press(screen.getByRole('button', { name: 'Novo gasto' }));
-    expect(screen.getByText('Novos gastos · Dezembro 2026')).toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Novo lançamento' }),
+    );
     expect(
-      screen.getByRole('button', { name: 'Adicionar gasto' }),
+      screen.getByText('Novo lançamento · Dezembro 2026'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Adicionar lançamento' }),
     ).toBeDisabled();
   });
 

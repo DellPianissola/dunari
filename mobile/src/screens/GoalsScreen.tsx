@@ -1,4 +1,3 @@
-import { useDeferredValue } from 'react';
 import { StyleSheet } from 'react-native';
 import type { GoalView, ObjectiveView } from '@dunari/contracts/ledger';
 import { GOAL_TEXTS, goalsOfMonth, yearGoals } from '@dunari/core/lib/goals';
@@ -40,14 +39,14 @@ export function GoalsScreen({
   onEditObjective,
   onDeposit,
 }: Props) {
-  const shown = useDeferredValue(month);
   const { colors } = useTheme();
   const ledger = useSpace();
-  const { rows, totals, leftCents } = goalsOfMonth(ledger, shown);
+  const { rows, totals, leftCents } = goalsOfMonth(ledger, month);
   const objectives = objectiveRows(ledger.objectives, ledger.deposits);
 
   return (
     <ScreenScroll
+      order={month}
       navigator={<MonthNavigator month={month} onChange={onMonth} />}
       filtered={false}
     >
@@ -96,7 +95,7 @@ export function GoalsScreen({
             <GoalRow
               key={row.goal.id}
               row={row}
-              month={shown}
+              month={month}
               onEdit={onEditGoal}
             />
           ))}
@@ -113,7 +112,7 @@ export function GoalsScreen({
             ledger.goals,
             ledger.contributions,
             ledger.incomes,
-            yearOf(shown),
+            yearOf(month),
           ).map((row) => ({
             month: row.month,
             cents: [row.plannedCents, row.doneCents],

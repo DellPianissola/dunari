@@ -6,8 +6,7 @@ import {
   type YearMonth,
 } from '@dunari/core/lib/month';
 import { MOTION } from '../../../../brand/theme';
-import { useGlide } from '../../motion';
-import { useSeen } from '../../viewport';
+import { useEntrance, useSeen } from '../../viewport';
 import {
   BORDER_WIDTH,
   FONT_SIZE,
@@ -43,7 +42,7 @@ interface BarProps {
 }
 
 function Bar({ id, color, percent, seen }: BarProps) {
-  const sunk = useGlide(barSunk(percent), {
+  const sunk = useEntrance(barSunk(percent), {
     from: HEIGHT,
     seen,
     duration: MOTION.duration.count,

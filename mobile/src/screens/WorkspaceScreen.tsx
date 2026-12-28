@@ -54,7 +54,6 @@ export function WorkspaceScreen() {
       <MonthScreen
         month={month}
         onMonth={setMonth}
-        onAddIncome={() => income.edit(null)}
         onEditIncome={income.edit}
         onEditExpense={expense.edit}
         onOpening={() => opening.edit(null)}
@@ -66,9 +65,8 @@ export function WorkspaceScreen() {
       <EntriesScreen
         month={month}
         onMonth={setMonth}
-        onAddExpense={() => bulk.edit(null)}
+        onAddEntry={() => bulk.edit(null)}
         onEditExpense={expense.edit}
-        onAddIncome={() => income.edit(null)}
         onEditIncome={income.edit}
         onAddBudget={() => budget.edit(null)}
         onEditBudget={budget.edit}
@@ -120,7 +118,6 @@ export function WorkspaceScreen() {
       <IncomeSheet
         visible={income.open}
         income={income.target}
-        month={month}
         onClose={income.close}
       />
       <GoalSheet

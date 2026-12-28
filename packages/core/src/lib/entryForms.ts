@@ -9,7 +9,7 @@ import type {
 import { EVERYONE, LEDGER_TEXTS } from './ledger';
 import { LEDGER_LIMITS } from './limits';
 import { CURRENCY, formatAmount, parseCents } from './money';
-import { addMonths, monthName, type YearMonth, yearOf } from './month';
+import { addMonths, lastDay, monthName, type YearMonth, yearOf } from './month';
 import {
   closesStatement,
   methodOf,
@@ -26,9 +26,7 @@ export const KIND_OPTIONS: { value: ExpenseKind; label: string }[] = [
 ];
 
 export const ENTRY_TEXTS = {
-  newExpense: 'Novo gasto',
   editExpense: 'Editar gasto',
-  newIncome: 'Nova entrada',
   editIncome: 'Editar entrada',
   amount: 'Valor',
   amountPerMonth: 'Valor por mês',
@@ -46,6 +44,7 @@ export const ENTRY_TEXTS = {
   firstInstallment: 'Parcela deste mês',
   day: 'Dia do vencimento',
   optional: 'Opcional',
+  noDay: 'Sem dia',
   save: 'Salvar',
   remove: 'Excluir',
   confirmRemove: 'Confirmar exclusão',
@@ -104,10 +103,6 @@ export function expenseFormOf(expense: ExpenseView): ExpenseFormValues {
   };
 }
 
-export function emptyIncomeForm(): IncomeFormValues {
-  return { amount: '', name: '', memberId: EVERYONE };
-}
-
 export function incomeFormOf(income: IncomeView): IncomeFormValues {
   return {
     amount: formatAmount(income.amountCents),
@@ -116,7 +111,7 @@ export function incomeFormOf(income: IncomeView): IncomeFormValues {
   };
 }
 
-const wholeNumber = (text: string): number | null =>
+export const wholeNumber = (text: string): number | null =>
   /^\d+$/.test(text.trim()) ? Number(text.trim()) : null;
 
 const between = (
@@ -225,6 +220,20 @@ export function buildExpense(
       afterClosing,
     },
   };
+}
+
+export function dayOptions(
+  month: YearMonth,
+  kind: ExpenseKind,
+  picked: string,
+): { value: string; label: string }[] {
+  const { min, max } = LEDGER_LIMITS.day;
+  const offered = kind === 'ONE_OFF' ? lastDay(month) : max;
+  const last = Math.min(max, Math.max(offered, wholeNumber(picked) ?? 0));
+  return Array.from({ length: last - min + 1 }, (_, at) => {
+    const day = String(min + at);
+    return { value: day, label: day };
+  });
 }
 
 export function dayLabel(

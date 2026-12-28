@@ -7,7 +7,7 @@ import {
 } from 'react';
 import { Animated, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { MOTION } from '../../../brand/theme';
-import { Offstage, useGlide } from '../motion';
+import { afterStill, Offstage, useGlide } from '../motion';
 
 const IDLE_MS = MOTION.duration.slow * 2;
 
@@ -55,6 +55,7 @@ export function ScreenDeck({ active, pages }: Props) {
   const at = useGlide(deck.slot);
   const settled = useDeferredValue(active);
   const [held, setHeld] = useState(() => nodesOf(pages));
+  const [caughtUp, setCaughtUp] = useState(pages);
   const next = pages.find(({ key }) => !(key in deck.slots))?.key;
 
   if (deck.active !== active) {
@@ -63,19 +64,19 @@ export function ScreenDeck({ active, pages }: Props) {
     setDeck(turned(deck, active, order(active) > order(deck.active)));
   }
 
-  const node = pages.find(({ key }) => key === active)?.node;
-  if (held[active] !== node) setHeld({ ...held, [active]: node });
+  // A transition a newer page overtook still commits: it only names its pages.
+  const fresh =
+    caughtUp === pages ? pages : pages.filter(({ key }) => key === active);
+  if (fresh.some(({ key, node }) => held[key] !== node)) {
+    setHeld({ ...held, ...nodesOf(fresh) });
+  }
   useEffect(() => {
-    const idle = setTimeout(
-      () => startTransition(() => setHeld(nodesOf(pages))),
-      IDLE_MS,
-    );
-    return () => clearTimeout(idle);
+    return afterStill(() => startTransition(() => setCaughtUp(pages)), IDLE_MS);
   }, [pages]);
 
   useEffect(() => {
     if (next === undefined) return;
-    const idle = setTimeout(
+    return afterStill(
       () =>
         startTransition(() =>
           setDeck((current) =>
@@ -86,7 +87,6 @@ export function ScreenDeck({ active, pages }: Props) {
         ),
       IDLE_MS,
     );
-    return () => clearTimeout(idle);
   }, [next, active]);
 
   const place = (slot: number | null) =>

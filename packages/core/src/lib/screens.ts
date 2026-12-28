@@ -37,7 +37,6 @@ export const SCREEN_TEXTS = {
   noExpenses: 'Nenhum gasto neste mês.',
   noIncomes: 'Nenhuma entrada neste mês.',
   noDue: 'Nenhuma conta com dia de vencimento.',
-  addIncome: 'Adicionar entrada',
   yearBalance: 'Saldo do ano',
   month: 'Mês',
   previousMonth: 'Mês anterior',

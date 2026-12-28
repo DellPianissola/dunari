@@ -60,7 +60,7 @@ describe('GoalsPage', () => {
     expect(figures).toEqual([
       'R$\u00a01.100,00',
       'R$\u00a0200,00',
-      'R$\u00a01.800,00',
+      'R$\u00a0900,00',
     ]);
     expect(screen.getByText('18% do planejado')).toBeVisible();
   });

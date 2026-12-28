@@ -14,7 +14,8 @@ import {
   parseCents,
   parseSignedCents,
 } from './money';
-import type { YearMonth } from './month';
+import { monthsBetween, type YearMonth } from './month';
+import { compareText } from './text';
 
 export const OBJECTIVE_TEXTS = {
   section: 'Objetivos',
@@ -89,7 +90,7 @@ export function objectiveRows(
     .map((objective) => {
       const mine = live(deposits)
         .filter((item) => item.objectiveId === objective.id)
-        .sort((a, b) => b.month.localeCompare(a.month));
+        .sort((a, b) => monthsBetween(a.month, b.month));
       const savedCents = mine.reduce((sum, item) => sum + item.amountCents, 0);
       return {
         objective,
@@ -103,7 +104,7 @@ export function objectiveRows(
     .sort(
       (a, b) =>
         Number(b.objective.featured) - Number(a.objective.featured) ||
-        a.objective.name.localeCompare(b.objective.name, 'pt-BR'),
+        compareText(a.objective.name, b.objective.name),
     );
 }
 

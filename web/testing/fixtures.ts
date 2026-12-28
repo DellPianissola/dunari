@@ -179,7 +179,7 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     removeExpense: vi.fn(),
     saveIncome: vi.fn(),
     removeIncome: vi.fn(),
-    addExpenses: vi.fn(),
+    addEntries: vi.fn(),
     saveGoal: vi.fn(),
     endGoal: vi.fn(),
     setGoalDone: vi.fn(),

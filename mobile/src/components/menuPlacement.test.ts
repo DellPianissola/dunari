@@ -3,6 +3,15 @@ import { menuPlacement } from './menuPlacement';
 const ROOM = { x: 0, y: 0, width: 360, height: 760 };
 
 describe('menuPlacement', () => {
+  it('grows past a narrow field to the width it was asked, inside the room', () => {
+    const field = { x: 250, y: 200, width: 86, height: 48 };
+    expect(menuPlacement(field, ROOM, 320)).toMatchObject({
+      left: 28,
+      width: 320,
+    });
+    expect(menuPlacement(field, ROOM, 900).width).toBe(336);
+  });
+
   it('opens under the field, as wide as it', () => {
     const field = { x: 24, y: 200, width: 312, height: 48 };
     expect(menuPlacement(field, ROOM)).toEqual({

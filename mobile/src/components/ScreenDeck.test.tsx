@@ -1,30 +1,33 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import { MOTION } from '../../../brand/theme';
-import { animateInJs } from '../../testing/motion';
+import { settle, unsettled } from '../../testing/motion';
 import { inScreen } from '../../testing/render';
-import { useReducedMotion } from '../motion';
+import { eachFrame, useReducedMotion } from '../motion';
 import { deckPageId, ScreenDeck } from './ScreenDeck';
 
 const HIDDEN = { includeHiddenElements: true };
 const NAMES = ['a', 'b', 'c'];
 
-function Page({ name }: { name: string }) {
+function Page({ name, month = '' }: { name: string; month?: string }) {
   const [taps, setTaps] = useState(0);
   const still = useReducedMotion();
   return (
     <Pressable onPress={() => setTaps(taps + 1)}>
-      <Text>{`${name} ${taps} ${still ? 'parada' : 'viva'}`}</Text>
+      <Text>{`${name}${month} ${taps} ${still ? 'parada' : 'viva'}`}</Text>
     </Pressable>
   );
 }
 
-const deck = (active: string) =>
+const deck = (active: string, month?: string) =>
   inScreen(
     <ScreenDeck
       active={active}
-      pages={NAMES.map((name) => ({ key: name, node: <Page name={name} /> }))}
+      pages={NAMES.map((name) => ({
+        key: name,
+        node: <Page name={name} month={month} />,
+      }))}
     />,
   );
 const pass = (ms: number) =>
@@ -37,15 +40,8 @@ const drift = (name: string) => {
   return (transform as unknown as { translateX: number }[])[0].translateX;
 };
 
-beforeEach(() => {
-  animateInJs();
-  jest.useFakeTimers();
-  jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(false);
-});
-afterEach(() => {
-  jest.useRealTimers();
-  jest.mocked(AccessibilityInfo.isReduceMotionEnabled).mockResolvedValue(true);
-});
+beforeEach(() => void unsettled());
+afterEach(settle);
 
 describe('ScreenDeck', () => {
   it('opens with one page and mounts the others while idle', async () => {
@@ -71,6 +67,53 @@ describe('ScreenDeck', () => {
     await screen.rerender(deck('a'));
     await pass(MOTION.duration.slow * 2);
     expect(screen.getByText('a 1 viva')).toBeOnTheScreen();
+  });
+
+  it('leaves the hidden pages alone while the one in front is still moving', async () => {
+    const stop = eachFrame(() => true);
+    await render(deck('a'));
+    await pass(MOTION.duration.slow * 6);
+    expect(page('b')).toBeNull();
+
+    stop();
+    await pass(MOTION.duration.slow * 6);
+    expect(page('b')).not.toBeNull();
+
+    const settle = eachFrame(() => true);
+    await screen.rerender(deck('a', '/11'));
+    expect(screen.getByText('a/11 0 viva')).toBeOnTheScreen();
+    await pass(MOTION.duration.slow * 6);
+    expect(screen.getByText('b 0 parada', HIDDEN)).toBeOnTheScreen();
+
+    settle();
+    await pass(MOTION.duration.slow * 3);
+    expect(screen.getByText('b/11 0 parada', HIDDEN)).toBeOnTheScreen();
+  });
+
+  it('drops a hidden update that a newer one overtook after it started', async () => {
+    await render(deck('a'));
+    await pass(MOTION.duration.slow * 3);
+    await pass(MOTION.duration.slow * 3);
+    await pass(MOTION.duration.slow * 3);
+    expect(page('c')).not.toBeNull();
+    const held: (() => void)[] = [];
+    const hold = jest
+      .spyOn(React, 'startTransition')
+      .mockImplementation((update) => void held.push(update));
+    await screen.rerender(deck('a', '/10'));
+    await pass(MOTION.duration.slow * 3);
+    hold.mockRestore();
+    expect(held).toHaveLength(1);
+
+    await act(async () => {
+      React.startTransition(held[0]);
+      await screen.rerender(deck('a', '/11'));
+    });
+    expect(screen.getByText('a/11 0 viva')).toBeOnTheScreen();
+    expect(screen.getByText('b 0 parada', HIDDEN)).toBeOnTheScreen();
+
+    await pass(MOTION.duration.slow * 3);
+    expect(screen.getByText('b/11 0 parada', HIDDEN)).toBeOnTheScreen();
   });
 
   it('slides the pages to the side of the tab, even turned midway', async () => {

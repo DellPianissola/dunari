@@ -50,7 +50,7 @@ export interface SheetRead {
 }
 
 const SHEET_NAMES = MONTH_NAMES.map(plainText);
-const EXCEL_EPOCH = Date.UTC(1899, 11, 30);
+export const EXCEL_EPOCH = Date.UTC(1899, 11, 30);
 const BLANK_ROWS_THAT_END_A_BLOCK = 3;
 const AMOUNT_REACH = 3;
 const INSTALLMENT = /(\d+)\s*\/\s*(\d+)/;

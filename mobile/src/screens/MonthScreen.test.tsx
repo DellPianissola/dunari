@@ -60,7 +60,6 @@ const show = async (patch: Parameters<typeof spaceValue>[0]) => {
       <MonthScreen
         month={THIS_MONTH}
         onMonth={jest.fn()}
-        onAddIncome={jest.fn()}
         onEditIncome={jest.fn()}
         onEditExpense={onEditExpense}
         onOpening={onOpening}
@@ -186,7 +185,7 @@ describe('MonthScreen', () => {
 
     expect(screen.getByLabelText('Gastos, R$ 300,00')).toBeOnTheScreen();
     expect(
-      screen.getByLabelText('Sobra depois das metas, R$ 3.530,00'),
+      screen.getByLabelText('Sobra depois das metas, R$ 2.680,00'),
     ).toBeOnTheScreen();
   });
 

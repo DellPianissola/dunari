@@ -13,7 +13,7 @@ interface Props {
   incomes: IncomeView[];
   space: Pick<SpaceView, 'members'>;
   filtering?: boolean;
-  onOpen(income?: IncomeView): void;
+  onOpen(income: IncomeView): void;
 }
 
 export function IncomesCard({
@@ -24,15 +24,7 @@ export function IncomesCard({
   onOpen,
 }: Props) {
   return (
-    <Card
-      title={SCREEN_TEXTS.monthIncomes}
-      tour="incomes"
-      action={
-        <button type="button" className="dunari-link" onClick={() => onOpen()}>
-          {SCREEN_TEXTS.addIncome}
-        </button>
-      }
-    >
+    <Card title={SCREEN_TEXTS.monthIncomes} tour="incomes">
       <MotionList
         className="dunari-rows"
         order={month}

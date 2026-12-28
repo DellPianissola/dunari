@@ -42,21 +42,79 @@ jobs:
     # docs/runbooks/lojas.md
     if: ${{ !failure() && !cancelled() && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(inputs.platform == 'all' && '["android","ios"]' || format('["{0}"]', inputs.platform)) }}
     defaults:
       run:
         working-directory: mobile
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      EAS_CLI: eas-cli@28
       PROFILE: ${{ inputs.profile }}
-      PLATFORM: ${{ inputs.platform }}
+      PLATFORM: ${{ matrix.platform }}
       SUBMIT: ${{ inputs.submit && inputs.profile == 'production' }}
+      WEB_PUBLIC_URL: ${{ vars.WEB_PUBLIC_URL }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/install
-      - name: Build
+      - name: Build without sending
         if: env.SUBMIT != 'true'
-        run: npx --yes eas-cli@28 build --non-interactive --no-wait --profile "$PROFILE" --platform "$PLATFORM"
-      - name: Build and submit
+        run: npx --yes "$EAS_CLI" build --non-interactive --no-wait --profile "$PROFILE" --platform "$PLATFORM"
+      - name: What this app version still needs
+        id: version
         if: env.SUBMIT == 'true'
-        run: npx --yes eas-cli@28 build --non-interactive --no-wait --auto-submit --profile "$PROFILE" --platform "$PLATFORM"
+        run: |
+          now=$(jq -r .version package.json)
+          latest() {
+            npx --yes "$EAS_CLI" build:list --platform "$PLATFORM" --build-profile "$PROFILE" --status "$1" --app-version "$now" --limit 1 --json --non-interactive | jq -r '.[0].id // empty'
+          }
+          pending=""
+          for status in new in-queue in-progress; do
+            pending=$(latest "$status")
+            [ -n "$pending" ] && break
+          done
+          build=$(latest finished)
+          if [ -n "$pending" ]; then
+            echo "::notice::build $pending da $now ainda no EAS; o proximo merge na main envia"
+            action=none
+          elif [ -z "$build" ]; then
+            action=build
+          else
+            sent=$(node ../.github/scripts/eas-build-submitted.mjs "$build")
+            if [ "$sent" = "true" ]; then action=none; else action=submit; fi
+          fi
+          echo "app $now: $action $build"
+          echo "action=$action" >> "$GITHUB_OUTPUT"
+          echo "build=$build" >> "$GITHUB_OUTPUT"
+      - name: Production runs this commit's API
+        if: steps.version.outputs.action == 'build' || steps.version.outputs.action == 'submit'
+        run: |
+          if [ -z "$WEB_PUBLIC_URL" ]; then
+            echo "::warning::sem a variavel WEB_PUBLIC_URL, a versao da API em producao nao foi conferida"
+            exit 0
+          fi
+          live=$(curl -fsS --max-time 20 --retry 3 --retry-delay 20 --retry-all-errors "$WEB_PUBLIC_URL/api/version" | jq -r .version)
+          committed=$(jq -r .version ../backend/package.json)
+          if [ "$live" != "$committed" ]; then
+            echo "::error::a API em producao esta na $live e este commit traz a $committed"
+            exit 1
+          fi
+      - name: Build
+        if: steps.version.outputs.action == 'build'
+        run: npx --yes "$EAS_CLI" build --non-interactive --wait --profile "$PROFILE" --platform "$PLATFORM"
+      - name: Submit
+        if: steps.version.outputs.action == 'build' || steps.version.outputs.action == 'submit'
+        env:
+          ACTION: ${{ steps.version.outputs.action }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: |
+          if [ "$ACTION" = submit ]; then target=(--id "$BUILD"); else target=(--latest); fi
+          for attempt in 1 2 3; do
+            npx --yes "$EAS_CLI" submit --non-interactive --profile "$PROFILE" --platform "$PLATFORM" "${target[@]}" && exit 0
+            echo "envio $attempt falhou"
+            sleep 60
+          done
+          exit 1

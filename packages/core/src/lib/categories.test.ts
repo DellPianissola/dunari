@@ -9,6 +9,7 @@ import {
 import tokens from '../../../../brand/tokens.json';
 import shared from '../../../../shared/categories.json';
 import {
+  FALLBACK_CATEGORY,
   CATEGORY_COLORS,
   CATEGORY_ICONS,
   CATEGORY_NAME_MAX_LENGTH,
@@ -36,6 +37,10 @@ const category = (over: Partial<CategoryView>): CategoryView => ({
   archived: false,
   deleted: false,
   ...over,
+});
+
+it('keeps the fallback category among the ones a space starts with', () => {
+  expect(shared.defaults.map(({ name }) => name)).toContain(FALLBACK_CATEGORY);
 });
 
 describe('categories', () => {

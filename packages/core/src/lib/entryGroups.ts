@@ -6,7 +6,7 @@ import type {
 import { categoryOf } from './categories';
 import { type MonthEntry, monthEntries } from './ledger';
 import { addMonths, type YearMonth } from './month';
-import { plainText } from './text';
+import { compareText, plainText } from './text';
 
 export const ENTRY_ORDERS = [
   { value: 'DAY', label: 'Primeiros dias' },
@@ -19,7 +19,7 @@ export const ENTRY_ORDERS = [
 
 export type EntryOrder = (typeof ENTRY_ORDERS)[number]['value'];
 
-export const DEFAULT_ENTRY_ORDER: EntryOrder = 'DAY';
+export const DEFAULT_ENTRY_ORDER: EntryOrder = 'LATEST';
 
 export const ENTRY_ORDER_TEXTS = { order: 'Ordenar por' } as const;
 
@@ -50,8 +50,8 @@ function comparing(order: EntryOrder, categories: CategoryView[]): Compare {
     LATEST: (a, b) => (b.expense.day ?? 0) - (a.expense.day ?? 0),
     BIGGEST: (a, b) => b.cents - a.cents,
     SMALLEST: (a, b) => a.cents - b.cents,
-    NAME: (a, b) => a.expense.name.localeCompare(b.expense.name, 'pt-BR'),
-    CATEGORY: (a, b) => category(a).localeCompare(category(b), 'pt-BR'),
+    NAME: (a, b) => compareText(a.expense.name, b.expense.name),
+    CATEGORY: (a, b) => compareText(category(a), category(b)),
   };
   return orders[order];
 }

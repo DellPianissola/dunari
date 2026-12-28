@@ -21,6 +21,23 @@ const list = (month: YearMonth) => (
 const group = () => screen.getByRole('button', { name: 'Só deste mês' });
 
 describe('ExpenseList', () => {
+  it('shows the sum of the month beside the title, and nothing when it is empty', async () => {
+    const once = { kind: 'ONE_OFF' as const, startMonth: THIS_MONTH };
+    jest.mocked(useSpace).mockReturnValue(
+      spaceValue({
+        expenses: [
+          expenseView({ ...once, id: 'a', name: 'Feira', totalCents: 1000 }),
+          expenseView({ ...once, id: 'b', name: 'Pão', totalCents: 2550 }),
+        ],
+      }),
+    );
+    await renderScreen(list(THIS_MONTH));
+    expect(screen.getByText('R$ 35,50')).toBeOnTheScreen();
+
+    await screen.rerender(inScreen(list('2027-03')));
+    expect(screen.queryByText(/^R\$/)).toBeNull();
+  });
+
   it('keeps a group folded after a month that does not have it', async () => {
     jest.mocked(useSpace).mockReturnValue(
       spaceValue({

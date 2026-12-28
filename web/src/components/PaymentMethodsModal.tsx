@@ -106,6 +106,7 @@ export function MethodForm({ method, name = '', onBack, onDone }: FormProps) {
         placeholder={ENTRY_TEXTS.optional}
         size="md"
         clearable
+        allowDeselect
         searchable
         withCheckIcon={false}
         classNames={{ dropdown: 'dunari-day-grid' }}

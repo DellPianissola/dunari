@@ -72,6 +72,20 @@ export function Option({
           <Icon name={option.icon} size={ICON_SIZE.md} color={tone} />
         </View>
       ) : null}
+      {grid && !option.icon ? (
+        <Text
+          style={[
+            styles.optionText,
+            styles.cellText,
+            {
+              color: colors.text,
+              fontFamily: checked ? FONTS.semibold : FONTS.medium,
+            },
+          ]}
+        >
+          {option.label}
+        </Text>
+      ) : null}
       {grid ? null : (
         <>
           <Text
@@ -114,6 +128,9 @@ const styles = StyleSheet.create({
   optionText: {
     flex: 1,
     fontSize: FONT_SIZE.input,
+  },
+  cellText: {
+    flex: 0,
   },
   cell: {
     width: TOUCH_MIN,

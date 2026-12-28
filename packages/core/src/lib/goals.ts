@@ -19,7 +19,7 @@ import {
   yearOf,
 } from './month';
 import type { ShareRoom } from './spans';
-import { counted } from './text';
+import { compareText, counted } from './text';
 
 export const GOAL_TEXTS = {
   screen: 'Metas',
@@ -158,7 +158,7 @@ export function monthGoals(
         contributions: mine,
       };
     })
-    .sort((a, b) => a.goal.name.localeCompare(b.goal.name, 'pt-BR'));
+    .sort((a, b) => compareText(a.goal.name, b.goal.name));
 }
 
 export function goalTotals(rows: GoalRow[]): GoalTotals {
@@ -172,8 +172,15 @@ export function goalTotals(rows: GoalRow[]): GoalTotals {
   };
 }
 
+export function reservedCents(rows: GoalRow[]): number {
+  return rows.reduce(
+    (sum, row) => sum + Math.max(row.targetCents, row.doneCents),
+    0,
+  );
+}
+
 export function leftAfterGoals(balanceCents: number, rows: GoalRow[]): number {
-  return balanceCents - goalTotals(rows).doneCents;
+  return balanceCents - reservedCents(rows);
 }
 
 export interface MonthGoals {
@@ -208,7 +215,7 @@ export function goalsOfMonth(
 
 export function goalsCaption(rows: GoalRow[]): string {
   if (rows.length === 0) return GOAL_TEXTS.noGoals;
-  return `${formatCents(goalTotals(rows).doneCents)} guardados em ${counted(rows.length, 'meta', 'metas')}`;
+  return `${formatCents(reservedCents(rows))} reservados para ${counted(rows.length, 'meta', 'metas')}`;
 }
 
 export function yearGoals(

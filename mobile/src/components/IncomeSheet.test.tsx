@@ -20,22 +20,24 @@ beforeEach(() => {
 });
 
 describe('IncomeSheet', () => {
-  it('names what is missing and saves the new income in the month on screen', async () => {
+  it('names what is missing and saves the change to who received', async () => {
     const onClose = jest.fn();
+    const income = incomeView({ month: MONTH, memberId: null });
     await renderScreen(
-      <IncomeSheet visible income={null} month={MONTH} onClose={onClose} />,
+      <IncomeSheet visible income={income} onClose={onClose} />,
     );
-    expect(screen.getByText('Nova entrada')).toBeOnTheScreen();
-    expect(button('Informe o valor')).toBeDisabled();
 
+    await fireEvent.changeText(screen.getByLabelText('Valor'), '');
+    expect(button('Informe o valor')).toBeDisabled();
     await fireEvent.changeText(screen.getByLabelText('Valor'), '6500');
+    await fireEvent.changeText(screen.getByLabelText('Nome'), ' ');
     expect(button('Informe o nome')).toBeDisabled();
 
     await fireEvent.changeText(screen.getByLabelText('Nome'), ' Salário ');
     await choose('De quem', 'Bia');
     await fireEvent.press(button('Salvar'));
 
-    expect(space.saveIncome).toHaveBeenCalledWith(null, {
+    expect(space.saveIncome).toHaveBeenCalledWith(income.id, {
       name: 'Salário',
       month: MONTH,
       amountCents: 650000,
@@ -44,10 +46,17 @@ describe('IncomeSheet', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('shows no form while there is no income to edit', async () => {
+    await renderScreen(
+      <IncomeSheet visible income={null} onClose={jest.fn()} />,
+    );
+    expect(screen.queryByLabelText('Valor')).toBeNull();
+  });
+
   it('keeps the month of the income being edited', async () => {
     const income = incomeView({ month: '2026-10', memberId: null });
     await renderScreen(
-      <IncomeSheet visible income={income} month={MONTH} onClose={jest.fn()} />,
+      <IncomeSheet visible income={income} onClose={jest.fn()} />,
     );
     expect(screen.getByText('Editar entrada')).toBeOnTheScreen();
     expect(screen.getByLabelText('Valor').props.value).toBe('6.500,00');
@@ -66,7 +75,7 @@ describe('IncomeSheet', () => {
     const onClose = jest.fn();
     const income = incomeView();
     await renderScreen(
-      <IncomeSheet visible income={income} month={MONTH} onClose={onClose} />,
+      <IncomeSheet visible income={income} onClose={onClose} />,
     );
 
     await fireEvent.press(button('Excluir'));

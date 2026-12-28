@@ -19,12 +19,20 @@ import { Backdrop, Clip, useResize } from './Resize';
 interface Props {
   title?: string;
   aside?: string;
+  asideColor?: string;
   info?: string;
   footer?: ReactNode;
   children: ReactNode;
 }
 
-export function Card({ title, aside, info, footer, children }: Props) {
+export function Card({
+  title,
+  aside,
+  asideColor,
+  info,
+  footer,
+  children,
+}: Props) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(true);
   const { box, reflow, settle, resizing } = useResize();
@@ -42,6 +50,7 @@ export function Card({ title, aside, info, footer, children }: Props) {
           <FoldHeading
             title={title}
             aside={aside}
+            asideColor={asideColor}
             extra={info ? <InfoButton about={title} text={info} /> : null}
             open={open}
             onToggle={() => setOpen(!open)}

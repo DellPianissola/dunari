@@ -45,7 +45,7 @@ const show = async (patch: Parameters<typeof spaceValue>[0] = {}) => {
     <LedgerFilterProvider>
       <FilterButton />
       <ExpenseList month={THIS_MONTH} onEdit={jest.fn()} />
-      <IncomeList month={THIS_MONTH} onAdd={jest.fn()} onEdit={jest.fn()} />
+      <IncomeList month={THIS_MONTH} onEdit={jest.fn()} />
     </LedgerFilterProvider>,
   );
 };

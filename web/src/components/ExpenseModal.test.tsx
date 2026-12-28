@@ -62,6 +62,8 @@ function Opener() {
   );
 }
 
+const day = (name: string) => screen.getByRole('textbox', { name });
+
 describe('ExpenseModal', () => {
   beforeEach(() => vi.clearAllMocks());
   afterEach(restoreMotion);
@@ -80,20 +82,25 @@ describe('ExpenseModal', () => {
       />,
     );
     const paidWith = screen.getByRole('textbox', { name: 'Pago com' });
-    expect(screen.getByLabelText('Dia do vencimento')).toHaveValue('25');
+    expect(day('Dia do vencimento')).toHaveValue('25');
     expect(screen.queryByRole('status')).toBeNull();
 
     fireEvent.click(paidWith);
     expect(screen.queryByRole('option', { name: 'Cheque' })).toBeNull();
     fireEvent.click(screen.getByRole('option', { name: 'Nubank' }));
-    expect(screen.getByLabelText('Dia da compra')).toHaveValue('25');
+    expect(day('Dia da compra')).toHaveValue('25');
     expect(screen.getByRole('status')).toHaveTextContent(
       'Entra em janeiro de 2027',
     );
 
-    fireEvent.change(screen.getByLabelText('Dia da compra'), {
-      target: { value: '20' },
-    });
+    fireEvent.click(day('Dia da compra'));
+    expect(screen.getAllByRole('option')).toHaveLength(31);
+    fireEvent.click(screen.getByRole('option', { name: '20' }));
+    fireEvent.click(day('Dia da compra'));
+    fireEvent.click(screen.getByRole('option', { name: '20' }));
+    expect(day('Dia da compra')).toHaveValue('');
+    fireEvent.click(day('Dia da compra'));
+    fireEvent.click(screen.getByRole('option', { name: '20' }));
     expect(screen.queryByRole('status')).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
@@ -184,10 +191,7 @@ describe('ExpenseModal', () => {
     );
     expect(screen.getByText('R$')).toBeInTheDocument();
     expect(screen.getByLabelText('Nome')).toHaveAttribute('maxlength', '80');
-    expect(screen.getByLabelText('Dia do vencimento')).toHaveAttribute(
-      'placeholder',
-      'Opcional',
-    );
+    expect(day('Dia do vencimento')).toHaveAttribute('placeholder', 'Opcional');
   });
 
   it('names each group of choices and lets the arrows walk inside it', () => {
@@ -301,7 +305,7 @@ describe('useEntryModal', () => {
 
     trigger.focus();
     fireEvent.click(trigger);
-    await screen.findByRole('dialog', { name: /^Novos gastos/ });
+    await screen.findByRole('dialog', { name: /^Novo lançamento/ });
     await waitFor(() =>
       expect(screen.getByLabelText('Nome, linha 1')).toHaveFocus(),
     );
@@ -335,7 +339,7 @@ describe('useEntryModal', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     fireEvent.click(screen.getByRole('button', { name: 'Abrir novo' }));
-    await screen.findByRole('dialog', { name: /^Novos gastos/ });
+    await screen.findByRole('dialog', { name: /^Novo lançamento/ });
     expect(screen.getByLabelText('Nome, linha 1')).toHaveValue('');
   });
 });

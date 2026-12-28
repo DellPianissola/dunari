@@ -56,9 +56,15 @@ por gasto.
 
 **Lançamento em lote**
 
-- "Novo gasto" na web abre uma grade, uma linha por gasto, que grava todas num lote só. O
-  formulário de um gasto ficou só para editar.
-- Linha nova entra pelo botão "Adicionar gasto" ou pelo teclado, e herda a categoria, o dia e
+- "Novo lançamento" na web abre uma grade, uma linha por lançamento, que grava todas num lote
+  só. O formulário de um gasto ficou só para editar.
+- **Gasto ou entrada na mesma grade** (2026-12-27, a pedido do dono). Cada linha tem o tipo. Na
+  web o tipo é um seletor no topo (2026-12-28): a grade mostra as linhas de um tipo por vez, com
+  as colunas dele, e o rodapé soma os dois. A entrada leva só nome, valor e quem recebeu. O botão
+  "Adicionar entrada" do cartão de entradas saiu e o formulário de entrada ficou só para
+  editar, como o de gasto. A linha nova herda o tipo da anterior. Gastos e entradas vão no
+  mesmo lote.
+- Linha nova entra pelo botão "Adicionar lançamento" ou pelo teclado, e herda a categoria, o dia e
   quem gastou da anterior. Dia digitado depois também desce para as linhas em branco logo abaixo.
 - **Tudo pelo teclado** (2026-12-25, a pedido do dono). Enter segue pelo obrigatório (nome, valor,
   categoria) e abre a próxima linha; numa linha vazia no fim, leva ao botão de lançar; Ctrl+Enter
@@ -70,9 +76,12 @@ por gasto.
   nome e o dia são reconhecidos em qualquer ordem de coluna. O único número da linha é o
   valor, mesmo parecendo dia; data (`15/03/2026`) vira o dia; `3/10` vira parcelado.
 - A grade leva até 200 linhas por vez, o teto de um lote de sincronização.
-- No app, "Novo gasto" abre a mesma regra em outro desenho (2026-12-24): um gasto aberto por vez,
-  em três linhas de campos, e os demais recolhidos numa linha com nome e valor. "Outro" abre o
-  próximo. Não há fluxo separado para lançar vários. Não há colar da planilha nem a escrita
+- No app, "Novo lançamento" abre a mesma regra em outro desenho (2026-12-24): cada linha é um
+  cartão que abre e recolhe pelo cabeçalho, com o mesmo tamanho nos dois estados; recolhido,
+  mostra nome e valor, o da entrada na cor de entrada. "Outro" abre o próximo. O dia é escolhido numa
+  lista (2026-12-28): gasto à vista oferece os dias do mês aberto; parcelado e de todo mês, 1 a
+  31, porque o dia vale nos outros meses. A lista é uma grade de sete colunas, na web e no app,
+  a mesma do dia de fechamento. Não há fluxo separado para lançar vários. Não há colar da planilha nem a escrita
   `3/10`: a parcela inicial tem campo próprio.
 
 **Quem vê a importação** (2026-12-24)

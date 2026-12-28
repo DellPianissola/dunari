@@ -14,12 +14,16 @@ export interface Placement {
   bottom?: number;
 }
 
-export function menuPlacement(anchor: Frame, room: Frame): Placement {
+export function menuPlacement(
+  anchor: Frame,
+  room: Frame,
+  minWidth = MIN_WIDTH,
+): Placement {
   const y = anchor.y - room.y;
   const above = y - GAP - MARGIN;
   const below = room.height - y - anchor.height - GAP - MARGIN;
   const width = Math.min(
-    Math.max(anchor.width, MIN_WIDTH),
+    Math.max(anchor.width, minWidth),
     room.width - MARGIN * 2,
   );
   const left = Math.min(anchor.x - room.x, room.width - MARGIN - width);

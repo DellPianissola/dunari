@@ -1,7 +1,7 @@
 import type { Sheet, SheetCell } from '@dunari/core/lib/sheetRead';
 import { columnName, type TemplateSheet } from '@dunari/core/lib/sheetTemplate';
 import { sheetLook } from './xlsxLook';
-import { zip } from './zip';
+import { zip } from '@dunari/core/lib/zip';
 
 export const XLSX_TYPE =
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';

@@ -1,4 +1,3 @@
-import { useDeferredValue } from 'react';
 import { yearRows, yearTotals } from '@dunari/core/lib/ledger';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
@@ -17,11 +16,11 @@ interface Props {
 
 export function YearScreen({ year, onYear }: Props) {
   const { expenses, incomes } = useFilteredSpace();
-  const shown = useDeferredValue(year);
-  const rows = yearRows(expenses, incomes, shown);
+  const rows = yearRows(expenses, incomes, year);
 
   return (
     <ScreenScroll
+      order={String(year)}
       navigator={
         <PeriodNavigator
           label={String(year)}
@@ -41,7 +40,7 @@ export function YearScreen({ year, onYear }: Props) {
         <YearBars rows={rows} />
       </Card>
       <Card>
-        <Slide order={String(shown)}>
+        <Slide order={String(year)}>
           <YearTable rows={rows} />
         </Slide>
       </Card>

@@ -6,7 +6,7 @@ import type {
 import { LEDGER_LIMITS } from './limits';
 import { addMonths, type YearMonth } from './month';
 import type { SheetAmount, SheetExpense, SheetRead } from './sheetRead';
-import { plainText } from './text';
+import { compareText, plainText } from './text';
 
 export interface PlannedExpense {
   category: string;
@@ -198,9 +198,7 @@ export function planImport(read: SheetRead, today: YearMonth): ImportPlan {
     })),
     goals: goalPlans(read, today),
     categories: [...usage.values()]
-      .sort(
-        (a, b) => b.count - a.count || a.name.localeCompare(b.name, 'pt-BR'),
-      )
+      .sort((a, b) => b.count - a.count || compareText(a.name, b.name))
       .map((item) => item.name),
     skipped: read.skipped,
   };

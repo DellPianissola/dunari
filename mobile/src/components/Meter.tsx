@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 import { MOTION } from '../../../brand/theme';
-import { useGlide } from '../motion';
 import { PILL_RADIUS, SPACING, useTheme } from '../theme/theme';
-import { useSeen } from '../viewport';
+import { useEntrance, useSeen } from '../viewport';
 
 const FULL = 100;
 
@@ -18,7 +17,7 @@ export function Meter({ label, percent, color }: Props) {
   const now = Math.min(Math.max(percent, 0), FULL);
   const { seen, ref, look } = useSeen();
   const [width, setWidth] = useState(0);
-  const shown = useGlide(now, {
+  const shown = useEntrance(now, {
     from: 0,
     seen,
     duration: MOTION.duration.count,

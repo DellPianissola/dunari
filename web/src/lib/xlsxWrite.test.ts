@@ -4,7 +4,7 @@ import { sheetTemplate } from '@dunari/core/lib/sheetTemplate';
 import { categoryHex, THEMES } from '../../../brand/theme';
 import { readWorkbook } from './xlsx';
 import { writeWorkbook } from './xlsxWrite';
-import { crc32 } from './zip';
+import { crc32 } from '@dunari/core/lib/zip';
 
 const read = (bytes: Uint8Array) => readWorkbook(bytes.buffer as ArrayBuffer);
 

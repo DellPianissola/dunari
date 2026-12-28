@@ -1,4 +1,3 @@
-import { useDeferredValue } from 'react';
 import type { ExpenseView, IncomeView } from '@dunari/core/api/spaces';
 import type { YearMonth } from '@dunari/core/lib/month';
 import type { BudgetRow } from '@dunari/core/lib/budgets';
@@ -12,9 +11,8 @@ import { ScreenScroll } from '../components/ScreenScroll';
 interface Props {
   month: YearMonth;
   onMonth: (month: YearMonth) => void;
-  onAddExpense: () => void;
+  onAddEntry: () => void;
   onEditExpense: (expense: ExpenseView) => void;
-  onAddIncome: () => void;
   onEditIncome: (income: IncomeView) => void;
   onAddBudget: () => void;
   onEditBudget: (row: BudgetRow) => void;
@@ -23,23 +21,21 @@ interface Props {
 export function EntriesScreen({
   month,
   onMonth,
-  onAddExpense,
+  onAddEntry,
   onEditExpense,
-  onAddIncome,
   onEditIncome,
   onAddBudget,
   onEditBudget,
 }: Props) {
-  const shown = useDeferredValue(month);
-
   return (
     <ScreenScroll
+      order={month}
       navigator={<MonthNavigator month={month} onChange={onMonth} />}
-      pinned={<EntriesSummary month={month} onAdd={onAddExpense} />}
+      pinned={<EntriesSummary month={month} onAdd={onAddEntry} />}
     >
-      <ExpenseList month={shown} onEdit={onEditExpense} />
-      <IncomeList month={shown} onAdd={onAddIncome} onEdit={onEditIncome} />
-      <BudgetList month={shown} onAdd={onAddBudget} onEdit={onEditBudget} />
+      <ExpenseList month={month} onEdit={onEditExpense} />
+      <IncomeList month={month} onEdit={onEditIncome} />
+      <BudgetList month={month} onAdd={onAddBudget} onEdit={onEditBudget} />
     </ScreenScroll>
   );
 }
