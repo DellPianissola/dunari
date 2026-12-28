@@ -19,7 +19,7 @@ export const ENTRY_ORDERS = [
 
 export type EntryOrder = (typeof ENTRY_ORDERS)[number]['value'];
 
-export const DEFAULT_ENTRY_ORDER: EntryOrder = 'DAY';
+export const DEFAULT_ENTRY_ORDER: EntryOrder = 'LATEST';
 
 export const ENTRY_ORDER_TEXTS = { order: 'Ordenar por' } as const;
 

@@ -131,15 +131,15 @@ describe('EntriesPage', () => {
       screen
         .getAllByRole('button', { name: /Bar|Tênis/ })
         .map((row) => row.querySelector('strong')?.textContent);
-    expect(names()).toEqual(['Bar', 'Tênis']);
+    expect(names()).toEqual(['Tênis', 'Bar']);
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Ordenar por: Primeiros dias' }),
+      screen.getByRole('button', { name: 'Ordenar por: Últimos dias' }),
     );
     fireEvent.click(
-      await screen.findByRole('menuitem', { name: 'Maior valor' }),
+      await screen.findByRole('menuitem', { name: 'Menor valor' }),
     );
-    expect(names()).toEqual(['Tênis', 'Bar']);
+    expect(names()).toEqual(['Bar', 'Tênis']);
   });
 
   it('adds who spent when the space is shared', () => {

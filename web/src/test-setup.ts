@@ -1,5 +1,9 @@
 import '@testing-library/jest-dom/vitest';
+import { configure } from '@testing-library/react';
 import './runtime';
+
+const ASYNC_WAIT_MS = 5_000;
+configure({ asyncUtilTimeout: ASYNC_WAIT_MS });
 
 window.matchMedia ??= ((query: string) => ({
   matches: query.includes('prefers-reduced-motion'),

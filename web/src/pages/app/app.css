@@ -641,6 +641,17 @@
   container-type: size;
 }
 
+.dunari-hero .dunari-area {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+
+.dunari-hero .dunari-area-plot {
+  flex: 1 0 var(--area-height);
+  height: auto;
+}
+
 .dunari-area svg {
   display: block;
   width: 100%;
@@ -661,6 +672,7 @@
   stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
 }
 
 .dunari-area-zero {
@@ -825,6 +837,10 @@
     grid-row: span 3;
   }
 
+  .dunari-grid[data-layout='breakdown'] .dunari-rows[data-fit] {
+    min-height: var(--fit-row, 0);
+  }
+
   .dunari-grid[data-layout='breakdown'] .dunari-donut-row {
     flex: 1;
   }
@@ -905,6 +921,7 @@
 
 .dunari-rows[data-fit] {
   flex: 1 1 0;
+  min-height: calc(var(--fit-row, 0px) * var(--fit-stacked, 0));
   align-content: start;
   overflow: hidden;
 }

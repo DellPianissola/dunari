@@ -40,7 +40,8 @@ medida. A marca aprovada existe só como PNG.
 - **Lançamentos em grupos** (2026-12-25, a pedido do dono): "Todo mês", "Parcelas" e "Só deste mês",
   com o total de cada um. Gasto à vista sem dia que se repete, com o mesmo nome e categoria, no mês
   anterior ou no seguinte entra em "Todo mês": é como os fixos da planilha chegam (ADR 0012). A
-  ordem escolhida vale dentro de cada grupo e volta ao padrão quando o app reabre.
+  ordem escolhida vale dentro de cada grupo e volta ao padrão, "Últimos dias" (2026-12-28),
+  quando o app reabre.
 - **Título, período e filtros ficam presos no topo** ao rolar; na web, só a partir de 901 px, e
   com eles o cabeçalho de "Gastos do mês" (total e ordenação). No app, a
   tela de lançamentos prende só uma linha (total, mês, quantidade, ordenação e novo gasto): o
@@ -58,7 +59,8 @@ medida. A marca aprovada existe só como PNG.
   não tem guia.
 - **Maiores gastos na web** (2026-12-26): a lista aparece também no espaço compartilhado, entre
   "Quem gastou" e as entradas (2026-12-28), e mostra quantos couberem ao lado do cartão de
-  categorias, nunca menos de cinco (uma, quando divide a coluna com "Quem gastou"), e as linhas se esticam por igual para fechar a sobra. Os
+  categorias, encolhendo até uma linha para a coluna não passar da altura dele (cinco quando os
+  cartões ficam empilhados), e as linhas se esticam por igual para fechar a sobra. Os
   cartões ao lado do saldo acumulado têm a mesma altura.
 - **Web**: Mantine com tema derivado dos tokens. **App**: `StyleSheet` com hook de tema.
 - **Gráficos** mostram os valores ao passar o mouse na web (2026-12-25).

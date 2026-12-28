@@ -1,12 +1,14 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from 'react';
 
+const FEWEST_ROWS = 1;
+
 export function rowsThatFit(
   height: number,
   rowHeight: number,
-  least: number,
+  unmeasured: number,
 ): number {
-  if (rowHeight <= 0) return least;
-  return Math.max(least, Math.floor(height / rowHeight));
+  if (rowHeight <= 0 || height <= 0) return unmeasured;
+  return Math.max(FEWEST_ROWS, Math.floor(height / rowHeight));
 }
 
 function naturalHeight(row: HTMLElement): number {
@@ -24,11 +26,11 @@ export interface Fit<T extends HTMLElement> {
 }
 
 export function useFit<T extends HTMLElement>(
-  least: number,
+  stacked: number,
   total: number,
 ): Fit<T> {
   const list = useRef<T>(null);
-  const [count, setCount] = useState(least);
+  const [count, setCount] = useState(stacked);
 
   useLayoutEffect(() => {
     const node = list.current;
@@ -36,14 +38,16 @@ export function useFit<T extends HTMLElement>(
     const measure = () => {
       const row = total > 0 ? node.lastElementChild : null;
       const rowHeight = row instanceof HTMLElement ? naturalHeight(row) : 0;
-      node.style.minHeight = `${rowHeight * Math.min(least, total)}px`;
-      setCount(rowsThatFit(node.clientHeight, rowHeight, least));
+      // min-height comes from these two in app.css (.dunari-rows[data-fit])
+      node.style.setProperty('--fit-row', `${rowHeight}px`);
+      node.style.setProperty('--fit-stacked', String(Math.min(stacked, total)));
+      setCount(rowsThatFit(node.clientHeight, rowHeight, stacked));
     };
     measure();
     const watcher = new ResizeObserver(measure);
     watcher.observe(node);
     return () => watcher.disconnect();
-  }, [least, total]);
+  }, [stacked, total]);
 
   return { list, count, full: total >= count };
 }

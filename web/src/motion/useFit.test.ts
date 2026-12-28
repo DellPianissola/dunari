@@ -7,12 +7,16 @@ describe('rowsThatFit', () => {
     expect(rowsThatFit(619, 62, 5)).toBe(9);
   });
 
-  it('never goes below the least', () => {
-    expect(rowsThatFit(100, 62, 5)).toBe(5);
+  it('shows what a short height holds, down to one row', () => {
+    expect(rowsThatFit(130, 62, 5)).toBe(2);
+    expect(rowsThatFit(40, 62, 5)).toBe(1);
+  });
+
+  it('keeps the given count while there is no height to measure', () => {
     expect(rowsThatFit(0, 62, 5)).toBe(5);
   });
 
-  it('keeps the least while there is no row to measure', () => {
+  it('keeps the given count while there is no row to measure', () => {
     expect(rowsThatFit(620, 0, 5)).toBe(5);
   });
 });

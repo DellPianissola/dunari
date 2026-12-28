@@ -44,8 +44,6 @@ import { IncomesCard } from './IncomesCard';
 import { MonthHeader, type PeriodProps } from './MonthHeader';
 import { useMonthView } from './useMonthView';
 
-const BIGGEST_BESIDE_MEMBERS = 1;
-
 export function MonthPage({ month, onMonth }: PeriodProps) {
   const {
     space,
@@ -68,10 +66,7 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
   } = useMonthView(month);
   const opening = useEntryTarget<never>();
   const { openExpense, openIncome, modal } = useEntryModal(month);
-  const biggest = useFit<HTMLUListElement>(
-    isShared(space) ? BIGGEST_BESIDE_MEMBERS : BIGGEST_ENTRIES,
-    entries.length,
-  );
+  const biggest = useFit<HTMLUListElement>(BIGGEST_ENTRIES, entries.length);
 
   return (
     <>
