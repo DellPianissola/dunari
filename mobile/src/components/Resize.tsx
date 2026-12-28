@@ -15,7 +15,7 @@ import {
   useRuns,
 } from '../motion';
 import { BORDER_WIDTH } from '../theme/theme';
-import { ReflowContext } from './Flow';
+import { PageContext, ReflowContext } from './Flow';
 import type { ViewRef } from './layer';
 import { placeOf } from './rowPlaces';
 
@@ -42,8 +42,10 @@ export function useResize({
 }: Options = {}) {
   const still = useReducedMotion();
   const above = use(ReflowContext);
+  const page = use(PageContext);
   const box = useRef<ViewRef>(null);
   const shown = useRef<number | null>(null);
+  const measuredOn = useRef(page);
   const [runs, run] = useRuns<{ by: number }>(easing);
   const [, measure] = useState(0);
   const [reflow] = useState(() => () => measure((times) => times + 1));
@@ -52,7 +54,9 @@ export function useResize({
     const was = shown.current;
     const now = box.current ? placeOf(box.current).height : null;
     shown.current = now;
-    if (was === null || now === null || now === was) return;
+    const turned = measuredOn.current !== page;
+    measuredOn.current = page;
+    if (turned || was === null || now === null || now === was) return;
     above();
     if (!still && ready) run({ by: was - now });
   });

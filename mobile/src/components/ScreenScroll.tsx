@@ -4,7 +4,7 @@ import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { SPACING, useTheme } from '../theme/theme';
 import { useViewport, ViewportContext } from '../viewport';
 import { FilterButton } from './FilterButton';
-import { Flow } from './Flow';
+import { Flow, PageContext } from './Flow';
 import type { ViewRef } from './layer';
 
 export const SCREEN_SCROLL_ID = 'screen-scroll';
@@ -14,6 +14,7 @@ export const SCREEN_CONTROLS_ID = 'screen-controls';
 const SCROLL_EVERY_MS = 50;
 
 interface Props {
+  order: string;
   navigator: ReactNode;
   filtered?: boolean;
   pinned?: ReactNode;
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export function ScreenScroll({
+  order,
   navigator,
   filtered = true,
   pinned,
@@ -74,7 +76,9 @@ export function ScreenScroll({
             {pinned ?? controls}
           </View>
           <View style={styles.flow}>
-            <Flow>{children}</Flow>
+            <PageContext value={order}>
+              <Flow>{children}</Flow>
+            </PageContext>
           </View>
         </ScrollView>
       </View>

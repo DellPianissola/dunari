@@ -3,7 +3,10 @@ import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { renderScreen } from '../../testing/render';
 import { choose, field } from '../../testing/select';
 import { spaceValue } from '../../testing/space';
+import { pickStatement } from '../statementFile';
 import { BulkSheet } from './BulkSheet';
+
+jest.mock('../statementFile', () => ({ pickStatement: jest.fn() }));
 
 jest.mock('@dunari/core/sync/SpaceContext', () => ({
   useSpace: jest.fn(),
@@ -12,6 +15,19 @@ jest.mock('@dunari/core/sync/SpaceContext', () => ({
 const space = spaceValue();
 const button = (name: string) => screen.getByRole('button', { name });
 const onClose = jest.fn();
+
+const transaction = (date: string, amount: string, memo: string) =>
+  `<STMTTRN><DTPOSTED>${date}<TRNAMT>${amount}<MEMO>${memo}</STMTTRN>`;
+const STATEMENT = [
+  transaction('20261205', '-152.30', 'Mercado Bom'),
+  transaction('20261207', '-40.00', 'Padaria'),
+  transaction('20261210', '3000.00', 'Salario'),
+  transaction('20261103', '-9.90', 'Mes passado'),
+].join('\n');
+const bring = async (picked: Awaited<ReturnType<typeof pickStatement>>) => {
+  jest.mocked(pickStatement).mockResolvedValue(picked);
+  await fireEvent.press(button('Importar extrato'));
+};
 
 const fill = async (amount: string, name: string) => {
   await fireEvent.changeText(screen.getByLabelText('Valor'), amount);
@@ -140,6 +156,77 @@ describe('BulkSheet', () => {
     await fireEvent.press(button('Feira, R$ 50,00'));
     await fireEvent.press(button('Pão, R$ 10,00'));
     expect(focuses()).toBe(false);
+  });
+
+  it("brings the month's expenses from a statement after what was typed", async () => {
+    await fill('50', 'Feira');
+    await choose('Categoria', 'Moradia');
+    await bring({ text: STATEMENT });
+
+    expect(
+      screen.getByText(
+        '2 gastos do extrato. De fora: 1 de outro mês, 1 entrada.',
+      ),
+    ).toBeOnTheScreen();
+    expect(button('Feira, R$ 50,00')).toBeOnTheScreen();
+    expect(button('Padaria, R$ 40,00')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Nome').props.value).toBe('Mercado Bom');
+    expect(screen.getByLabelText('Nome').props.autoFocus).toBe(false);
+    expect(screen.getByText('3 gastos · R$ 242,30')).toBeOnTheScreen();
+
+    await fireEvent.press(button('Lançar 3 gastos'));
+    expect(space.addExpenses).not.toHaveBeenCalled();
+    await choose('Categoria', 'Mercado');
+    await fireEvent.press(screen.getByRole('button', { name: /^Padaria/ }));
+    await choose('Categoria', 'Mercado');
+    await fireEvent.press(button('Lançar 3 gastos'));
+
+    expect(space.addExpenses).toHaveBeenCalledWith([
+      expect.objectContaining({ name: 'Feira', totalCents: 5000 }),
+      expect.objectContaining({
+        name: 'Mercado Bom',
+        totalCents: 15230,
+        day: 5,
+        categoryId: 'market',
+        startMonth: '2026-12',
+      }),
+      expect.objectContaining({ name: 'Padaria', totalCents: 4000, day: 7 }),
+    ]);
+  });
+
+  it('says why a statement brought nothing, and keeps the grid', async () => {
+    await fill('50', 'Feira');
+    await bring({ tooBig: true });
+    expect(screen.getByText('Arquivo grande demais')).toBeOnTheScreen();
+
+    await bring({ text: 'nada aqui' });
+    expect(
+      screen.getByText('Não achei lançamentos nesse arquivo'),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Nome').props.value).toBe('Feira');
+    expect(button('Lançar 1 gasto')).toBeEnabled();
+  });
+
+  it('changes nothing when the person leaves the picker', async () => {
+    await bring({ tooBig: true });
+    await bring(null);
+    expect(screen.getByText('Arquivo grande demais')).toBeOnTheScreen();
+    expect(button('Lançar 0 gastos')).toBeDisabled();
+  });
+
+  it('keeps what the statement said while a category is created', async () => {
+    jest.mocked(space.saveCategory).mockReturnValue('pet');
+    await bring({ text: STATEMENT });
+    await choose('Categoria', 'Adicionar categoria');
+    await fireEvent.changeText(screen.getByLabelText('Nome'), 'Pet');
+    await fireEvent.press(button('Salvar categoria'));
+
+    expect(
+      screen.getByText(
+        '2 gastos do extrato. De fora: 1 de outro mês, 1 entrada.',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Nome').props.value).toBe('Mercado Bom');
   });
 
   it('removes a line and keeps the others', async () => {

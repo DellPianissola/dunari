@@ -11,7 +11,13 @@ import {
   useState,
 } from 'react';
 import { Animated, StyleSheet } from 'react-native';
-import { AtRest, EASE_IN_OUT, useReducedMotion, useRuns } from '../motion';
+import {
+  AtRest,
+  between,
+  EASE_IN_OUT,
+  useReducedMotion,
+  useRuns,
+} from '../motion';
 import { SPACING } from '../theme/theme';
 import type { ViewRef } from './layer';
 import { placeOf, type RowPlace, type RowPlaces } from './rowPlaces';
@@ -22,6 +28,7 @@ const DROP = SPACING[4];
 const ASIDE = SPACING[8];
 const MAX_LEAVING = 4;
 export const ReflowContext = createContext<() => void>(() => undefined);
+export const PageContext = createContext('');
 const AT_PLACE = { opacity: 1, transform: [] };
 
 interface Item {
@@ -55,9 +62,6 @@ function movesOf(
   return { shifts, fresh, gone };
 }
 
-const between = (progress: Animated.Value, start: number, end: number) =>
-  progress.interpolate({ inputRange: [0, 1], outputRange: [start, end] });
-
 interface Props {
   order?: string;
   shape?: string;
@@ -71,23 +75,25 @@ function itemsOf(children: ReactNode): Item[] {
   }));
 }
 
-export function Flow({ order = '', shape = '', children }: Props) {
+export function Flow({ order: asked, shape = '', children }: Props) {
+  const page = use(PageContext);
+  const order = asked ?? page;
   const items = itemsOf(children);
   const still = useReducedMotion();
   const above = use(ReflowContext);
   const rows = useRef(new Map<string, ViewRef>());
   const places = useRef<RowPlaces | null>(null);
   const last = useRef<Item[]>([]);
-  const page = useRef(order);
+  const shownOn = useRef(order);
   const count = useRef(0);
   const [moves, run] = useRuns<Moves>(EASE_IN_OUT);
-  const [asked, ask] = useState(0);
+  const [reflows, ask] = useState(0);
   const keys = items.map((item) => item.key).join('|');
 
   const follow = useEffectEvent(() => {
     const before = places.current;
-    if (still || page.current !== order) {
-      page.current = order;
+    if (still || shownOn.current !== order) {
+      shownOn.current = order;
       before?.forEach((_, key) => {
         if (!rows.current.has(key)) before.delete(key);
       });
@@ -106,7 +112,7 @@ export function Flow({ order = '', shape = '', children }: Props) {
   });
   useLayoutEffect(() => {
     follow();
-  }, [keys, order, shape, asked]);
+  }, [keys, order, shape, reflows]);
   useEffect(() => {
     last.current = items;
   });

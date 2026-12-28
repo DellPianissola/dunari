@@ -3,8 +3,7 @@ import { Animated, StyleSheet, View } from 'react-native';
 import Svg, { Circle } from 'react-native-svg';
 import { donutArcs } from '@dunari/core/lib/chart';
 import { MOTION } from '../../../../brand/theme';
-import { useGlide } from '../../motion';
-import { useSeen } from '../../viewport';
+import { useEntrance, useSeen } from '../../viewport';
 import { SPACING, useTheme } from '../../theme/theme';
 
 const SIZE = 148;
@@ -30,7 +29,7 @@ interface ArcProps {
 }
 
 const Arc = memo(function Arc({ color, hidden, seen }: ArcProps) {
-  const offset = useGlide(hidden, {
+  const offset = useEntrance(hidden, {
     from: CIRCUMFERENCE,
     seen,
     duration: MOTION.duration.count,

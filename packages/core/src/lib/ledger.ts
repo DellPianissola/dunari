@@ -20,6 +20,7 @@ import {
   type YearMonth,
   yearOf,
 } from './month';
+import { compareText } from './text';
 
 export interface Installment {
   current: number;
@@ -123,10 +124,12 @@ export function weightIn(expense: ExpenseView, month: YearMonth): number {
   }
 }
 
-export function monthEntries(
-  expenses: ExpenseView[],
-  month: YearMonth,
-): MonthEntry[] {
+const entriesByMonth = new WeakMap<
+  ExpenseView[],
+  Map<YearMonth, MonthEntry[]>
+>();
+
+function entriesIn(expenses: ExpenseView[], month: YearMonth): MonthEntry[] {
   return expenses
     .map((expense) => ({
       expense,
@@ -137,8 +140,19 @@ export function monthEntries(
     .sort(
       (a, b) =>
         (a.expense.day ?? 32) - (b.expense.day ?? 32) ||
-        a.expense.name.localeCompare(b.expense.name, 'pt-BR'),
+        compareText(a.expense.name, b.expense.name),
     );
+}
+
+export function monthEntries(
+  expenses: ExpenseView[],
+  month: YearMonth,
+): MonthEntry[] {
+  const months = entriesByMonth.get(expenses) ?? new Map();
+  entriesByMonth.set(expenses, months);
+  const entries = months.get(month) ?? entriesIn(expenses, month);
+  months.set(month, entries);
+  return [...entries];
 }
 
 export function monthIncomes(

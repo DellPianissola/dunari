@@ -5,6 +5,7 @@ import {
   linePath,
   linePoints,
   MIN_BAR_PERCENT,
+  pointAt,
 } from './chart';
 
 describe('linePoints', () => {
@@ -44,6 +45,23 @@ describe('paths', () => {
   it('closes the area down to the base', () => {
     expect(areaPath(points, 30)).toBe('M0 10L20 5L20 30L0 30Z');
     expect(areaPath([], 30)).toBe('');
+  });
+});
+
+describe('pointAt', () => {
+  const points = [
+    { x: 0, y: 10 },
+    { x: 10, y: 30 },
+  ];
+
+  it('walks along the line between two points', () => {
+    expect(pointAt(points, 1)).toEqual({ x: 10, y: 30 });
+    expect(pointAt(points, 0.5)).toEqual({ x: 5, y: 20 });
+  });
+
+  it('has no point outside the line', () => {
+    expect(pointAt(points, 2)).toBeUndefined();
+    expect(pointAt([], 0)).toBeUndefined();
   });
 });
 

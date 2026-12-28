@@ -19,7 +19,7 @@ import {
   yearOf,
 } from './month';
 import type { ShareRoom } from './spans';
-import { counted } from './text';
+import { compareText, counted } from './text';
 
 export const GOAL_TEXTS = {
   screen: 'Metas',
@@ -158,7 +158,7 @@ export function monthGoals(
         contributions: mine,
       };
     })
-    .sort((a, b) => a.goal.name.localeCompare(b.goal.name, 'pt-BR'));
+    .sort((a, b) => compareText(a.goal.name, b.goal.name));
 }
 
 export function goalTotals(rows: GoalRow[]): GoalTotals {

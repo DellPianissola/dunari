@@ -1,6 +1,7 @@
 # ADR 0015 — Importar extrato
 
-- **Status**: proposta (2026-12-27), implementada na web por conta própria, a validar pelo dono
+- **Status**: proposta (2026-12-27), implementada na web por conta própria e no app a pedido do
+  dono, a validar por ele
 - **Relacionadas**: 0006 (tudo entra pela fila de operações), 0012 (lote e leitura no navegador),
   0014 (pago com)
 
@@ -16,6 +17,10 @@ já entregam a lista do mês em OFX ou CSV; falta trazê-la sem digitar.
 - **O arquivo é lido no navegador e nunca sai dele**, como a planilha. Sem biblioteca: OFX é
   texto com marcações e CSV é texto separado. Arquivo acima de 2 MB é recusado antes de ser lido.
   Texto que não é UTF-8 é lido como Windows-1252, que os bancos ainda usam.
+- **No app é igual**: o botão fica no topo de "Novos gastos", o arquivo é escolhido pelo seletor
+  do sistema (`expo-file-system`, que o app já usava) e lido no aparelho. Depois de importar, abre
+  a primeira linha sem categoria. A leitura dos bytes é pura no `core` (`decodeText.ts`) e serve
+  aos dois, porque o motor do app não garante o `TextDecoder` do navegador.
 - **OFX**: cada `STMTTRN` é uma linha, com `DTPOSTED`, `TRNAMT` e `MEMO` (ou `NAME`). Valor
   negativo é gasto.
 - **CSV**: as colunas são achadas pelo cabeçalho (data, valor e descrição, em português ou
@@ -41,7 +46,8 @@ já entregam a lista do mês em OFX ou CSV; falta trazê-la sem digitar.
 - **Pix e transferência entre contas próprias** entram como gasto; a pessoa apaga a linha.
 - **Regra de categoria por texto** ("UBER" é sempre Transporte) e IA ficam para depois.
 - **Comprovante de Pix** (imagem ou PDF) é outro problema: pede leitura de imagem.
-- **App**: só na web, como a planilha.
+- **No app, o seletor mostra qualquer arquivo**: OFX não tem tipo registrado e filtrar esconderia
+  o extrato. Arquivo que não é extrato cai em "Não achei lançamentos nesse arquivo".
 
 ## Consequências
 

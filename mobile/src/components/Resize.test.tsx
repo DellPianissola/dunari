@@ -4,7 +4,7 @@ import { AccessibilityInfo, Text, View } from 'react-native';
 import { MOTION } from '../../../brand/theme';
 import { animateInJs, shiftOf } from '../../testing/motion';
 import { inScreen } from '../../testing/render';
-import { ReflowContext } from './Flow';
+import { PageContext, ReflowContext } from './Flow';
 import {
   Backdrop,
   BACKDROP_CAP_ID,
@@ -49,10 +49,12 @@ function Box({ lines }: { lines: number }) {
   );
 }
 
-const box = (lines: number) =>
+const box = (lines: number, page = '') =>
   inScreen(
     <ReflowContext value={above}>
-      <Box lines={lines} />
+      <PageContext value={page}>
+        <Box lines={lines} />
+      </PageContext>
     </ReflowContext>,
   );
 const pass = (ms: number) =>
@@ -132,6 +134,18 @@ describe('useResize', () => {
     await screen.rerender(box(2));
     expect(screen.queryByTestId(BACKDROP_CAP_ID)).toBeNull();
     expect(shift(UNDER_ID)).toBe(0);
+  });
+
+  it('takes the new height at once when the page under it changed', async () => {
+    const placeOf = await from(SHORT);
+    placeOf.mockReturnValue({ top: 0, height: TALL });
+    await screen.rerender(box(2, '2026-11'));
+    expect(shift(UNDER_ID)).toBe(0);
+    expect(above).not.toHaveBeenCalled();
+
+    placeOf.mockReturnValue({ top: 0, height: SHORT });
+    await screen.rerender(box(3, '2026-11'));
+    expect(shift(UNDER_ID)).toBeCloseTo(TALL - SHORT, 0);
   });
 
   it('tells the list above only when its height changed', async () => {

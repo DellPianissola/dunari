@@ -8,10 +8,18 @@ import {
   View,
 } from 'react-native';
 import { MOTION } from '../../brand/theme';
-import { animateInJs } from '../testing/motion';
+import { animateInJs, settle, unsettled } from '../testing/motion';
 import type { ViewRef } from './components/layer';
 import { Offstage } from './motion';
-import { inView, useReveal, useViewport, ViewportContext } from './viewport';
+import {
+  inView,
+  useEntrance,
+  useSeen,
+  useViewport,
+  ViewportContext,
+} from './viewport';
+
+afterEach(settle);
 
 const ROOM = { x: 0, y: 100, width: 360, height: 500 };
 const at = (y: number) => ({ x: 0, y, width: 300, height: 100 });
@@ -25,7 +33,7 @@ describe('inView', () => {
   });
 });
 
-describe('useReveal', () => {
+describe('useSeen', () => {
   const reduceMotion = jest.mocked(AccessibilityInfo.isReduceMotionEnabled);
   let top = 900;
   let measuring: () => void = () => {};
@@ -39,7 +47,8 @@ describe('useReveal', () => {
     }) as unknown as ViewRef;
 
   function Chart() {
-    const { grown, ref } = useReveal();
+    const { seen, ref } = useSeen();
+    const grown = useEntrance(1, { from: 0, seen });
     useEffect(() => {
       ref.current = measured(() => {
         measuring();
@@ -147,5 +156,27 @@ describe('useReveal', () => {
 
     await screen.rerender(deck(true));
     expect(grown()).toBe(1);
+  });
+});
+
+describe('useEntrance', () => {
+  function Bar({ to }: { to: number }) {
+    const at = useEntrance(to, { from: 0, duration: MOTION.duration.count });
+    return <Animated.View testID="bar" style={{ opacity: at }} />;
+  }
+  const at = () =>
+    Number(StyleSheet.flatten(screen.getByTestId('bar').props.style).opacity);
+
+  it('takes its time to draw and then follows a change quickly', async () => {
+    const { pass } = unsettled();
+    await render(<Bar to={1} />);
+    await pass(MOTION.duration.slow * 1.5);
+    expect(at()).toBeLessThan(1);
+    await pass(MOTION.duration.count);
+    expect(at()).toBe(1);
+
+    await screen.rerender(<Bar to={0.5} />);
+    await pass(MOTION.duration.slow * 1.5);
+    expect(at()).toBe(0.5);
   });
 });

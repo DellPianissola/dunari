@@ -4,7 +4,13 @@ import { offeredCategories } from './categories';
 import { monthEntries } from './ledger';
 import { BULK_LIMITS, LEDGER_LIMITS } from './limits';
 import { formatAmount } from './money';
-import { addMonths, lastDay, YEAR_RANGE, type YearMonth } from './month';
+import {
+  addMonths,
+  lastDay,
+  monthsBetween,
+  YEAR_RANGE,
+  type YearMonth,
+} from './month';
 import { counted, plainText } from './text';
 
 export const STATEMENT_TEXTS = {
@@ -196,7 +202,7 @@ interface RowsInput {
 }
 
 const latestFirst = (a: ExpenseView, b: ExpenseView) =>
-  b.startMonth.localeCompare(a.startMonth) || (b.day ?? 0) - (a.day ?? 0);
+  monthsBetween(a.startMonth, b.startMonth) || (b.day ?? 0) - (a.day ?? 0);
 
 function launchedIn(expenses: ExpenseView[], month: YearMonth): Set<string> {
   const next = addMonths(month, 1);

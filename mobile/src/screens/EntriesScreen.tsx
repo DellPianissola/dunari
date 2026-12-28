@@ -1,4 +1,3 @@
-import { useDeferredValue } from 'react';
 import type { ExpenseView, IncomeView } from '@dunari/core/api/spaces';
 import type { YearMonth } from '@dunari/core/lib/month';
 import type { BudgetRow } from '@dunari/core/lib/budgets';
@@ -30,16 +29,15 @@ export function EntriesScreen({
   onAddBudget,
   onEditBudget,
 }: Props) {
-  const shown = useDeferredValue(month);
-
   return (
     <ScreenScroll
+      order={month}
       navigator={<MonthNavigator month={month} onChange={onMonth} />}
       pinned={<EntriesSummary month={month} onAdd={onAddExpense} />}
     >
-      <ExpenseList month={shown} onEdit={onEditExpense} />
-      <IncomeList month={shown} onAdd={onAddIncome} onEdit={onEditIncome} />
-      <BudgetList month={shown} onAdd={onAddBudget} onEdit={onEditBudget} />
+      <ExpenseList month={month} onEdit={onEditExpense} />
+      <IncomeList month={month} onAdd={onAddIncome} onEdit={onEditIncome} />
+      <BudgetList month={month} onAdd={onAddBudget} onEdit={onEditBudget} />
     </ScreenScroll>
   );
 }

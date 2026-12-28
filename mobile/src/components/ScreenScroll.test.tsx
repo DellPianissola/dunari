@@ -22,7 +22,7 @@ describe('ScreenScroll', () => {
   it('keeps the period and the filters on top while the rest scrolls', async () => {
     jest.mocked(useSpace).mockReturnValue(spaceValue({}));
     await renderScreen(
-      <ScreenScroll navigator={<Text>Dezembro</Text>}>
+      <ScreenScroll order="" navigator={<Text>Dezembro</Text>}>
         <Text>conteúdo</Text>
       </ScreenScroll>,
     );
@@ -42,7 +42,7 @@ describe('ScreenScroll', () => {
   it('syncs when pulled and spins until the sync ends', async () => {
     const sync = jest.fn();
     const scroll = () => (
-      <ScreenScroll navigator={null}>
+      <ScreenScroll order="" navigator={null}>
         <Text>conteúdo</Text>
       </ScreenScroll>
     );

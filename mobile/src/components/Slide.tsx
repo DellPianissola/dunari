@@ -1,11 +1,11 @@
 import { type ReactNode, useState } from 'react';
 import { Animated, type StyleProp, type ViewStyle } from 'react-native';
 import { useGlide, useReducedMotion } from '../motion';
-import { SPACING } from '../theme/theme';
+import { OPACITY, SPACING } from '../theme/theme';
 
 export const SLIDE_ID = 'slide';
 
-const NEAR = SPACING[8];
+const NEAR = SPACING[5];
 
 interface Props {
   order: string;
@@ -32,7 +32,7 @@ export function Slide({ order, style, children }: Props) {
         {
           opacity: at.interpolate({
             inputRange,
-            outputRange: [0, 1, 0],
+            outputRange: [OPACITY.hint, 1, OPACITY.hint],
             extrapolate: 'clamp',
           }),
           transform: [

@@ -15,7 +15,9 @@ import {
 } from '@dunari/core/lib/bulkEntries';
 import { formatCents, parseCents } from '@dunari/core/lib/money';
 import { monthLabel, type YearMonth } from '@dunari/core/lib/month';
+import { importStatement, STATEMENT_TEXTS } from '@dunari/core/lib/statement';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { pickStatement } from '../statementFile';
 import { BORDER_WIDTH, RADIUS, SPACING, useTheme } from '../theme/theme';
 import { Button } from './Button';
 import { MutedLine } from './Card';
@@ -23,6 +25,7 @@ import { EntrySheet } from './EntrySheet';
 import { ExpenseFields } from './ExpenseFields';
 import { FieldCell, FieldRow } from './FieldRow';
 import { Flow } from './Flow';
+import { InfoButton } from './InfoButton';
 import { ListRow } from './ListRow';
 import { type Pending, useQuickCreate } from './QuickCreate';
 import { SheetBody, SheetFooter } from './Sheet';
@@ -37,6 +40,7 @@ interface Draft {
   open: string;
   keys: number;
   tried: boolean;
+  imported: string | null;
 }
 
 interface Props {
@@ -102,7 +106,7 @@ function BulkForm({
   onLeave,
 }: FormProps) {
   const { colors } = useTheme();
-  const { paymentMethods, addExpenses } = useSpace();
+  const { categories, expenses, paymentMethods, addExpenses } = useSpace();
   const keys = useRef(draft?.keys ?? 0);
   const newKey = () => `row-${(keys.current += 1)}`;
   const [rows, setRows] = useState<BulkRow[]>(
@@ -111,6 +115,8 @@ function BulkForm({
   const [open, setOpen] = useState(draft?.open ?? FIRST_KEY);
   const [added, setAdded] = useState<string | null>(null);
   const [tried, setTried] = useState(draft?.tried ?? false);
+  const [imported, setImported] = useState(draft?.imported ?? null);
+  const [reading, setReading] = useState(false);
   const build = buildBulk(rows, month, paymentMethods);
   const status = bulkStatus(build);
 
@@ -140,6 +146,29 @@ function BulkForm({
     show(next[next.length - 1].key);
   }
 
+  async function bring() {
+    setReading(true);
+    const picked = await pickStatement().finally(() => setReading(false));
+    if (!picked) return;
+    if ('tooBig' in picked) {
+      setImported(STATEMENT_TEXTS.tooBig);
+      return;
+    }
+    const found = importStatement(picked.text, {
+      month,
+      categories,
+      expenses,
+      newKey,
+      rows,
+    });
+    setImported(found.note);
+    if (!found.rows) return;
+    const had = new Set(rows.map(({ key }) => key));
+    const fresh = found.rows.filter(({ key }) => !had.has(key));
+    setRows(found.rows);
+    show((fresh.find(({ categoryId }) => !categoryId) ?? fresh[0]).key);
+  }
+
   function submit() {
     if (status) {
       setTried(true);
@@ -154,6 +183,24 @@ function BulkForm({
   return (
     <>
       <SheetBody>
+        <View style={styles.tools}>
+          <Button
+            label={STATEMENT_TEXTS.open}
+            onPress={() => void bring()}
+            busy={reading}
+            variant="quiet"
+            icon="file-import-outline"
+          />
+          <InfoButton
+            about={STATEMENT_TEXTS.open}
+            text={STATEMENT_TEXTS.hint}
+          />
+        </View>
+        {imported ? (
+          <View accessibilityLiveRegion="polite">
+            <MutedLine text={imported} />
+          </View>
+        ) : null}
         <View style={styles.rows}>
           <Flow shape={`${open}:${tried}`}>
             {rows.map((row, index) => {
@@ -172,7 +219,13 @@ function BulkForm({
                         onCreate={(kind, patch) =>
                           onCreate({
                             kind,
-                            draft: { rows, open, keys: keys.current, tried },
+                            draft: {
+                              rows,
+                              open,
+                              keys: keys.current,
+                              tried,
+                              imported,
+                            },
                             filled: (kept, id) => ({
                               ...kept,
                               rows: changeRow(kept.rows, row.key, patch(id)),
@@ -260,6 +313,11 @@ function BulkForm({
 }
 
 const styles = StyleSheet.create({
+  tools: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING[3],
+  },
   rows: {
     gap: SPACING[5],
   },

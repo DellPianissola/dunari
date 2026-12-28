@@ -166,6 +166,13 @@ describe('month', () => {
   ];
   const incomes = [income(), income({ id: 'old', month: '2026-11' })];
 
+  it('hands out a list of its own each time, so sorting one leaves the next alone', () => {
+    const first = monthEntries(expenses, '2026-12');
+    first.reverse();
+    expect(monthEntries(expenses, '2026-12')).toEqual(first.reverse());
+    expect(monthEntries(expenses, '2026-11')).not.toEqual(first);
+  });
+
   it('lists what weighs in the month, by day', () => {
     const entries = monthEntries(expenses, '2026-12');
     expect(entries.map((entry) => entry.expense.name)).toEqual([

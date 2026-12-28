@@ -3,7 +3,7 @@ import { fragmentParam } from './accountLinks';
 import { activeMembers } from './ledger';
 import { INVITE_CODE, MEMBER_LIMITS } from './limits';
 import { unsentChanges } from './screens';
-import { counted } from './text';
+import { compareText, counted } from './text';
 
 export const MEMBER_TEXTS = {
   open: 'Pessoas',
@@ -103,7 +103,7 @@ export function memberRows(space: SpaceView, selfId: string): MemberRow[] {
     .sort(
       (a, b) =>
         Number(b.member.role === 'OWNER') - Number(a.member.role === 'OWNER') ||
-        a.member.name.localeCompare(b.member.name, 'pt-BR'),
+        compareText(a.member.name, b.member.name),
     );
 }
 

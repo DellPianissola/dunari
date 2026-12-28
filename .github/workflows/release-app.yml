@@ -82,10 +82,9 @@ jobs:
             action=none
           elif [ -z "$build" ]; then
             action=build
-          elif [ "$(node ../.github/scripts/eas-build-submitted.mjs "$build")" = "true" ]; then
-            action=none
           else
-            action=submit
+            sent=$(node ../.github/scripts/eas-build-submitted.mjs "$build")
+            if [ "$sent" = "true" ]; then action=none; else action=submit; fi
           fi
           echo "app $now: $action $build"
           echo "action=$action" >> "$GITHUB_OUTPUT"

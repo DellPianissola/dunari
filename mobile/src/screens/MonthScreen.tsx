@@ -1,4 +1,3 @@
-import { useDeferredValue } from 'react';
 import type { ExpenseView, IncomeView } from '@dunari/core/api/spaces';
 import type { BudgetRow } from '@dunari/core/lib/budgets';
 import { GOAL_TEXTS, goalsOfMonth } from '@dunari/core/lib/goals';
@@ -50,23 +49,23 @@ export function MonthScreen({
   onAddBudget,
   onEditBudget,
 }: Props) {
-  const shown = useDeferredValue(month);
   const { space, expenses, incomes, paymentMethods } = useFilteredSpace();
   const { colors } = useTheme();
   const ledger = useSpace();
-  const { leftCents } = goalsOfMonth(ledger, shown);
+  const { leftCents } = goalsOfMonth(ledger, month);
   const featured = featuredObjective(
     objectiveRows(ledger.objectives, ledger.deposits),
   );
-  const paid = byPaymentMethod(monthEntries(expenses, shown), paymentMethods);
+  const paid = byPaymentMethod(monthEntries(expenses, month), paymentMethods);
 
   return (
     <ScreenScroll
+      order={month}
       navigator={<MonthNavigator month={month} onChange={onMonth} />}
     >
-      <AccumulatedCard month={shown} onOpening={onOpening} />
+      <AccumulatedCard month={month} onOpening={onOpening} />
       <SummaryTiles
-        summary={monthSummary(expenses, incomes, shown)}
+        summary={monthSummary(expenses, incomes, month)}
         balanceLabel={SCREEN_TEXTS.balance}
         after={{ label: GOAL_TEXTS.afterGoals, cents: leftCents }}
       />
@@ -82,15 +81,15 @@ export function MonthScreen({
           />
         </Card>
       ) : null}
-      <CategoryBreakdown month={shown} />
-      <BudgetList month={shown} onAdd={onAddBudget} onEdit={onEditBudget} />
-      {paid.length > 0 ? <PaymentBreakdown month={shown} paid={paid} /> : null}
+      <CategoryBreakdown month={month} />
+      <BudgetList month={month} onAdd={onAddBudget} onEdit={onEditBudget} />
+      {paid.length > 0 ? <PaymentBreakdown month={month} paid={paid} /> : null}
       {isShared(space) ? (
-        <SpenderBreakdown month={shown} />
+        <SpenderBreakdown month={month} />
       ) : (
-        <BiggestExpenses month={shown} onEdit={onEditExpense} />
+        <BiggestExpenses month={month} onEdit={onEditExpense} />
       )}
-      <IncomeList month={shown} onAdd={onAddIncome} onEdit={onEditIncome} />
+      <IncomeList month={month} onAdd={onAddIncome} onEdit={onEditIncome} />
       <NextPaymentCard onEdit={onEditExpense} />
     </ScreenScroll>
   );

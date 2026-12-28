@@ -69,15 +69,29 @@ medida. A marca aprovada existe só como PNG.
   sai e se desloca sozinha, e no app o campo que aparece num formulário também. Fade puro só onde
   não há direção. Anima-se `transform` e `opacity`, na web pelo navegador e no app pela thread
   nativa. `LayoutAnimation` não entra: vem desligada no Android.
-- **Nada redesenha a cada quadro no app** (2026-12-25): valor em dinheiro troca na hora (a contagem
-  fica na web) e gráfico cresce por escala. Na troca de mês o período responde primeiro e o corpo
-  vem em seguida, sem cópia da lista antiga.
+- **Na troca de mês cada coisa se move de um jeito só** (2026-12-27, depois de a troca seca de
+  2026-12-25 e a volta da contagem longa serem rejeitadas pelo dono): a lista desliza, os números
+  de destaque contam do valor antigo ao novo em `duration.slow`, o marcador do gráfico de linha
+  desliza até o mês, e cartão e gráfico assumem o tamanho novo de uma vez. Valor em linha de lista
+  não conta. Só a contagem roda em JavaScript, e avança por quadro visto, não por relógio: se o
+  app engasga no toque ela pausa em vez de cair direto no valor final. O resto é `transform` e
+  `opacity` na thread nativa.
+  `duration.count` vale para o primeiro desenho de rosca, barras e medidores, inclusive na primeira
+  visita a uma tela montada antes; depois disso, mudança de valor segue em `duration.slow`. O corpo
+  troca no mesmo toque, sem cópia da lista antiga, e a lista nova entra já meio visível. Quando o ano
+  muda, a linha do acumulado se transforma na do outro ano em `duration.slow`, com o marcador
+  preso a ela; dentro do mesmo ano a linha não se mexe.
 - **Altura não se anima no app** (2026-12-27): o layout assume o tamanho novo de uma vez e
   `transform` fecha a diferença, na thread nativa. Vale para o cartão, o grupo que recolhe, os
   avisos do topo, o formulário de entrada e o Sheet, inclusive quando um campo aparece dentro da
-  mesma etapa. Quem muda de altura avisa a lista de cima, que desloca o que vem depois.
+  mesma etapa. Quem muda de altura avisa a lista de cima, que desloca o que vem depois. Quando a
+  tela troca de período, ninguém mede nem anima tamanho.
 - **As quatro telas do app ficam montadas** (2026-12-25): a aba só desliza a que já existe, e a
-  escondida se atualiza sem animar, com o app ocioso. Montar a cada toque travava a troca.
+  escondida monta e se atualiza sem animar, só com a tela da frente parada: enquanto um valor conta
+  ou um gráfico se desloca, ela espera. Antes o trabalho caía no meio da animação e a segurava, na
+  abertura e na troca de mês. Montar a cada toque travava a troca. Se o período muda de novo
+  antes de a atualização das escondidas terminar, ela é descartada: o React não interrompe uma
+  transição por causa de atualização comum, e a contagem ficava parada atrás dela até saltar.
 - **Alvo de toque** de 44 px no mínimo, inclusive as colunas do gráfico anual, que a
   especificação aponta como estreitas.
 

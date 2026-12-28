@@ -9,7 +9,7 @@ import {
 } from 'react';
 import type { ViewRef } from './components/layer';
 import { MOTION } from '../../brand/theme';
-import { Offstage, useGlide } from './motion';
+import { type Glide, Offstage, useGlide } from './motion';
 
 const ENOUGH = 0.3;
 
@@ -87,10 +87,26 @@ export function useSeen(enough = ENOUGH) {
   return { seen, ref, look };
 }
 
-export function useReveal() {
+export function useEntrance(to: number, glide: Glide & { from: number }) {
   const offstage = useContext(Offstage);
-  const { seen, ref, look } = useSeen();
   const [met, setMet] = useState(!offstage);
+  const [entered, setEntered] = useState(false);
   if (!offstage && !met) setMet(true);
-  return { grown: useGlide(met ? 1 : 0, { from: 0, seen }), ref, look };
+  const { seen = true, duration = MOTION.duration.slow } = glide;
+
+  useEffect(() => {
+    if (!met || !seen) return;
+    const done = setTimeout(() => setEntered(true), duration);
+    return () => clearTimeout(done);
+  }, [met, seen, duration]);
+
+  return useGlide(met ? to : glide.from, {
+    ...glide,
+    duration: entered ? MOTION.duration.slow : duration,
+  });
+}
+
+export function useReveal() {
+  const { seen, ref, look } = useSeen();
+  return { grown: useEntrance(1, { from: 0, seen }), ref, look };
 }

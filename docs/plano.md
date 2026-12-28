@@ -71,7 +71,8 @@ Adiantada em parte em 2026-12-20, a pedido do dono.
   próprio campo, total por cada um na Visão mensal e filtro em Lançamentos (ADR 0014). Feito na
   web e no app em 2026-12-27; na web, conferido no navegador; falta num aparelho.
 - Importar extrato OFX ou CSV para a grade de novos gastos (ADR 0015, proposta). Feito na web
-  em 2026-12-27, por conta própria; a validar pelo dono.
+  em 2026-12-27, por conta própria, e no app no mesmo dia, a pedido do dono; a validar por ele,
+  falta num aparelho.
 - Criar, editar e arquivar categorias (ADR 0007). Feito na web e no app em 2026-12-21, sem
   conferir no navegador nem num aparelho.
 - Objetivos com aportes e saldo inicial (ADR 0008). Feito na web e no app em 2026-12-21,
