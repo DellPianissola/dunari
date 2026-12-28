@@ -2,7 +2,6 @@ import { type ExecutionContext, ForbiddenException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { ChangesController } from '../ledger/changes.controller';
 import { EntitlementGuard } from './entitlement.guard';
-import { FreeEntitlements } from './entitlements';
 
 const context = {
   getHandler: () => Reflect.get(ChangesController.prototype, 'push') as object,
@@ -10,8 +9,9 @@ const context = {
 } as unknown as ExecutionContext;
 
 describe('EntitlementGuard', () => {
-  it('lets every account write while the product is free', async () => {
-    const guard = new EntitlementGuard(new Reflector(), new FreeEntitlements());
+  it('lets through what the account is entitled to', async () => {
+    const allows = jest.fn().mockResolvedValue(true);
+    const guard = new EntitlementGuard(new Reflector(), { allows });
     expect(await guard.canActivate(context)).toBe(true);
   });
 

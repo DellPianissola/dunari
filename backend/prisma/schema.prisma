@@ -26,16 +26,18 @@ enum ExpenseKind {
 }
 
 model User {
-  id              String    @id @default(uuid()) @db.Uuid
-  name            String
-  email           String    @unique
-  passwordHash    String    @map("password_hash")
-  emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz
-  reviewAccount   Boolean   @default(false) @map("review_account")
-  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  id                 String    @id @default(uuid()) @db.Uuid
+  name               String
+  email              String    @unique
+  passwordHash       String    @map("password_hash")
+  emailVerifiedAt    DateTime? @map("email_verified_at") @db.Timestamptz
+  reviewAccount      Boolean   @default(false) @map("review_account")
+  assistantAccess    Boolean   @default(false) @map("assistant_access")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
-  sessions Session[]
-  tokens   AccountToken[]
+  sessions       Session[]
+  tokens         AccountToken[]
+  assistantUsage AssistantUsage[]
 
   @@map("users")
 }
@@ -68,6 +70,17 @@ model AccountToken {
   @@map("account_tokens")
 }
 
+model AssistantUsage {
+  userId String   @map("user_id") @db.Uuid
+  month  DateTime @db.Date
+  tokens Int      @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, month])
+  @@map("assistant_usage")
+}
+
 model Space {
   id        String   @id @db.Uuid
   name      String
@@ -98,6 +111,7 @@ model SpaceMember {
   role     SpaceRole
   joinedAt DateTime  @default(now()) @map("joined_at") @db.Timestamptz
   leftAt   DateTime? @map("left_at") @db.Timestamptz
+  assistantConsentAt DateTime? @map("assistant_consent_at") @db.Timestamptz
 
   space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
 

@@ -5,6 +5,7 @@ import {
   IconHelp,
   IconLogout,
   IconShieldLock,
+  IconSparkles,
   IconCreditCard,
   IconTags,
   IconTrash,
@@ -16,6 +17,7 @@ import {
   initials,
   signOutWarning,
 } from '@dunari/core/lib/account';
+import { ASSISTANT_TEXTS } from '@dunari/core/lib/assistantChat';
 import { CATEGORY_TEXTS } from '@dunari/core/lib/categoryForms';
 import { DELETION_TEXTS } from '@dunari/core/lib/deletion';
 import { LEGAL_LINKS } from '@dunari/core/lib/legalLinks';
@@ -39,6 +41,7 @@ export function AccountMenu({
   onPaymentMethods,
   onMembers,
   onTour,
+  onAssistant,
 }: {
   spaceName: string;
   pending: number;
@@ -47,6 +50,7 @@ export function AccountMenu({
   onPaymentMethods(): void;
   onMembers(): void;
   onTour(): void;
+  onAssistant?: () => void;
 }) {
   const { user, signOut, deleteAccount } = useAuth();
   const [confirming, setConfirming] = useState(false);
@@ -103,6 +107,14 @@ export function AccountMenu({
           >
             {IMPORT_TEXTS.open}
           </Menu.Item>
+          {onAssistant && (
+            <Menu.Item
+              leftSection={<IconSparkles aria-hidden size={ICON_SIZE.sm} />}
+              onClick={onAssistant}
+            >
+              {ASSISTANT_TEXTS.title}
+            </Menu.Item>
+          )}
           <Menu.Item
             leftSection={<IconHelp aria-hidden size={ICON_SIZE.sm} />}
             onClick={onTour}

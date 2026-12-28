@@ -20,9 +20,13 @@ import {
   SCREENS,
 } from '@dunari/core/lib/screens';
 import { useTour } from '@dunari/core/auth/useTour';
+import { ASSISTANT_TEXTS } from '@dunari/core/lib/assistantChat';
 import { IMPORT_TEXTS } from '@dunari/core/lib/sheetImport';
 import { TOUR_TEXTS } from '@dunari/core/lib/tour';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { useAssistant } from '@dunari/core/sync/useAssistant';
+import { AssistantModal } from '../../components/AssistantModal';
+import { Traveler } from '../../components/Traveler';
 import { BrandLockup } from '../../components/brand/BrandMark';
 import { CategoriesModal } from '../../components/CategoriesModal';
 import { PaymentMethodsModal } from '../../components/PaymentMethodsModal';
@@ -53,6 +57,7 @@ const ICONS: Record<ScreenKey, Icon> = {
   goals: IconTarget,
 };
 const ICON_STROKE = 1.6;
+const GUIDE_SIZE = 64;
 
 export function AppShell({ path }: { path: string }) {
   const { space, status, pending } = useSpace();
@@ -65,6 +70,9 @@ export function AppShell({ path }: { path: string }) {
   const paymentMethods = useEntryTarget<never>();
   const members = useEntryTarget<string>();
   const tour = useTour();
+  const assistant = useAssistant();
+  const chat = useEntryTarget<never>();
+  const guided = assistant.status?.allowed || assistant.status?.requested;
   useLeaveGuard(pending > 0);
 
   useEffect(() => {
@@ -135,6 +143,19 @@ export function AppShell({ path }: { path: string }) {
           })}
         </nav>
         <div className="dunari-sidebar-foot">
+          {guided && (
+            <button
+              type="button"
+              className="dunari-guide"
+              aria-label={ASSISTANT_TEXTS.open}
+              onClick={() => chat.open()}
+            >
+              <Traveler size={GUIDE_SIZE} />
+              <span className="dunari-chat-speech">
+                {ASSISTANT_TEXTS.hello}
+              </span>
+            </button>
+          )}
           <SyncNotice status={status} pending={pending} />
           <AccountMenu
             spaceName={space.name}
@@ -144,6 +165,7 @@ export function AppShell({ path }: { path: string }) {
             onPaymentMethods={() => paymentMethods.open()}
             onMembers={() => members.open()}
             onTour={startTour}
+            onAssistant={guided ? () => chat.open() : undefined}
           />
         </div>
       </aside>
@@ -174,6 +196,15 @@ export function AppShell({ path }: { path: string }) {
           )}
         </Targeted>
       )}
+      <Targeted target={chat}>
+        {({ opened }) => (
+          <AssistantModal
+            opened={opened}
+            assistant={assistant}
+            onClose={chat.close}
+          />
+        )}
+      </Targeted>
       <Targeted target={categories}>
         {({ opened }) => (
           <CategoriesModal opened={opened} onClose={categories.close} />

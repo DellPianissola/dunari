@@ -22,6 +22,7 @@ renumerada.
 | [0013](0013-orcamento-por-categoria.md) | Orçamento por categoria | Implementada na web e no app, a validar pelo dono; há pergunta em aberto |
 | [0014](0014-pago-com.md) | Pago com: conta ou cartão no gasto e total por cada um | Implementada na web e no app, a validar pelo dono; há perguntas em aberto |
 | [0015](0015-importar-extrato.md) | Importar extrato Excel/OFX/CSV para a grade de novo lançamento, com gastos e entradas | Proposta; implementada na web e no app, a validar pelo dono; há perguntas em aberto |
+| [0016](0016-assistente-de-ia.md) | Assistente de IA que lê o espaço e propõe mudanças | Parcial: API e web feitas; faltam o app, o desfazer persistido e a política de privacidade; há perguntas em aberto |
 
 Situações: **Proposta** · **Aceita** (decidida, sem código a escrever) · **A implementar** ·
 **Parcial** (diz o que falta) · **Implementada** · **Por gatilho** · **Substituída pela NNNN**.

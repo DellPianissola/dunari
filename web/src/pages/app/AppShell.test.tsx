@@ -31,6 +31,15 @@ vi.mock('@dunari/core/sync/SpaceContext', () => ({
   }),
 }));
 vi.mock('@dunari/core/api/spaces', () => ({}));
+const guide = vi.hoisted(() => ({ status: null as object | null }));
+vi.mock('@dunari/core/api/assistant', () => ({
+  assistantStatus: () =>
+    guide.status
+      ? Promise.resolve(guide.status)
+      : Promise.reject(new Error('off')),
+  consentToAssistant: vi.fn(),
+  askAssistant: vi.fn(),
+}));
 vi.mock('@dunari/core/auth/AuthContext', () => ({
   useAuth: () => ({ user: account.current, signOut, deleteAccount }),
 }));
@@ -60,6 +69,7 @@ describe('AppShell', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     account.current = PAUL;
+    guide.status = null;
     vi.useFakeTimers({ toFake: ['Date'] });
     vi.setSystemTime(new Date(2026, 11, 15));
     void webConfig.preferences?.write(tourKey(PAUL.id), '1');
@@ -93,7 +103,7 @@ describe('AppShell', () => {
   it('starts the guide from the help button beside the brand', async () => {
     show({}, '/ano');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Ver o guia' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver o tour' }));
 
     expect(await screen.findByRole('dialog', { name: 'Telas' })).toBeVisible();
     expect(heading('Visão mensal')).toBeVisible();
@@ -103,7 +113,7 @@ describe('AppShell', () => {
     show({}, '/ano');
     await openAccount();
 
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Ver o guia' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Ver o tour' }));
 
     expect(await screen.findByRole('dialog', { name: 'Telas' })).toBeVisible();
     expect(heading('Visão mensal')).toBeVisible();
@@ -443,5 +453,50 @@ describe('AppShell', () => {
     await waitFor(() =>
       expect(deleteAccount).toHaveBeenCalledWith('dunas2026'),
     );
+  });
+
+  it('keeps the Guia away from a space that has none', async () => {
+    show();
+    await openAccount();
+    expect(screen.queryByRole('button', { name: 'Falar com o Guia' })).toBe(
+      null,
+    );
+    expect(screen.queryByRole('menuitem', { name: 'Guia' })).toBe(null);
+  });
+
+  it('opens the conversation from the Guia in the corner', async () => {
+    guide.status = {
+      allowed: true,
+      consented: true,
+      waiting: 0,
+      requested: false,
+      resetsOn: null,
+    };
+    show();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Falar com o Guia' }),
+    );
+
+    expect(await screen.findByText(/O que vamos olhar\?/)).toBeVisible();
+  });
+
+  it('asks a member without the Guia for the consent the space waits on', async () => {
+    guide.status = {
+      allowed: false,
+      consented: false,
+      waiting: 0,
+      requested: true,
+      resetsOn: null,
+    };
+    show();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Falar com o Guia' }),
+    );
+
+    expect(
+      await screen.findByText('Alguém deste espaço quer usar o Guia'),
+    ).toBeVisible();
   });
 });

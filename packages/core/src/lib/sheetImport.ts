@@ -14,6 +14,7 @@ import {
   activeCategories,
   CATEGORY_NAME_MAX_LENGTH,
   colorPicker,
+  DEFAULT_CATEGORY_ICON,
 } from './categories';
 import { type ImportedGoal, importedGoalDrafts } from './goalImport';
 import { addMonths, shortMonth, type YearMonth } from './month';
@@ -117,7 +118,7 @@ export function suggestChoices(
               create: {
                 name: name.slice(0, CATEGORY_NAME_MAX_LENGTH),
                 color: nextColor(),
-                icon: 'dots',
+                icon: DEFAULT_CATEGORY_ICON,
                 archived: false,
               },
             },

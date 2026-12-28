@@ -30,4 +30,7 @@ tempo de execução.
   o código que resulta delas (ou nenhum).
 - `account-links.json`: os caminhos da web que os links de e-mail abrem, o nome do parâmetro
   do token no fragmento e casos com o link que resulta.
+- `assistant.json`: as ferramentas que o assistente pode chamar, com o formato de entrada de cada
+  uma, e os tetos de uma conversa e de uma proposta. O servidor as declara ao modelo; o cliente as
+  executa.
 - `members.json`: o teto de membros ativos de um espaço.

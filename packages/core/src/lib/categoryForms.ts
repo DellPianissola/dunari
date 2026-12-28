@@ -7,6 +7,7 @@ import {
   type CategoryIcon,
   categoryIconKey,
   colorPicker,
+  DEFAULT_CATEGORY_ICON,
   type PaletteColor,
 } from './categories';
 import type { Built } from './entryForms';
@@ -128,7 +129,11 @@ export interface CategoryFormValues {
 export function emptyCategoryForm(
   categories: CategoryView[],
 ): CategoryFormValues {
-  return { name: '', color: colorPicker(categories)(), icon: 'dots' };
+  return {
+    name: '',
+    color: colorPicker(categories)(),
+    icon: DEFAULT_CATEGORY_ICON,
+  };
 }
 
 export function categoryFormOf(category: CategoryView): CategoryFormValues {

@@ -1,3 +1,8 @@
+import type {
+  AssistantMessagesPayload,
+  AssistantStatus as AssistantStatusContract,
+  AssistantStreamEvent as AssistantStreamEventContract,
+} from '../../../packages/contracts/src/assistant';
 import type { HealthStatus as HealthContract } from '../../../packages/contracts/src/health';
 import type {
   AccountTokenPayload,
@@ -24,6 +29,11 @@ import type {
   SpaceView as SpaceViewContract,
   TransferOwnershipPayload,
 } from '../../../packages/contracts/src/spaces';
+import type {
+  AssistantMessagesDto,
+  AssistantStreamEvent,
+} from '../assistant/assistant.controller';
+import type { AssistantStatus } from '../assistant/assistant.service';
 import type {
   PublicUser,
   RefreshedTokens,
@@ -60,6 +70,18 @@ export type ResponseFits<Response, Contract> =
 export type RequestFits<Contract, Dto> = Contract extends Dto ? true : never;
 
 const PAIRS = {
+  assistantStatus: true satisfies ResponseFits<
+    AssistantStatus,
+    AssistantStatusContract
+  >,
+  assistantEvent: true satisfies ResponseFits<
+    AssistantStreamEvent,
+    AssistantStreamEventContract
+  >,
+  assistantMessages: true satisfies RequestFits<
+    AssistantMessagesPayload,
+    AssistantMessagesDto
+  >,
   health: true satisfies ResponseFits<HealthStatus, HealthContract>,
   publicUser: true satisfies ResponseFits<PublicUser, PublicUserContract>,
   sessionTokens: true satisfies ResponseFits<

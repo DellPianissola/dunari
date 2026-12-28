@@ -181,7 +181,10 @@ const duskTones: TravelerTones = {
   scarfShade: blend(PALETTE.sand, PALETTE.petrol, 0.3),
 };
 
-export function travelerTones({ night, dusk }: Light): TravelerTones {
+export function travelerTones({
+  night,
+  dusk,
+}: Pick<Light, 'night' | 'dusk'>): TravelerTones {
   const tones = { ...dayTones };
   for (const tone of Object.keys(tones) as (keyof TravelerTones)[])
     tones[tone] = blend(

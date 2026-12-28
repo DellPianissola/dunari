@@ -96,9 +96,22 @@ teste interno do Google Play.
 - **Falta, e depende do dono**: bucket e chave do backup, ensaio com backup real, revisão do
   texto legal, aprovação do traçado da marca e a publicação nas lojas. O app é gratuito (ADR 0010).
 
+## Fase 6 — Assistente de IA
+
+Começada em 2026-12-28, a pedido do dono (ADR 0016).
+
+- API: direito `assistant` liberado por conta, aceite, teto mensal de tokens e a rota em fluxo
+  que fala com a Anthropic. Feito em 2026-12-28.
+- Cliente: as ferramentas de leitura, a proposta que vira operações e o laço da conversa no
+  `core`; a conversa, o aceite e o cartão de revisão na web. Feito em 2026-12-28.
+  O desfazer vale enquanto a conversa está aberta.
+- Revisão de segurança em 2026-12-28: teto que conta sempre, uma resposta por vez, formato
+  fechado da conversa, aceite do espaço inteiro e exclusão proposta com limite (ADR 0016).
+- **Falta**: a tela no app, o desfazer que sobrevive à conversa (`assistant_actions`) e o texto
+  da política de privacidade. Sem a política, a chave não vai para produção.
+
 ## Depois
 
-- IA para entender os gastos.
 - Exportação dos dados.
 - Lembrete de conta a vencer.
 - Persistência local na web.

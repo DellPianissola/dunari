@@ -54,7 +54,7 @@ medida. A marca aprovada existe só como PNG.
 - **Guia** (2026-12-26, a pedido do dono): na primeira visita, a Visão mensal da web abre um guia
   que escurece a tela, destaca um controle por vez e diz para que ele serve: telas, mês, novo gasto,
   saldo acumulado, resumo, entradas e conta. Passo sem alvo na tela é pulado. Sai por Pular,
-  Concluir ou Esc e volta pelo botão de ajuda ao lado da marca ou por "Ver o guia" no menu da
+  Concluir ou Esc e volta pelo botão de ajuda ao lado da marca ou por "Ver o tour" no menu da
   conta. Ter visto fica no navegador, por conta (`localStorage`, só o id da conta). O app ainda
   não tem guia.
 - **Maiores gastos na web** (2026-12-26): a lista aparece também no espaço compartilhado, entre
