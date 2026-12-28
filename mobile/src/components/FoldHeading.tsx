@@ -21,9 +21,11 @@ import { Chevron } from './Chevron';
 
 interface Props {
   title: string;
+  label?: string;
   open: boolean;
   onToggle: () => void;
   aside?: string;
+  asideColor?: string;
   extra?: ReactNode;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
@@ -31,9 +33,11 @@ interface Props {
 
 export function FoldHeading({
   title,
+  label = title,
   open,
   onToggle,
   aside,
+  asideColor,
   extra,
   style,
   textStyle,
@@ -60,13 +64,19 @@ export function FoldHeading({
         {extra}
       </View>
       {aside ? (
-        <Text style={[styles.aside, { color: colors.text }, textStyle]}>
+        <Text
+          style={[
+            styles.aside,
+            { color: asideColor ?? colors.text },
+            textStyle,
+          ]}
+        >
           {aside}
         </Text>
       ) : null}
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={title}
+        accessibilityLabel={label}
         accessibilityState={{ expanded: open }}
         onPress={onToggle}
         hitSlop={(TOUCH_MIN - ICON_SIZE.lg) / 2}

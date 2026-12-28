@@ -1,8 +1,15 @@
-import type { CategoryView, ExpenseView } from '@dunari/contracts/ledger';
+import type {
+  CategoryView,
+  ExpenseView,
+  IncomeView,
+} from '@dunari/contracts/ledger';
+import { packed, workbookOf } from '../../testing/workbook';
 import { emptyBulkRow } from './bulkEntries';
-import { BULK_LIMITS, LEDGER_LIMITS } from './limits';
+import { BULK_LIMITS, LEDGER_LIMITS, STATEMENT_LIMITS } from './limits';
+import { parseCents } from './money';
 import {
   importStatement,
+  statementFile,
   readStatement,
   STATEMENT_TEXTS,
   statementRows,
@@ -62,6 +69,8 @@ const expense = (patch: Partial<ExpenseView>): ExpenseView => ({
   ...patch,
 });
 
+const bytes = (text: string) => new TextEncoder().encode(text);
+
 const keys = () => {
   let next = 0;
   return () => `k${(next += 1)}`;
@@ -114,6 +123,7 @@ describe('readStatement', () => {
       ),
     ).toEqual({
       unread: 1,
+      flipped: true,
       lines: [{ month: '2026-12', day: 6, cents: -1000, memo: 'Pão' }],
     });
   });
@@ -209,6 +219,7 @@ describe('statementRows', () => {
     month: '2026-12',
     categories: CATEGORIES,
     expenses: [] as ExpenseView[],
+    incomes: [] as IncomeView[],
     room: BULK_LIMITS.maxRows,
     newKey: keys(),
   };
@@ -222,24 +233,48 @@ describe('statementRows', () => {
         day: '5',
         kind: 'ONE_OFF',
         categoryId: null,
+        side: 'expense',
+      }),
+      expect.objectContaining({
+        side: 'income',
+        name: 'Salario',
+        amount: '6.500,00',
+        categoryId: null,
       }),
     ]);
-    expect(left).toEqual({
-      unread: 0,
-      otherMonth: 1,
-      incoming: 1,
-      repeated: 0,
-      over: 0,
-    });
+    expect(left).toEqual({ unread: 0, otherMonth: 1, repeated: 0, over: 0 });
   });
 
-  it('counts the payment of a card statement as incoming', () => {
+  it('leaves out an income the month already has', () => {
+    const [, got] = statementRows(lines, input).rows;
+    const { rows, left } = statementRows(lines, {
+      ...input,
+      incomes: [
+        {
+          id: 'i',
+          deleted: false,
+          name: got.name.toUpperCase(),
+          month: '2026-12',
+          amountCents: parseCents(got.amount) ?? 0,
+          memberId: null,
+        },
+      ],
+    });
+    expect(rows.map(({ side }) => side)).toEqual(['expense']);
+    expect(left.repeated).toBe(1);
+  });
+
+  it('brings the payment of a card statement as an income', () => {
     const card = readStatement(
       'date,title,amount\n2026-12-01,Uber,20.00\n2026-12-02,iFood,35.50\n2026-12-03,Pagamento recebido,-900.00',
     );
     const { rows, left } = statementRows(card ?? NONE, input);
-    expect(rows.map((row) => row.name)).toEqual(['Uber', 'iFood']);
-    expect(left.incoming).toBe(1);
+    expect(rows.map(({ name, side }) => [name, side])).toEqual([
+      ['Uber', 'expense'],
+      ['iFood', 'expense'],
+      ['Pagamento recebido', 'income'],
+    ]);
+    expect(left.repeated).toBe(0);
   });
 
   it('gives the category the same name had before, when it is still offered', () => {
@@ -269,7 +304,7 @@ describe('statementRows', () => {
         }),
       ],
     });
-    expect(rows).toEqual([]);
+    expect(rows.map(({ side }) => side)).toEqual(['income']);
     expect(left.repeated).toBe(1);
   });
 
@@ -334,7 +369,7 @@ describe('statementRows', () => {
   it('brings nothing when the grid has no room', () => {
     const { rows, left } = statementRows(lines, { ...input, room: 0 });
     expect(rows).toEqual([]);
-    expect(left.over).toBe(1);
+    expect(left.over).toBe(2);
   });
 
   it('cuts the name to what the API takes and stops at the room left in the grid', () => {
@@ -350,47 +385,37 @@ describe('statementRows', () => {
 });
 
 describe('statementSummary', () => {
-  it('says how many came and why the others did not', () => {
+  const NOTHING_LEFT = { unread: 0, otherMonth: 0, repeated: 0, over: 0 };
+  const of = (expenses: number, incomes: number) => [
+    ...Array.from({ length: expenses }, (_, at) => emptyBulkRow(`e${at}`)),
+    ...Array.from({ length: incomes }, (_, at) => ({
+      ...emptyBulkRow(`i${at}`),
+      side: 'income' as const,
+    })),
+  ];
+
+  it('says how many came on each side and why the others did not', () => {
     expect(
-      statementSummary(3, {
-        unread: 0,
+      statementSummary(of(3, 1), {
+        ...NOTHING_LEFT,
         otherMonth: 2,
-        incoming: 1,
         repeated: 1,
-        over: 0,
       }),
     ).toBe(
-      '3 gastos do extrato. De fora: 2 de outro mês, 1 entrada, 1 já lançado.',
+      '3 gastos e 1 entrada do extrato. De fora: 2 de outro mês, 1 já lançado.',
     );
-    expect(
-      statementSummary(1, {
-        unread: 0,
-        otherMonth: 0,
-        incoming: 0,
-        repeated: 0,
-        over: 0,
-      }),
-    ).toBe('1 gasto do extrato.');
-    expect(
-      statementSummary(0, {
-        unread: 0,
-        otherMonth: 0,
-        incoming: 2,
-        repeated: 0,
-        over: 4,
-      }),
-    ).toBe(
-      'Nenhum gasto do extrato. De fora: 2 entradas, 4 além do limite da grade.',
+    expect(statementSummary(of(1, 0), NOTHING_LEFT)).toBe(
+      '1 gasto do extrato.',
     );
-    expect(
-      statementSummary(1, {
-        unread: 2,
-        otherMonth: 0,
-        incoming: 0,
-        repeated: 0,
-        over: 0,
-      }),
-    ).toBe('1 gasto do extrato. De fora: 2 que não deu para ler.');
+    expect(statementSummary(of(0, 2), NOTHING_LEFT)).toBe(
+      '2 entradas do extrato.',
+    );
+    expect(statementSummary([], { ...NOTHING_LEFT, over: 4 })).toBe(
+      'Nenhum lançamento do extrato. De fora: 4 além do limite da grade.',
+    );
+    expect(statementSummary(of(1, 0), { ...NOTHING_LEFT, unread: 2 })).toBe(
+      '1 gasto do extrato. De fora: 2 que não deu para ler.',
+    );
   });
 });
 
@@ -399,48 +424,163 @@ describe('importStatement', () => {
     month: '2026-12',
     categories: CATEGORIES,
     expenses: [] as ExpenseView[],
+    incomes: [] as IncomeView[],
     newKey: keys(),
   };
   const typed = { ...emptyBulkRow('typed'), name: 'Feira', amount: '10,00' };
 
-  it('says so when the file has no statement and leaves the grid alone', () => {
-    expect(
-      importStatement('qualquer texto', { ...input, rows: [typed] }),
-    ).toEqual({ rows: null, note: STATEMENT_TEXTS.unreadable });
+  it.each([
+    ['has no statement', bytes('qualquer texto'), STATEMENT_TEXTS.unreadable],
+    ['is a PDF', bytes('%PDF-1.7 ...'), STATEMENT_TEXTS.pdf],
+    [
+      'is a sheet of the old kind',
+      Uint8Array.of(0xd0, 0xcf, 0x11, 0xe0, 0xa1),
+      STATEMENT_TEXTS.oldSheet,
+    ],
+    ['could not be opened', new Uint8Array(0), STATEMENT_TEXTS.unopened],
+    [
+      'is a workbook with no table of dates and amounts',
+      workbookOf({ Notas: [['Olá'], ['nada aqui']] }),
+      STATEMENT_TEXTS.unreadable,
+    ],
+    [
+      'is a zip of something else',
+      packed({ 'a.txt': 'oi' }),
+      STATEMENT_TEXTS.unreadable,
+    ],
+  ])(
+    'says why when the file %s, and leaves the grid alone',
+    async (_, file, note) => {
+      expect(await importStatement(file, { ...input, rows: [typed] })).toEqual({
+        rows: null,
+        note,
+      });
+    },
+  );
+
+  it('says so when the positive side was taken as the spending', async () => {
+    const card = bytes(
+      'date,title,amount\n2026-12-01,Uber,20.00\n2026-12-02,iFood,35.50\n2026-12-03,Pagamento recebido,-900.00',
+    );
+    const account = bytes(
+      'Data;Histórico;Valor\n05/12/2026;Feira;-10,00\n06/12/2026;Pix;10,00',
+    );
+    expect((await importStatement(card, { ...input, rows: [] })).note).toBe(
+      `2 gastos e 1 entrada do extrato. ${STATEMENT_TEXTS.flipped}`,
+    );
+    expect((await importStatement(account, { ...input, rows: [] })).note).toBe(
+      '1 gasto e 1 entrada do extrato.',
+    );
   });
 
-  it('puts the lines after what was typed and drops the blank rows', () => {
-    const { rows, note } = importStatement(OFX, {
+  it('refuses a file over the limit, told by its size or by its bytes', async () => {
+    const big = { size: STATEMENT_LIMITS.maxBytes + 1, arrayBuffer: jest.fn() };
+    expect(await statementFile(big)).toBe('tooBig');
+    expect(big.arrayBuffer).not.toHaveBeenCalled();
+    expect(
+      await statementFile({
+        size: 3,
+        arrayBuffer: () => Promise.reject(new Error('gone')),
+      }),
+    ).toEqual(new Uint8Array(0));
+    for (const file of [
+      'tooBig' as const,
+      new Uint8Array(STATEMENT_LIMITS.maxBytes + 1),
+    ]) {
+      expect(await importStatement(file, { ...input, rows: [typed] })).toEqual({
+        rows: null,
+        note: STATEMENT_TEXTS.tooBig,
+      });
+    }
+  });
+
+  it('reads the workbook a bank exports, past its heading, without the daily balance or a repeated header', async () => {
+    const file = workbookOf({
+      Extrato: [
+        [null, 'Extrato de conta corrente'],
+        [null, 'Cliente:', 'Fulano de Tal'],
+        [],
+        [null, 'Data e hora', 'Categoria', 'Transação', 'Descrição', 'Valor'],
+        [
+          null,
+          '30/11/2026 07:01',
+          'Salário',
+          'Portabilidade',
+          'Pagamento recebido',
+          'R$ 4.200,00',
+        ],
+        [
+          null,
+          '01/12/2026 16:09',
+          'Casa',
+          'Pagamento de boleto',
+          'Construtora Sousa',
+          '-R$ 1.024,70',
+        ],
+        [null, '01/12/2026 23:59', null, null, 'Saldo Diário', 'R$ 799,73'],
+        [null, 46362.7, 'Contas', 'Pagamento de boleto', 'Nubank', -61.95],
+        [null, '03/12/2026 23:59', null, null, 'Saldo Diário', 1737.78],
+        [null, 'Data e hora', 'Categoria', 'Transação', 'Descrição', 'Valor'],
+        [
+          null,
+          '18/12/2026 08:59',
+          'Salário',
+          'Portabilidade',
+          'Pagamento recebido',
+          2090.04,
+        ],
+        [],
+        [null, 'Ouvidoria: 0800'],
+      ],
+    });
+    const { rows, note } = await importStatement(file, { ...input, rows: [] });
+    expect(
+      rows?.map(({ name, amount, day, side }) => [name, amount, day, side]),
+    ).toEqual([
+      ['Construtora Sousa', '1.024,70', '1', 'expense'],
+      ['Nubank', '61,95', '6', 'expense'],
+      ['Pagamento recebido', '2.090,04', '18', 'income'],
+    ]);
+    expect(note).toBe(
+      '2 gastos e 1 entrada do extrato. De fora: 1 de outro mês.',
+    );
+  });
+
+  it('puts the lines after what was typed and drops the blank rows', async () => {
+    const { rows, note } = await importStatement(bytes(OFX), {
       ...input,
       rows: [typed, emptyBulkRow('blank')],
     });
     expect(rows?.map((row) => row.name)).toEqual([
       'Feira',
       'Compra no debito MERCADO BOM',
+      'Salario',
     ]);
     expect(note).toBe(
-      '1 gasto do extrato. De fora: 1 de outro mês, 1 entrada.',
+      '1 gasto e 1 entrada do extrato. De fora: 1 de outro mês.',
     );
   });
 
-  it('leaves the grid alone when nothing new came, and still says why', () => {
-    const { rows, note } = importStatement(OFX, {
+  it('leaves the grid alone when nothing new came, and still says why', async () => {
+    const { rows, note } = await importStatement(bytes(OFX), {
       ...input,
       month: '2026-08',
       rows: [typed],
     });
     expect(rows).toBeNull();
-    expect(note).toBe('Nenhum gasto do extrato. De fora: 3 de outro mês.');
+    expect(note).toBe('Nenhum lançamento do extrato. De fora: 3 de outro mês.');
   });
 
-  it('stops at the room the typed rows leave', () => {
+  it('stops at the room the typed rows leave', async () => {
     const full = Array.from({ length: BULK_LIMITS.maxRows }, (_, at) => ({
       ...typed,
       key: `row-${at}`,
     }));
-    expect(importStatement(OFX, { ...input, rows: full })).toEqual({
-      rows: null,
-      note: 'Nenhum gasto do extrato. De fora: 1 de outro mês, 1 entrada, 1 além do limite da grade.',
-    });
+    expect(await importStatement(bytes(OFX), { ...input, rows: full })).toEqual(
+      {
+        rows: null,
+        note: 'Nenhum lançamento do extrato. De fora: 1 de outro mês, 2 além do limite da grade.',
+      },
+    );
   });
 });

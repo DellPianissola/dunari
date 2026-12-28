@@ -279,7 +279,7 @@ describe('MonthPage', () => {
     ).toBeVisible();
   });
 
-  it('steps the month and opens the forms', async () => {
+  it('steps the month, and adds incomes only through the new entry', () => {
     const { onMonth } = show();
 
     fireEvent.click(screen.getByRole('button', { name: 'Mês seguinte' }));
@@ -287,10 +287,9 @@ describe('MonthPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mês anterior' }));
     expect(onMonth).toHaveBeenCalledWith('2026-11');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Adicionar entrada' }));
     expect(
-      await screen.findByRole('dialog', { name: 'Nova entrada' }),
-    ).toBeInTheDocument();
+      screen.queryByRole('button', { name: 'Adicionar entrada' }),
+    ).toBeNull();
   });
 
   it('opens an expense to edit from the list', async () => {

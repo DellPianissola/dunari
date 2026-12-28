@@ -60,7 +60,6 @@ const show = async (patch: Parameters<typeof spaceValue>[0]) => {
       <MonthScreen
         month={THIS_MONTH}
         onMonth={jest.fn()}
-        onAddIncome={jest.fn()}
         onEditIncome={jest.fn()}
         onEditExpense={onEditExpense}
         onOpening={onOpening}

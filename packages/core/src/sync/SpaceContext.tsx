@@ -56,7 +56,7 @@ export interface SpaceActions {
   removeExpense(id: string): void;
   saveIncome(id: string | null, fields: IncomeFields): void;
   removeIncome(id: string): void;
-  addExpenses(entries: ExpenseFields[]): void;
+  addEntries(expenses: ExpenseFields[], incomes: IncomeFields[]): void;
   saveGoal(
     original: GoalView | null,
     fields: GoalFields,
@@ -197,10 +197,15 @@ function actionsOf(store: SpaceStore): SpaceActions {
     saveIncome: (id, data) =>
       void store.apply([{ type: 'income.put', id: id ?? newId(), data }]),
     removeIncome: (id) => void store.apply([{ type: 'income.delete', id }]),
-    addExpenses: (entries) =>
-      void store.apply(
-        entries.map((fields) => putExpense({ id: newId(), fields })),
-      ),
+    addEntries: (expenses, incomes) =>
+      void store.apply([
+        ...expenses.map((fields) => putExpense({ id: newId(), fields })),
+        ...incomes.map((data) => ({
+          type: 'income.put' as const,
+          id: newId(),
+          data,
+        })),
+      ]),
     saveGoal: (original, fields, month) =>
       void store.apply(goalSaveDrafts(original, fields, editIn(month))),
     endGoal: (goal, month) =>

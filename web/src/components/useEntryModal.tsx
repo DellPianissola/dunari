@@ -38,7 +38,6 @@ export function useEntryModal(month: YearMonth) {
             <IncomeModal
               opened={opened}
               turn={turn}
-              month={month}
               income={item}
               onClose={income.close}
             />

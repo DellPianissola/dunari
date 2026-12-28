@@ -3,12 +3,10 @@ import { Modal } from '@mantine/core';
 import type { IncomeView } from '@dunari/contracts/ledger';
 import {
   buildIncome,
-  emptyIncomeForm,
   ENTRY_TEXTS,
   incomeFormOf,
   type IncomeFormValues,
 } from '@dunari/core/lib/entryForms';
-import type { YearMonth } from '@dunari/core/lib/month';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import {
   AmountInput,
@@ -19,25 +17,24 @@ import {
 import { Form } from './Form';
 
 interface FormProps {
-  month: YearMonth;
-  income: IncomeView | null;
+  income: IncomeView;
   onClose(): void;
 }
 
-function IncomeForm({ month, income, onClose }: FormProps) {
+function IncomeForm({ income, onClose }: FormProps) {
   const { space, saveIncome, removeIncome } = useSpace();
   const [values, setValues] = useState<IncomeFormValues>(() =>
-    income ? incomeFormOf(income) : emptyIncomeForm(),
+    incomeFormOf(income),
   );
   const set = (patch: Partial<IncomeFormValues>) =>
     setValues((current) => ({ ...current, ...patch }));
-  const built = buildIncome(values, income?.month ?? month);
+  const built = buildIncome(values, income.month);
   const missing = 'missing' in built ? built.missing : null;
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!('fields' in built)) return;
-    saveIncome(income?.id ?? null, built.fields);
+    saveIncome(income.id, built.fields);
     onClose();
   }
 
@@ -61,33 +58,31 @@ function IncomeForm({ month, income, onClose }: FormProps) {
       />
       <EntryFooter
         missing={missing}
-        onRemove={
-          income
-            ? () => {
-                removeIncome(income.id);
-                onClose();
-              }
-            : undefined
-        }
+        onRemove={() => {
+          removeIncome(income.id);
+          onClose();
+        }}
       />
     </Form>
   );
 }
 
-interface Props extends FormProps {
+interface Props {
   opened: boolean;
   turn: number;
+  income: IncomeView | null;
+  onClose(): void;
 }
 
-export function IncomeModal({ opened, turn, ...form }: Props) {
+export function IncomeModal({ opened, turn, income, onClose }: Props) {
   return (
     <Modal
       opened={opened}
-      onClose={form.onClose}
-      title={form.income ? ENTRY_TEXTS.editIncome : ENTRY_TEXTS.newIncome}
+      onClose={onClose}
+      title={ENTRY_TEXTS.editIncome}
       centered
     >
-      <IncomeForm key={turn} {...form} />
+      {income && <IncomeForm key={turn} income={income} onClose={onClose} />}
     </Modal>
   );
 }

@@ -31,7 +31,6 @@ import { useTheme } from '../theme/theme';
 interface Props {
   month: YearMonth;
   onMonth: (month: YearMonth) => void;
-  onAddIncome: () => void;
   onEditIncome: (income: IncomeView) => void;
   onEditExpense: (expense: ExpenseView) => void;
   onOpening: () => void;
@@ -42,7 +41,6 @@ interface Props {
 export function MonthScreen({
   month,
   onMonth,
-  onAddIncome,
   onEditIncome,
   onEditExpense,
   onOpening,
@@ -89,7 +87,7 @@ export function MonthScreen({
       ) : (
         <BiggestExpenses month={month} onEdit={onEditExpense} />
       )}
-      <IncomeList month={month} onAdd={onAddIncome} onEdit={onEditIncome} />
+      <IncomeList month={month} onEdit={onEditIncome} />
       <NextPaymentCard onEdit={onEditExpense} />
     </ScreenScroll>
   );

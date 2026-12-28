@@ -1,6 +1,6 @@
 import { Button } from '@mantine/core';
 import { IconPlus } from '@tabler/icons-react';
-import { ENTRY_TEXTS } from '@dunari/core/lib/entryForms';
+import { BULK_TEXTS } from '@dunari/core/lib/bulkEntries';
 import { addMonths, monthLabel, type YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { StepNav } from '../../components/MonthNav';
@@ -47,7 +47,7 @@ export function MonthHeader({
           size="md"
           onClick={onNewExpense}
         >
-          {ENTRY_TEXTS.newExpense}
+          {BULK_TEXTS.title}
         </Button>
       }
     />

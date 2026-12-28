@@ -1,4 +1,6 @@
-import { DEFLATED, zip as pack } from '../src/lib/zip';
+import { DEFLATED, zip as pack } from '@dunari/core/lib/zip';
+
+export { workbookFiles } from '../../packages/core/testing/workbook';
 
 const encoder = new TextEncoder();
 
@@ -23,36 +25,4 @@ export async function zip(
     }),
   );
   return pack(packed).buffer as ArrayBuffer;
-}
-
-const NS = 'xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"';
-
-export function workbookFiles(
-  sheets: Record<string, string>,
-  strings: string[],
-): Record<string, string> {
-  const names = Object.keys(sheets);
-  return {
-    'xl/workbook.xml': `<workbook ${NS} xmlns:r="r"><sheets>${names
-      .map(
-        (name, at) =>
-          `<sheet name="${name}" sheetId="${at + 1}" r:id="rId${at + 1}"/>`,
-      )
-      .join('')}</sheets></workbook>`,
-    'xl/_rels/workbook.xml.rels': `<Relationships>${names
-      .map(
-        (_, at) =>
-          `<Relationship Id="rId${at + 1}" Target="worksheets/sheet${at + 1}.xml"/>`,
-      )
-      .join('')}</Relationships>`,
-    'xl/sharedStrings.xml': `<sst ${NS}>${strings
-      .map((text) => `<si><t>${text}</t></si>`)
-      .join('')}</sst>`,
-    ...Object.fromEntries(
-      names.map((name, at) => [
-        `xl/worksheets/sheet${at + 1}.xml`,
-        `<worksheet ${NS}><sheetData>${sheets[name]}</sheetData></worksheet>`,
-      ]),
-    ),
-  };
 }

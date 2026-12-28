@@ -301,7 +301,7 @@ describe('useEntryModal', () => {
 
     trigger.focus();
     fireEvent.click(trigger);
-    await screen.findByRole('dialog', { name: /^Novos gastos/ });
+    await screen.findByRole('dialog', { name: /^Novo lançamento/ });
     await waitFor(() =>
       expect(screen.getByLabelText('Nome, linha 1')).toHaveFocus(),
     );
@@ -335,7 +335,7 @@ describe('useEntryModal', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
 
     fireEvent.click(screen.getByRole('button', { name: 'Abrir novo' }));
-    await screen.findByRole('dialog', { name: /^Novos gastos/ });
+    await screen.findByRole('dialog', { name: /^Novo lançamento/ });
     expect(screen.getByLabelText('Nome, linha 1')).toHaveValue('');
   });
 });

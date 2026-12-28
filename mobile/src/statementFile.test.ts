@@ -14,10 +14,10 @@ const picked = (size: number) =>
 beforeEach(() => jest.clearAllMocks());
 
 describe('pickStatement', () => {
-  it('reads the file a bank wrote in the old Windows encoding', async () => {
+  it('hands over the bytes of the file as they are', async () => {
     arrayBuffer.mockResolvedValue(new Uint8Array([0x50, 0xe3, 0x6f]).buffer);
     picked(3);
-    expect(await pickStatement()).toEqual({ text: 'Pão' });
+    expect(await pickStatement()).toEqual(new Uint8Array([0x50, 0xe3, 0x6f]));
   });
 
   it('gives nothing when the person leaves the picker', async () => {
@@ -27,18 +27,18 @@ describe('pickStatement', () => {
 
   it('refuses a file over the limit before reading it', async () => {
     picked(STATEMENT_LIMITS.maxBytes + 1);
-    expect(await pickStatement()).toEqual({ tooBig: true });
+    expect(await pickStatement()).toBe('tooBig');
     expect(arrayBuffer).not.toHaveBeenCalled();
   });
 
   it('reads a file that cannot be opened as empty', async () => {
     arrayBuffer.mockRejectedValue(new Error('denied'));
     picked(3);
-    expect(await pickStatement()).toEqual({ text: '' });
+    expect(await pickStatement()).toEqual(new Uint8Array(0));
   });
 
   it('reads a picker that failed to open as an empty file', async () => {
     pick.mockRejectedValue(new Error('no activity'));
-    expect(await pickStatement()).toEqual({ text: '' });
+    expect(await pickStatement()).toEqual(new Uint8Array(0));
   });
 });

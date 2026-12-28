@@ -1,8 +1,15 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { AccessibilityInfo, Animated, Text } from 'react-native';
 import { MOTION } from '../../brand/theme';
 import { animateInJs } from '../testing/motion';
-import { eachFrame, Offstage, useFollow, useGlide } from './motion';
+import {
+  EASE_IN_OUT,
+  eachFrame,
+  Offstage,
+  useFollow,
+  useGlide,
+  useRuns,
+} from './motion';
 
 const reduceMotion = jest.mocked(AccessibilityInfo.isReduceMotionEnabled);
 const pass = (ms: number) =>
@@ -42,6 +49,30 @@ describe('useGlide', () => {
     await render(<Glider to={1} onEnd={ended} />);
     await pass(MOTION.duration.slow * 2);
     expect(ended).toHaveBeenCalled();
+  });
+});
+
+describe('useRuns', () => {
+  function Pair() {
+    const [first, runFirst] = useRuns<{ by: number }>(EASE_IN_OUT);
+    const [second, runSecond] = useRuns<{ by: number }>(EASE_IN_OUT);
+    const same = first[0] && first[0].progress === second[0]?.progress;
+    return (
+      <Text
+        onPress={() => {
+          runFirst({ by: 1 });
+          runSecond({ by: 2 });
+        }}
+      >
+        {same ? 'juntas' : 'separadas'}
+      </Text>
+    );
+  }
+
+  it('moves what was asked together on one clock', async () => {
+    await render(<Pair />);
+    await fireEvent.press(screen.getByText('separadas'));
+    expect(screen.getByText('juntas')).toBeOnTheScreen();
   });
 });
 

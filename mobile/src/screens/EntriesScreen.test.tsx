@@ -32,7 +32,7 @@ const market = expenseView({
   day: null,
 });
 
-const onAddExpense = jest.fn();
+const onAddEntry = jest.fn();
 const onEditExpense = jest.fn();
 const onAddBudget = jest.fn();
 const onEditBudget = jest.fn();
@@ -50,9 +50,8 @@ const show = async (patch: Parameters<typeof spaceValue>[0] = {}) => {
       <EntriesScreen
         month={THIS_MONTH}
         onMonth={jest.fn()}
-        onAddExpense={onAddExpense}
+        onAddEntry={onAddEntry}
         onEditExpense={onEditExpense}
-        onAddIncome={jest.fn()}
         onEditIncome={jest.fn()}
         onAddBudget={onAddBudget}
         onEditBudget={onEditBudget}
@@ -117,8 +116,10 @@ describe('EntriesScreen', () => {
       screen.getByTestId(SCREEN_SCROLL_ID).props.stickyHeaderIndices,
     ).toEqual([1]);
 
-    await fireEvent.press(pinned().getByRole('button', { name: 'Novo gasto' }));
-    expect(onAddExpense).toHaveBeenCalledTimes(1);
+    await fireEvent.press(
+      pinned().getByRole('button', { name: 'Novo lançamento' }),
+    );
+    expect(onAddEntry).toHaveBeenCalledTimes(1);
   });
 
   it('counts only what the filters leave', async () => {

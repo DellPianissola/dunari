@@ -85,7 +85,10 @@ medida. A marca aprovada existe só como PNG.
   `transform` fecha a diferença, na thread nativa. Vale para o cartão, o grupo que recolhe, os
   avisos do topo, o formulário de entrada e o Sheet, inclusive quando um campo aparece dentro da
   mesma etapa. Quem muda de altura avisa a lista de cima, que desloca o que vem depois. Quando a
-  tela troca de período, ninguém mede nem anima tamanho.
+  tela troca de período, ninguém mede nem anima tamanho. Os deslocamentos pedidos numa mesma
+  mudança andam num relógio só: cada um começando no seu commit, o cartão fechava quadros antes
+  do que vinha depois dele. E quando a tela encolhe no fim da rolagem, o que a rolagem puxaria de
+  uma vez desce no mesmo relógio, com o fim da tela parado.
 - **As quatro telas do app ficam montadas** (2026-12-25): a aba só desliza a que já existe, e a
   escondida monta e se atualiza sem animar, só com a tela da frente parada: enquanto um valor conta
   ou um gráfico se desloca, ela espera. Antes o trabalho caía no meio da animação e a segurava, na

@@ -6,7 +6,6 @@ import {
   buildIncome,
   dayLabel,
   emptyExpenseForm,
-  emptyIncomeForm,
   expenseFormOf,
   type ExpenseFormValues,
   expenseWrites,
@@ -437,7 +436,9 @@ describe('entry forms', () => {
   });
 
   it('build an income', () => {
-    expect(buildIncome(emptyIncomeForm(), '2026-12')).toEqual({
+    expect(
+      buildIncome({ amount: '', name: '', memberId: 'everyone' }, '2026-12'),
+    ).toEqual({
       missing: 'Informe o valor',
     });
     expect(

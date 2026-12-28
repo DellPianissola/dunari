@@ -13,9 +13,11 @@ import {
   pasteInto,
   rowsFromPaste,
   removeRow,
+  bulkTotals,
 } from './bulkEntries';
 import { method } from '../../testing/paymentMethods';
 import { BULK_LIMITS } from './limits';
+import { formatCents } from './money';
 
 const category = (
   id: string,
@@ -145,7 +147,7 @@ describe('buildBulk', () => {
     );
 
     expect(build.missing).toEqual({});
-    expect(build.totalCents).toBe(38240);
+    expect(build.sides.expense).toEqual({ count: 2, cents: 38240 });
     expect(build.filled).toBe(2);
     expect(build.entries).toMatchObject([
       {
@@ -207,7 +209,7 @@ describe('buildBulk', () => {
     const build = buildBulk([row(), noCategory, noAmount], '2026-12');
 
     expect(build.entries).toHaveLength(1);
-    expect(build.totalCents).toBe(16480);
+    expect(build.sides.expense.cents).toBe(16480);
     expect(build.missing).toEqual({
       [noCategory.key]: 'Escolha a categoria',
       [noAmount.key]: 'Informe o valor',
@@ -221,9 +223,52 @@ describe('buildBulk', () => {
     );
   });
 
-  it('counts in words', () => {
-    expect(bulkSummary(1)).toBe('1 gasto');
-    expect(bulkSummary(3)).toBe('3 gastos');
+  it('builds an income from a row of that side, without asking for a category', () => {
+    const build = buildBulk(
+      [
+        row(),
+        row({
+          side: 'income',
+          name: 'Salário',
+          amount: '4.200,00',
+          categoryId: null,
+        }),
+      ],
+      '2026-12',
+    );
+
+    expect(build.missing).toEqual({});
+    expect(build.entries).toHaveLength(1);
+    expect(build.incomes).toEqual([
+      {
+        name: 'Salário',
+        month: '2026-12',
+        amountCents: 420000,
+        memberId: null,
+      },
+    ]);
+    expect(build.sides.income).toEqual({ count: 1, cents: 420000 });
+    expect(bulkStatus(build)).toBeNull();
+  });
+
+  it('counts in words, by side', () => {
+    const spent = buildBulk([row()], '2026-12');
+    const got = buildBulk(
+      [row({ side: 'income' }), row({ side: 'income' })],
+      '2026-12',
+    );
+    const both = buildBulk(
+      [row(), row({ side: 'income', amount: '10' })],
+      '2026-12',
+    );
+
+    expect(bulkSummary(spent)).toBe('1 gasto');
+    expect(bulkSummary(got)).toBe('2 entradas');
+    expect(bulkSummary(both)).toBe('2 lançamentos');
+    expect(bulkSummary(buildBulk([], '2026-12'))).toBe('0 lançamentos');
+    expect(bulkTotals(both)).toBe(
+      `1 gasto · ${formatCents(spent.sides.expense.cents)} · 1 entrada · ${formatCents(1000)}`,
+    );
   });
 });
 

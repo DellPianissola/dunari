@@ -10,18 +10,16 @@ import type { YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { useTheme } from '../theme/theme';
-import { Button } from './Button';
 import { Card, MutedLine } from './Card';
 import { ListRow } from './ListRow';
 import { Rows } from './Rows';
 
 interface Props {
   month: YearMonth;
-  onAdd: () => void;
   onEdit: (income: IncomeView) => void;
 }
 
-export function IncomeList({ month, onAdd, onEdit }: Props) {
+export function IncomeList({ month, onEdit }: Props) {
   const { colors } = useTheme();
   const { incomes, space, filteringIncomes } = useFilteredSpace();
   const rows = monthIncomes(incomes, month);
@@ -31,14 +29,6 @@ export function IncomeList({ month, onAdd, onEdit }: Props) {
     <Card
       title={SCREEN_TEXTS.monthIncomes}
       aside={rows.length > 0 ? formatCents(total) : undefined}
-      footer={
-        <Button
-          label={SCREEN_TEXTS.addIncome}
-          onPress={onAdd}
-          variant="quiet"
-          icon="plus"
-        />
-      }
     >
       <Rows
         order={month}

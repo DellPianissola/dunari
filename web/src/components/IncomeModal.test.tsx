@@ -16,44 +16,31 @@ function open(target: typeof SALARY | null, shared = true) {
   const value = spaceValue({ space: shared ? SHARED : SOLO });
   const onClose = vi.fn();
   space.current = value as never;
-  renderUi(
-    <IncomeModal
-      opened
-      turn={1}
-      month="2026-12"
-      income={target}
-      onClose={onClose}
-    />,
-  );
+  renderUi(<IncomeModal opened turn={1} income={target} onClose={onClose} />);
   return { ...value, onClose };
 }
 
 describe('IncomeModal', () => {
-  it('saves a new income in the month on screen', () => {
-    const { saveIncome, onClose } = open(null);
+  it('names what is missing before saving', () => {
+    const { saveIncome } = open(SALARY);
 
+    fireEvent.change(screen.getByLabelText('Valor'), { target: { value: '' } });
     expect(
       screen.getByRole('button', { name: 'Informe o valor' }),
     ).toBeDisabled();
     fireEvent.change(screen.getByLabelText('Valor'), {
       target: { value: '5.000' },
     });
+    fireEvent.change(screen.getByLabelText('Nome'), { target: { value: ' ' } });
     expect(
       screen.getByRole('button', { name: 'Informe o nome' }),
     ).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Nome'), {
-      target: { value: 'Salário' },
-    });
-    fireEvent.click(screen.getByRole('radio', { name: 'Chani' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(saveIncome).not.toHaveBeenCalled();
+  });
 
-    expect(saveIncome).toHaveBeenCalledWith(null, {
-      name: 'Salário',
-      month: '2026-12',
-      amountCents: 500000,
-      memberId: 'chani',
-    });
-    expect(onClose).toHaveBeenCalled();
+  it('shows no form while there is no income to edit', () => {
+    open(null);
+    expect(screen.queryByLabelText('Valor')).toBeNull();
   });
 
   it('keeps the month of an income being edited', () => {
@@ -75,7 +62,7 @@ describe('IncomeModal', () => {
   });
 
   it('does not ask whose income it is when one person owns the space', () => {
-    open(null, false);
+    open(SALARY, false);
 
     expect(screen.queryByRole('radiogroup', { name: 'De quem' })).toBeNull();
   });

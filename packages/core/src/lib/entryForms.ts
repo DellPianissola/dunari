@@ -26,9 +26,7 @@ export const KIND_OPTIONS: { value: ExpenseKind; label: string }[] = [
 ];
 
 export const ENTRY_TEXTS = {
-  newExpense: 'Novo gasto',
   editExpense: 'Editar gasto',
-  newIncome: 'Nova entrada',
   editIncome: 'Editar entrada',
   amount: 'Valor',
   amountPerMonth: 'Valor por mês',
@@ -102,10 +100,6 @@ export function expenseFormOf(expense: ExpenseView): ExpenseFormValues {
     firstInstallment: String(expense.firstInstallment ?? 1),
     day: expense.day === null ? '' : String(expense.day),
   };
-}
-
-export function emptyIncomeForm(): IncomeFormValues {
-  return { amount: '', name: '', memberId: EVERYONE };
 }
 
 export function incomeFormOf(income: IncomeView): IncomeFormValues {

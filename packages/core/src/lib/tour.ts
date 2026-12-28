@@ -1,4 +1,4 @@
-import { ENTRY_TEXTS } from './entryForms';
+import { BULK_TEXTS } from './bulkEntries';
 import { SCREEN_TEXTS } from './screens';
 
 export const TOUR_TEXTS = {
@@ -22,8 +22,8 @@ export const TOUR_STEPS = [
   },
   {
     key: 'expense',
-    title: ENTRY_TEXTS.newExpense,
-    body: 'À vista, parcelado ou uma conta que se repete todo mês.',
+    title: BULK_TEXTS.title,
+    body: 'Gasto à vista, parcelado ou de todo mês, entrada, ou o extrato do banco.',
   },
   {
     key: 'accumulated',

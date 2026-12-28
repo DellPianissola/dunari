@@ -174,9 +174,9 @@ describe('EntriesPage', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mês seguinte' }));
     expect(onMonth).toHaveBeenCalledWith('2026-03');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Novo gasto' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Novo lançamento' }));
     expect(
-      await screen.findByRole('dialog', { name: /^Novos gastos/ }),
+      await screen.findByRole('dialog', { name: /^Novo lançamento/ }),
     ).toBeInTheDocument();
   });
 });

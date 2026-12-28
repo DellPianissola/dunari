@@ -27,16 +27,23 @@ import {
   type BulkRow,
   changeRow,
   bulkStatus,
-  bulkSummary,
+  bulkSaveLabel,
   emptyBulkRow,
   isBlankRow,
   isFull,
   pasteInto,
   removeRow,
   rowsFromPaste,
+  SIDE_OPTIONS,
+  sideCount,
+  usedSides,
 } from '@dunari/core/lib/bulkEntries';
 import { STATEMENT_LIMITS } from '@dunari/core/lib/limits';
-import { importStatement, STATEMENT_TEXTS } from '@dunari/core/lib/statement';
+import {
+  importStatement,
+  STATEMENT_TEXTS,
+  statementFile,
+} from '@dunari/core/lib/statement';
 import { categoryOf, offeredCategories } from '@dunari/core/lib/categories';
 import { ENTRY_TEXTS, KIND_OPTIONS } from '@dunari/core/lib/entryForms';
 import { isShared, spenderOptions } from '@dunari/core/lib/ledger';
@@ -51,7 +58,6 @@ import { CategoryIcon, colorOf } from './CategoryIcon';
 import { Cents } from './Cents';
 import { useEntryTarget } from './entryTarget';
 import { Info } from './Info';
-import { readText } from '../lib/readText';
 import {
   CREATE,
   type CreateKind,
@@ -163,15 +169,32 @@ const BulkRowFields = memo(function BulkRowFields({
       : set(kind === 'category' ? { categoryId: id } : { paidWithId: id });
   const line = BULK_TEXTS.row(index + 1);
   const problem = `${row.key}-missing`;
-  const parcels = row.kind === 'INSTALLMENT';
+  const income = row.side === 'income';
+  const parcels = !income && row.kind === 'INSTALLMENT';
   const category = row.categoryId
     ? categoryOf(categories, row.categoryId)
     : undefined;
   return (
     <div className="dunari-bulk-row" data-invalid={missing ? '' : undefined}>
+      <Select
+        aria-label={`${BULK_TEXTS.side}, ${line}`}
+        {...TYPED_LIST}
+        openOnFocus={false}
+        data-cell={`${index}:side`}
+        data={SIDE_OPTIONS}
+        value={row.side}
+        onChange={(side) => {
+          const picked = SIDE_OPTIONS.find((option) => option.value === side);
+          if (picked) set({ side: picked.value });
+        }}
+      />
       <TextInput
         aria-label={`${BULK_TEXTS.name}, ${line}`}
-        placeholder={ENTRY_TEXTS.expensePlaceholder}
+        placeholder={
+          income
+            ? ENTRY_TEXTS.incomePlaceholder
+            : ENTRY_TEXTS.expensePlaceholder
+        }
         data-cell={`${index}:name`}
         data-autofocus={index === 0 ? true : undefined}
         value={row.name}
@@ -193,9 +216,10 @@ const BulkRowFields = memo(function BulkRowFields({
         placeholder={BULK_TEXTS.pickCategory}
         {...CREATING_LIST}
         openOnFocus={!row.categoryId}
+        disabled={income}
         data-cell={`${index}:category`}
         data={categoryOptions}
-        value={row.categoryId}
+        value={income ? null : row.categoryId}
         onSearchChange={(search) => {
           typed.current.category = search;
         }}
@@ -226,17 +250,19 @@ const BulkRowFields = memo(function BulkRowFields({
         aria-label={`${BULK_TEXTS.day}, ${line}`}
         inputMode="numeric"
         placeholder={BULK_TEXTS.blank}
+        disabled={income}
         data-cell={`${index}:day`}
-        value={row.day}
+        value={income ? '' : row.day}
         onChange={(event) => set({ day: event.currentTarget.value })}
       />
       <Select
         aria-label={`${BULK_TEXTS.kind}, ${line}`}
         {...TYPED_LIST}
         openOnFocus={false}
+        disabled={income}
         data-cell={`${index}:kind`}
         data={KIND_OPTIONS}
-        value={row.kind}
+        value={income ? null : row.kind}
         onChange={(kind) => {
           const picked = KIND_OPTIONS.find((option) => option.value === kind);
           if (picked) set({ kind: picked.value });
@@ -258,9 +284,10 @@ const BulkRowFields = memo(function BulkRowFields({
         allowDeselect
         clearable
         openOnFocus={false}
+        disabled={income}
         data-cell={`${index}:paid`}
         data={methodOptions}
-        value={row.paidWithId}
+        value={income ? null : row.paidWithId}
         onSearchChange={(search) => {
           typed.current.paymentMethod = search;
         }}
@@ -316,7 +343,7 @@ function BulkForm({
   onCreate,
   onClose,
 }: FormProps) {
-  const { categories, paymentMethods, expenses, space, addExpenses } =
+  const { categories, paymentMethods, expenses, incomes, space, addEntries } =
     useSpace();
   const [imported, setImported] = useState<string | null>(null);
   const picker = useRef<HTMLInputElement>(null);
@@ -401,15 +428,11 @@ function BulkForm({
 
   async function pickStatement(file: File | undefined) {
     if (!file) return;
-    if (file.size > STATEMENT_LIMITS.maxBytes) {
-      setImported(STATEMENT_TEXTS.tooBig);
-      return;
-    }
-    const text = await readText(file).catch(() => '');
-    const found = importStatement(text, {
+    const found = await importStatement(await statementFile(file), {
       month,
       categories,
       expenses,
+      incomes,
       newKey,
       rows: latest.current,
     });
@@ -425,7 +448,7 @@ function BulkForm({
       if (form.current) enterCell(form.current, Math.max(wrong, 0), 'name');
       return;
     }
-    addExpenses(build.entries);
+    addEntries(build.entries, build.incomes);
     onClose();
   }
 
@@ -477,6 +500,7 @@ function BulkForm({
       </div>
       <div ref={list} className="dunari-bulk-rows">
         <div aria-hidden className="dunari-bulk-row dunari-bulk-head">
+          <span>{BULK_TEXTS.side}</span>
           <span>{BULK_TEXTS.name}</span>
           <span>{BULK_TEXTS.amount}</span>
           <span>{BULK_TEXTS.category}</span>
@@ -540,12 +564,17 @@ function BulkForm({
         </>
       ) : (
         <div className="dunari-modal-footer">
-          <p className="dunari-bulk-total">
-            {bulkSummary(build.filled)}
-            <strong>
-              <Cents value={build.totalCents} />
-            </strong>
-          </p>
+          {(usedSides(build).length > 0
+            ? usedSides(build)
+            : [SIDE_OPTIONS[0].value]
+          ).map((side) => (
+            <p key={side} className="dunari-bulk-total">
+              {sideCount(side, build.sides[side].count)}
+              <strong>
+                <Cents value={build.sides[side].cents} />
+              </strong>
+            </p>
+          ))}
           <Button variant="default" data-stop="cancel" onClick={onAsk}>
             {ACCOUNT_TEXTS.cancel}
           </Button>
@@ -554,9 +583,7 @@ function BulkForm({
             data-stop="launch"
             disabled={build.filled === 0}
           >
-            {tried && status
-              ? status
-              : `${BULK_TEXTS.save} ${bulkSummary(build.filled)}`}
+            {tried && status ? status : bulkSaveLabel(build)}
           </Button>
         </div>
       )}

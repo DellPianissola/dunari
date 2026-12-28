@@ -1,24 +1,27 @@
 import type {
   CategoryView,
   ExpenseFields,
+  IncomeFields,
   PaymentMethodView,
 } from '@dunari/contracts/ledger';
 import { offeredCategories } from './categories';
 import {
   buildExpense,
+  buildIncome,
   emptyExpenseForm,
   type ExpenseFormValues,
 } from './entryForms';
 import { BULK_LIMITS, LEDGER_LIMITS } from './limits';
-import { parseCents } from './money';
+import { formatCents, parseCents } from './money';
 import type { YearMonth } from './month';
 import { counted, plainText } from './text';
 
 export const BULK_TEXTS = {
-  title: 'Novos gastos',
+  title: 'Novo lançamento',
   keys: 'Teclado',
   keysHint:
-    'Enter segue por nome, valor e categoria e abre o próximo gasto; numa linha vazia, vai para o botão de lançar. Tab passa por todos os campos. As setas andam entre campos, linhas e botões. Na categoria, digite para achar ou aperte espaço para abrir a lista. Colar de uma planilha preenche várias linhas.',
+    'Enter segue por nome, valor e categoria e abre o próximo lançamento; numa linha vazia, vai para o botão de lançar. Tab passa por todos os campos. As setas andam entre campos, linhas e botões. Na categoria, digite para achar ou aperte espaço para abrir a lista. Colar de uma planilha preenche várias linhas.',
+  side: 'Tipo',
   name: 'Nome',
   amount: 'Valor',
   category: 'Categoria',
@@ -29,29 +32,43 @@ export const BULK_TEXTS = {
   paidWith: 'Pago com',
   statement: 'Compra depois do fechamento do cartão entra no mês seguinte.',
   removeRow: 'Remover linha',
-  addRow: 'Adicionar gasto',
+  addRow: 'Adicionar lançamento',
   addShort: 'Outro',
   plan: 'Parcelado leva o valor total. Já começou? Escreva 3/10 para lançar a partir da parcela 3.',
   save: 'Lançar',
   leaveHint: 'Fechar agora perde o que foi digitado.',
   leave: 'Descartar',
   stay: 'Continuar',
-  nothing: 'Preencha ao menos um gasto',
+  nothing: 'Preencha ao menos um lançamento',
   fix: 'Corrija as linhas marcadas',
   pickCategory: 'Escolher',
   blank: '–',
   row: (position: number) => `linha ${position}`,
-  full: `Até ${BULK_LIMITS.maxRows} gastos por vez`,
+  full: `Até ${BULK_LIMITS.maxRows} lançamentos por vez`,
 } as const;
+
+export type BulkSide = 'expense' | 'income';
+
+export const SIDE_OPTIONS: { value: BulkSide; label: string }[] = [
+  { value: 'expense', label: 'Gasto' },
+  { value: 'income', label: 'Entrada' },
+];
 
 export interface BulkRow extends ExpenseFormValues {
   key: string;
+  side: BulkSide;
+}
+
+interface SideTotal {
+  count: number;
+  cents: number;
 }
 
 export interface BulkBuild {
   entries: ExpenseFields[];
+  incomes: IncomeFields[];
   missing: Record<string, string>;
-  totalCents: number;
+  sides: Record<BulkSide, SideTotal>;
   filled: number;
   moved: boolean;
 }
@@ -63,6 +80,7 @@ export function emptyBulkRow(key: string, previous?: BulkRow): BulkRow {
     categoryId: previous?.categoryId ?? null,
     paidWithId: previous?.paidWithId ?? null,
     day: previous?.day ?? '',
+    side: previous?.side ?? 'expense',
     key,
   };
 }
@@ -136,16 +154,27 @@ export function buildBulk(
 ): BulkBuild {
   const build: BulkBuild = {
     entries: [],
+    incomes: [],
     missing: {},
-    totalCents: 0,
+    sides: {
+      expense: { count: 0, cents: 0 },
+      income: { count: 0, cents: 0 },
+    },
     filled: 0,
     moved: false,
   };
   for (const row of rows) {
     if (isBlankRow(row)) continue;
     build.filled += 1;
+    build.sides[row.side].count += 1;
+    build.sides[row.side].cents += parseCents(row.amount) ?? 0;
+    if (row.side === 'income') {
+      const built = buildIncome({ ...row, memberId: row.spentBy }, month);
+      if ('missing' in built) build.missing[row.key] = built.missing;
+      else build.incomes.push(built.fields);
+      continue;
+    }
     const built = buildExpense(withPlan(row), month, null, methods);
-    build.totalCents += parseCents(row.amount) ?? 0;
     if ('missing' in built) {
       build.missing[row.key] = built.missing;
     } else {
@@ -158,11 +187,41 @@ export function buildBulk(
 
 export function bulkStatus(build: BulkBuild): string | null {
   if (Object.keys(build.missing).length > 0) return BULK_TEXTS.fix;
-  return build.entries.length === 0 ? BULK_TEXTS.nothing : null;
+  return build.filled === 0 ? BULK_TEXTS.nothing : null;
 }
 
-export function bulkSummary(count: number): string {
-  return counted(count, 'gasto', 'gastos');
+const SIDE_NOUNS: Record<BulkSide, [string, string]> = {
+  expense: ['gasto', 'gastos'],
+  income: ['entrada', 'entradas'],
+};
+
+export const sideCount = (side: BulkSide, count: number): string =>
+  counted(count, ...SIDE_NOUNS[side]);
+
+export function bulkSummary(build: BulkBuild): string {
+  const [only, other] = usedSides(build);
+  return other || !only
+    ? counted(build.filled, 'lançamento', 'lançamentos')
+    : sideCount(only, build.sides[only].count);
+}
+
+export const bulkSaveLabel = (build: BulkBuild): string =>
+  build.filled > 0
+    ? `${BULK_TEXTS.save} ${bulkSummary(build)}`
+    : BULK_TEXTS.save;
+
+export const usedSides = ({ sides }: BulkBuild): BulkSide[] =>
+  SIDE_OPTIONS.map(({ value }) => value).filter(
+    (side) => sides[side].count > 0,
+  );
+
+export function bulkTotals(build: BulkBuild): string {
+  return usedSides(build)
+    .map(
+      (side) =>
+        `${sideCount(side, build.sides[side].count)} · ${formatCents(build.sides[side].cents)}`,
+    )
+    .join(' · ');
 }
 
 const isDay = (cell: string): boolean => {

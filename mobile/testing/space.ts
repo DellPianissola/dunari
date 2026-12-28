@@ -199,7 +199,7 @@ export function spaceValue(patch: Partial<SpaceValue> = {}): SpaceValue {
     removeExpense: jest.fn(),
     saveIncome: jest.fn(),
     removeIncome: jest.fn(),
-    addExpenses: jest.fn(),
+    addEntries: jest.fn(),
     saveGoal: jest.fn(),
     endGoal: jest.fn(),
     setGoalDone: jest.fn(),

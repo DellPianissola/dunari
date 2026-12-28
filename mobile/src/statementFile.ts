@@ -1,15 +1,8 @@
 import { File } from 'expo-file-system';
-import { decodeText } from '@dunari/core/lib/decodeText';
-import { STATEMENT_LIMITS } from '@dunari/core/lib/limits';
+import { type StatementFile, statementFile } from '@dunari/core/lib/statement';
 
-export type PickedStatement = { text: string } | { tooBig: true } | null;
-
-export async function pickStatement(): Promise<PickedStatement> {
+export async function pickStatement(): Promise<StatementFile | null> {
   const picked = await File.pickFileAsync().catch(() => null);
-  if (!picked) return { text: '' };
-  if (picked.canceled) return null;
-  const file = picked.result;
-  if (file.size > STATEMENT_LIMITS.maxBytes) return { tooBig: true };
-  const bytes = await file.arrayBuffer().catch(() => new ArrayBuffer(0));
-  return { text: decodeText(new Uint8Array(bytes)) };
+  if (!picked) return new Uint8Array(0);
+  return picked.canceled ? null : statementFile(picked.result);
 }

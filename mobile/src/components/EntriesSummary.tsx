@@ -1,5 +1,5 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { ENTRY_TEXTS } from '@dunari/core/lib/entryForms';
+import { BULK_TEXTS } from '@dunari/core/lib/bulkEntries';
 import { monthEntries, monthSummary } from '@dunari/core/lib/ledger';
 import { formatCents } from '@dunari/core/lib/money';
 import { monthName, type YearMonth } from '@dunari/core/lib/month';
@@ -42,7 +42,7 @@ export function EntriesSummary({ month, onAdd }: Props) {
       </View>
       <EntrySort />
       <RoundButton
-        label={ENTRY_TEXTS.newExpense}
+        label={BULK_TEXTS.title}
         icon="plus"
         filled
         onPress={onAdd}

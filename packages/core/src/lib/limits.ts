@@ -17,7 +17,8 @@ export const BULK_LIMITS = {
 
 export const STATEMENT_LIMITS = {
   maxBytes: 2 * 1024 * 1024,
-  extensions: ['.ofx', '.csv'],
+  maxInflatedBytes: 32 * 1024 * 1024,
+  extensions: ['.xlsx', '.ofx', '.csv'],
 } as const;
 
 export const GOAL_LIMITS = {

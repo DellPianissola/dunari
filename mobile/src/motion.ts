@@ -118,23 +118,45 @@ export function useGlide(
 
 export type Run<T> = T & { progress: Animated.Value };
 
-export function useRuns<T extends object>(easing: EasingFunction) {
-  const [runs, setRuns] = useState<Run<T>[]>([]);
-  const run = (what: T) => {
-    const progress = new Animated.Value(0);
-    setRuns((current) => [...current, { ...what, progress }]);
+interface Wave {
+  progress: Animated.Value;
+  easing: EasingFunction;
+  ended: (() => void)[];
+}
+
+let rising: Wave | null = null;
+
+// Runs asked in chained commits share one clock, or they drift apart by frames.
+function waveOf(easing: EasingFunction): Wave {
+  if (rising?.easing === easing) return rising;
+  const wave: Wave = { progress: new Animated.Value(0), easing, ended: [] };
+  rising = wave;
+  void Promise.resolve().then(() => {
+    if (rising === wave) rising = null;
     moves(MOTION.duration.slow);
-    Animated.timing(progress, {
+    Animated.timing(wave.progress, {
       toValue: 1,
       duration: MOTION.duration.slow,
       easing,
       useNativeDriver: true,
     }).start(({ finished }) => {
-      if (!finished) return;
+      if (finished) wave.ended.forEach((end) => end());
+    });
+  });
+  return wave;
+}
+
+export function useRuns<T extends object>(easing: EasingFunction) {
+  const [runs, setRuns] = useState<Run<T>[]>([]);
+  const run = (what: T) => {
+    const { progress, ended } = waveOf(easing);
+    setRuns((current) => [...current, { ...what, progress }]);
+    moves(MOTION.duration.slow);
+    ended.push(() =>
       setRuns((current) =>
         current.filter((item) => item.progress !== progress),
-      );
-    });
+      ),
+    );
   };
   return [runs, run] as const;
 }
