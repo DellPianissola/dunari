@@ -92,6 +92,7 @@ export const CATEGORY_ICONS = [
 ] as const;
 
 export const CATEGORY_NAME_MAX_LENGTH = 40;
+export const FALLBACK_CATEGORY = 'Outros';
 
 export type PaletteColor = (typeof CATEGORY_COLORS)[number];
 export type CategoryColor = PaletteColor | CustomColor;

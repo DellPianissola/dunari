@@ -817,6 +817,14 @@
     grid-row: span 2;
   }
 
+  .dunari-grid[data-layout='breakdown'][data-shared]:has([data-fit]) {
+    grid-template-rows: auto 1fr auto;
+  }
+
+  .dunari-grid[data-layout='breakdown'][data-shared] > :first-child {
+    grid-row: span 3;
+  }
+
   .dunari-grid[data-layout='breakdown'] .dunari-donut-row {
     flex: 1;
   }

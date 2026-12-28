@@ -69,6 +69,9 @@ describe('useRuns', () => {
     );
   }
 
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
   it('moves what was asked together on one clock', async () => {
     await render(<Pair />);
     await fireEvent.press(screen.getByText('separadas'));

@@ -56,8 +56,9 @@ medida. A marca aprovada existe só como PNG.
   Concluir ou Esc e volta pelo botão de ajuda ao lado da marca ou por "Ver o guia" no menu da
   conta. Ter visto fica no navegador, por conta (`localStorage`, só o id da conta). O app ainda
   não tem guia.
-- **Maiores gastos na web** (2026-12-26): a lista mostra quantos couberem ao lado do cartão de
-  categorias, nunca menos de cinco, e as linhas se esticam por igual para fechar a sobra. Os
+- **Maiores gastos na web** (2026-12-26): a lista aparece também no espaço compartilhado, entre
+  "Quem gastou" e as entradas (2026-12-28), e mostra quantos couberem ao lado do cartão de
+  categorias, nunca menos de cinco (uma, quando divide a coluna com "Quem gastou"), e as linhas se esticam por igual para fechar a sobra. Os
   cartões ao lado do saldo acumulado têm a mesma altura.
 - **Web**: Mantine com tema derivado dos tokens. **App**: `StyleSheet` com hook de tema.
 - **Gráficos** mostram os valores ao passar o mouse na web (2026-12-25).

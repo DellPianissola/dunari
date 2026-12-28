@@ -5,6 +5,7 @@ import {
   buildExpense,
   buildIncome,
   dayLabel,
+  dayOptions,
   emptyExpenseForm,
   expenseFormOf,
   type ExpenseFormValues,
@@ -433,6 +434,22 @@ describe('entry forms', () => {
     expect(amountLabel('ONE_OFF')).toBe('Valor');
     expect(amountLabel('INSTALLMENT')).toBe('Valor total');
     expect(amountLabel('RECURRING')).toBe('Valor por mês');
+  });
+
+  it('offer the days of the month for a single expense, and every day for one that repeats', () => {
+    const days = (...asked: Parameters<typeof dayOptions>) =>
+      dayOptions(...asked).map(({ value }) => value);
+    expect(dayOptions('2026-02', 'ONE_OFF', '')[0]).toEqual({
+      value: '1',
+      label: '1',
+    });
+    expect(days('2026-02', 'ONE_OFF', '').at(-1)).toBe('28');
+    expect(days('2028-02', 'ONE_OFF', '').at(-1)).toBe('29');
+    expect(days('2026-12', 'ONE_OFF', '')).toHaveLength(31);
+    expect(days('2026-02', 'RECURRING', '').at(-1)).toBe('31');
+    expect(days('2026-02', 'INSTALLMENT', '').at(-1)).toBe('31');
+    expect(days('2026-02', 'ONE_OFF', '30').at(-1)).toBe('30');
+    expect(days('2026-02', 'ONE_OFF', '99').at(-1)).toBe('31');
   });
 
   it('build an income', () => {

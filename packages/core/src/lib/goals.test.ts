@@ -140,16 +140,26 @@ describe('leftAfterGoals', () => {
     '2026-03',
   );
 
-  it('takes what was set aside, not what was planned, from the balance', () => {
-    expect(leftAfterGoals(400000, rows)).toBe(350000);
-    expect(leftAfterGoals(10000, rows)).toBe(-40000);
+  it('takes what was planned from the balance, saved or not', () => {
+    expect(leftAfterGoals(400000, rows)).toBe(250000);
+    expect(leftAfterGoals(10000, rows)).toBe(-140000);
     expect(leftAfterGoals(100000, [])).toBe(100000);
   });
 
+  it('takes what was saved when it went past the plan', () => {
+    const over = monthGoals(
+      [goal({ id: 'invest', fixedCents: 100000 })],
+      [contribution({ goalId: 'invest', amountCents: 130000 })],
+      [],
+      '2026-03',
+    );
+    expect(leftAfterGoals(400000, over)).toBe(270000);
+  });
+
   it('says how much the goals of the month take', () => {
-    expect(goalsCaption(rows)).toBe('R$\u00a0500,00 guardados em 2 metas');
+    expect(goalsCaption(rows)).toBe('R$\u00a01.500,00 reservados para 2 metas');
     expect(goalsCaption(rows.slice(0, 1))).toBe(
-      'R$\u00a0500,00 guardados em 1 meta',
+      'R$\u00a0500,00 reservados para 1 meta',
     );
     expect(goalsCaption([])).toBe('Nenhuma meta neste mês');
   });
@@ -376,7 +386,7 @@ describe('goalsOfMonth', () => {
     expect(view.rows.map((row) => row.targetCents)).toEqual([90000]);
     expect(view.totals.doneCents).toBe(20000);
     expect(view.incomeCents).toBe(400000);
-    expect(view.leftCents).toBe(380000);
+    expect(view.leftCents).toBe(310000);
   });
 
   it('leaves the whole balance in a month without goals', () => {

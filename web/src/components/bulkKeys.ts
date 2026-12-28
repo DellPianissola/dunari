@@ -2,7 +2,6 @@ import type { KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 
 const COLUMNS = [
-  'side',
   'name',
   'amount',
   'category',

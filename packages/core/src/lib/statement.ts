@@ -10,12 +10,13 @@ import {
   SIDE_OPTIONS,
   sideCount,
 } from './bulkEntries';
-import { offeredCategories } from './categories';
+import { FALLBACK_CATEGORY, offeredCategories } from './categories';
 import { monthEntries, monthIncomes } from './ledger';
 import { DAY_MS } from '../constants';
 import { decodeText } from './decodeText';
 import { BULK_LIMITS, LEDGER_LIMITS, STATEMENT_LIMITS } from './limits';
-import { formatAmount } from './money';
+import { wholeNumber } from './entryForms';
+import { formatAmount, parseCents } from './money';
 import {
   addMonths,
   lastDay,
@@ -29,7 +30,7 @@ import { isZip, readWorkbook, WORKBOOK_LIMITS } from './workbook';
 
 export const STATEMENT_TEXTS = {
   open: 'Importar extrato',
-  hint: 'Arquivo Excel (.xlsx), OFX ou CSV do banco ou do cartão. Ele é lido aqui e não sai do aparelho. Só entram os gastos e as entradas do mês aberto, para você revisar antes de lançar.',
+  hint: 'Arquivo Excel (.xlsx), OFX ou CSV do banco ou do cartão. Ele é lido aqui e não sai do aparelho. Os gastos e as entradas entram para você revisar antes de lançar, cada um no mês da própria data.',
   unreadable:
     'Não achei uma tabela com data e valor nesse arquivo. Exporte o extrato do banco em Excel (.xlsx), OFX ou CSV.',
   pdf: 'PDF não é lido. Exporte o extrato do banco em Excel (.xlsx), OFX ou CSV.',
@@ -312,7 +313,7 @@ export async function readStatementFile(
 
 export interface StatementLeft {
   unread: number;
-  otherMonth: number;
+  typed: number;
   repeated: number;
   over: number;
 }
@@ -325,6 +326,43 @@ interface RowsInput {
   room: number;
   newKey: () => string;
   previous?: BulkRow;
+  typed?: BulkRow[];
+}
+
+const MIN_MATCH = 3;
+
+const holds = (text: string, part: string) =>
+  part.length >= MIN_MATCH && ` ${text} `.includes(` ${part} `);
+
+const longest = <T extends { text: string }>(found: T[]): T | undefined =>
+  found.reduce<T | undefined>(
+    (best, item) =>
+      best && best.text.length >= item.text.length ? best : item,
+    undefined,
+  );
+
+interface Named {
+  id: string;
+  text: string;
+}
+
+function categoryGuess(known: Map<string, string>, offered: CategoryView[]) {
+  const past: Named[] = [...known].map(([text, id]) => ({ id, text }));
+  const named: Named[] = offered.map(({ id, name }) => ({
+    id,
+    text: plainText(name),
+  }));
+  const fallback =
+    named.find(({ text }) => text === plainText(FALLBACK_CATEGORY))?.id ?? null;
+  return (name: string): string | null => {
+    const text = plainText(name);
+    return (
+      known.get(text) ??
+      longest(past.filter((item) => holds(text, item.text)))?.id ??
+      longest(named.filter((item) => holds(text, item.text)))?.id ??
+      fallback
+    );
+  };
 }
 
 const latestFirst = (a: ExpenseView, b: ExpenseView) =>
@@ -344,10 +382,29 @@ function launchedIn(expenses: ExpenseView[], month: YearMonth): Set<string> {
 
 export function statementRows(
   { lines, unread }: Statement,
-  { month, categories, expenses, incomes, room, newKey, previous }: RowsInput,
+  {
+    month,
+    categories,
+    expenses,
+    incomes,
+    room,
+    newKey,
+    previous,
+    typed = [],
+  }: RowsInput,
 ): { rows: BulkRow[]; left: StatementLeft } {
-  const offered = new Set(
-    offeredCategories(categories, null).map(({ id }) => id),
+  const listed = offeredCategories(categories, null);
+  const offered = new Set(listed.map(({ id }) => id));
+  const inGrid = new Set(
+    typed.map((row) =>
+      [
+        row.month ?? month,
+        row.side,
+        plainText(row.name),
+        parseCents(row.amount),
+        row.side === 'expense' ? (wholeNumber(row.day) ?? '') : '',
+      ].join('|'),
+    ),
   );
   const known = new Map<string, string>();
   for (const expense of [...expenses].sort(latestFirst)) {
@@ -360,38 +417,57 @@ export function statementRows(
       known.set(name, expense.categoryId);
     }
   }
-  const launched = launchedIn(expenses, month);
-  const received = new Set(
-    monthIncomes(incomes, month).map(({ name, amountCents }) =>
-      [plainText(name), amountCents].join('|'),
-    ),
-  );
-  const inMonth = lines.filter((found) => found.month === month);
-  const found = inMonth.map(({ memo, cents, day }) => ({
+  const seen = new Map<
+    YearMonth,
+    { launched: Set<string>; got: Set<string> }
+  >();
+  const seenIn = (own: YearMonth) => {
+    const kept = seen.get(own) ?? {
+      launched: launchedIn(expenses, own),
+      got: new Set(
+        monthIncomes(incomes, own).map(({ name, amountCents }) =>
+          [plainText(name), amountCents].join('|'),
+        ),
+      ),
+    };
+    seen.set(own, kept);
+    return kept;
+  };
+  const found = lines.map(({ memo, cents, day, month: own }) => ({
+    own,
     side: cents < 0 ? ('expense' as const) : ('income' as const),
     name: memo.slice(0, LEDGER_LIMITS.nameMaxLength).trim(),
     cents: Math.abs(cents),
     day,
   }));
-  const fresh = found.filter(({ side, name, cents, day }) =>
-    side === 'income'
-      ? !received.has([plainText(name), cents].join('|'))
-      : !launched.has([plainText(name), cents, day].join('|')),
+  const offGrid = found.filter(
+    ({ own, side, name, cents, day }) =>
+      !inGrid.has(
+        [own, side, plainText(name), cents, side === 'expense' ? day : ''].join(
+          '|',
+        ),
+      ),
   );
+  const fresh = offGrid.filter(({ own, side, name, cents, day }) =>
+    side === 'income'
+      ? !seenIn(own).got.has([plainText(name), cents].join('|'))
+      : !seenIn(own).launched.has([plainText(name), cents, day].join('|')),
+  );
+  const categoryOf = categoryGuess(known, listed);
   return {
-    rows: fresh.slice(0, room).map(({ side, name, cents, day }) => ({
+    rows: fresh.slice(0, room).map(({ own, side, name, cents, day }) => ({
       ...emptyBulkRow(newKey(), previous),
+      ...(own === month ? {} : { month: own }),
       side,
       name,
       amount: formatAmount(cents),
       day: String(day),
-      categoryId:
-        side === 'expense' ? (known.get(plainText(name)) ?? null) : null,
+      categoryId: side === 'expense' ? categoryOf(name) : null,
     })),
     left: {
       unread,
-      otherMonth: lines.length - inMonth.length,
-      repeated: found.length - fresh.length,
+      typed: found.length - offGrid.length,
+      repeated: offGrid.length - fresh.length,
       over: Math.max(0, fresh.length - room),
     },
   };
@@ -412,14 +488,16 @@ export function statementSummary(
       : `${sides.map(({ side, count }) => sideCount(side, count)).join(' e ')} do extrato.`;
   const out = [
     left.unread > 0 ? `${left.unread} que não deu para ler` : null,
-    left.otherMonth > 0 ? `${left.otherMonth} de outro mês` : null,
+    left.typed > 0 ? `${left.typed} já na grade` : null,
     left.repeated > 0
       ? `${left.repeated} já ${left.repeated === 1 ? 'lançado' : 'lançados'}`
       : null,
     left.over > 0 ? `${left.over} além do limite da grade` : null,
   ].filter(Boolean);
+  const away = rows.filter((row) => row.month).length;
   return [
     came,
+    away > 0 ? `${away} ${away === 1 ? 'vai' : 'vão'} para outro mês.` : null,
     out.length > 0 ? `De fora: ${out.join(', ')}.` : null,
     flipped && rows.length > 0 ? STATEMENT_TEXTS.flipped : null,
   ]
@@ -444,6 +522,7 @@ export async function importStatement(
     ...input,
     room: BULK_LIMITS.maxRows - filled.length,
     previous: rows.at(-1),
+    typed: filled,
   });
   return {
     rows: found.rows.length > 0 ? [...filled, ...found.rows] : null,

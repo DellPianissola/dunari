@@ -5,7 +5,7 @@ import { entryDay, entryDetails } from '@dunari/core/lib/ledger';
 import { formatCents } from '@dunari/core/lib/money';
 import type { YearMonth } from '@dunari/core/lib/month';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
-import { FONT_SIZE, RADIUS, SPACING, useTheme } from '../theme/theme';
+import { BORDER_WIDTH, FONT_SIZE, SPACING, useTheme } from '../theme/theme';
 import { ExpenseRow } from './ExpenseRow';
 import { Flow } from './Flow';
 import { Fold } from './Fold';
@@ -14,6 +14,7 @@ import { FoldHeading } from './FoldHeading';
 interface Props {
   group: EntryGroup;
   titled: boolean;
+  first: boolean;
   folded: boolean;
   onToggle: () => void;
   month: YearMonth;
@@ -23,6 +24,7 @@ interface Props {
 export function ExpenseGroup({
   group,
   titled,
+  first,
   folded,
   onToggle,
   month,
@@ -38,10 +40,15 @@ export function ExpenseGroup({
       {titled ? (
         <FoldHeading
           title={group.label}
+          titleColor={colors.muted}
           aside={formatCents(group.cents)}
+          asideColor={colors.accent}
           open={open}
           onToggle={onToggle}
-          style={[styles.heading, { backgroundColor: colors.surfaceRaised }]}
+          style={[
+            styles.heading,
+            first ? null : [styles.apart, { borderTopColor: colors.border }],
+          ]}
           textStyle={styles.text}
         />
       ) : null}
@@ -68,9 +75,11 @@ export function ExpenseGroup({
 const styles = StyleSheet.create({
   heading: {
     marginTop: SPACING[3],
-    marginBottom: SPACING[1],
-    paddingHorizontal: SPACING[4],
-    borderRadius: RADIUS.control,
+  },
+  apart: {
+    marginTop: SPACING[5],
+    paddingTop: SPACING[4],
+    borderTopWidth: BORDER_WIDTH,
   },
   text: {
     fontSize: FONT_SIZE.body,

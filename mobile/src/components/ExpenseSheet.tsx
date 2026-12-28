@@ -68,6 +68,7 @@ function ExpenseForm({ expense, month, draft, onCreate, onClose }: FormProps) {
     >
       <ExpenseFields
         values={values}
+        month={month}
         set={set}
         expense={expense}
         onCreate={(kind, patch) =>

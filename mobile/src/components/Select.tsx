@@ -26,11 +26,15 @@ import { useLayerHost, type ViewRef } from './layer';
 import { Menu } from './Menu';
 import { Option, type SelectOption } from './Option';
 
+export const DAY_COLUMNS = 7;
+
 interface FieldProps<T extends string> {
   label: string;
   options: SelectOption<T>[];
   placeholder?: string;
   grid?: boolean;
+  columns?: number;
+  none?: SelectOption<T>;
   bare?: boolean;
 }
 
@@ -45,6 +49,8 @@ function Dropdown<T extends string>({
   options,
   placeholder = APP_TEXTS.choose,
   grid = false,
+  columns,
+  none,
   bare = false,
   many,
   chosen,
@@ -63,10 +69,27 @@ function Dropdown<T extends string>({
     [still],
   );
   const gone = useCallback(() => setPhase('closed'), []);
-  const picked = options.filter((option) => chosen.includes(option.value));
+  const cells = grid || columns !== undefined;
+  const all = none ? [none, ...options] : options;
+  const picked = all.filter((option) => chosen.includes(option.value));
   const text = picked.map((option) => option.label).join(', ');
   const [first] = picked;
-  const start = first ?? options[0];
+  const start = first ?? all[0];
+  const choice = (option: SelectOption<T>, asCell: boolean) => (
+    <Option
+      key={option.value}
+      ref={option === start ? landing : undefined}
+      option={option}
+      many={many}
+      grid={asCell}
+      checked={chosen.includes(option.value)}
+      onPress={() => {
+        const again = none && !many && chosen.includes(option.value);
+        onPick(again ? none.value : option.value);
+        if (!many) close();
+      }}
+    />
+  );
   const icon = picked.length === 1 ? first.icon : undefined;
 
   const menu: ReactNode = shown ? (
@@ -77,24 +100,22 @@ function Dropdown<T extends string>({
       room={room}
       landing={landing}
       leaving={!open}
+      minWidth={
+        columns === undefined ? undefined : TOUCH_MIN * columns + SPACING[4]
+      }
       onDismiss={close}
       onGone={gone}
     >
-      <View style={grid ? styles.grid : undefined}>
-        {options.map((option) => (
-          <Option
-            key={option.value}
-            ref={option === start ? landing : undefined}
-            option={option}
-            many={many}
-            grid={grid}
-            checked={chosen.includes(option.value)}
-            onPress={() => {
-              onPick(option.value);
-              if (!many) close();
-            }}
-          />
-        ))}
+      {none ? choice(none, false) : null}
+      <View
+        style={[
+          cells ? styles.grid : undefined,
+          columns === undefined
+            ? undefined
+            : [styles.columns, { width: TOUCH_MIN * columns }],
+        ]}
+      >
+        {options.map((option) => choice(option, cells))}
       </View>
     </Menu>
   ) : null;
@@ -204,5 +225,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     justifyContent: 'center',
+  },
+  columns: {
+    alignSelf: 'center',
+    justifyContent: 'flex-start',
   },
 });

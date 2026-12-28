@@ -60,6 +60,10 @@ html {
   gap: var(--dunari-space-1);
 }
 
+.dunari-day-grid-fit :has(> .dunari-select-option) {
+  grid-template-columns: repeat(7, var(--dunari-touch-min));
+}
+
 .dunari-day-grid .dunari-select-option {
   justify-content: center;
   padding: 0;

@@ -29,6 +29,7 @@ export function IncomeList({ month, onEdit }: Props) {
     <Card
       title={SCREEN_TEXTS.monthIncomes}
       aside={rows.length > 0 ? formatCents(total) : undefined}
+      asideColor={colors.positive}
     >
       <Rows
         order={month}

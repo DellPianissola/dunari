@@ -3,6 +3,7 @@ import type { ExpenseView } from '@dunari/core/api/spaces';
 import { type EntryGroup, entryGroups } from '@dunari/core/lib/entryGroups';
 import { emptyText } from '@dunari/core/lib/filters';
 import { toggled } from '@dunari/core/lib/lists';
+import { formatCents } from '@dunari/core/lib/money';
 import type { YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import {
@@ -10,6 +11,7 @@ import {
   useLedgerFilter,
 } from '@dunari/core/sync/ledgerFilter';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { useTheme } from '../theme/theme';
 import { Card, MutedLine } from './Card';
 import { ExpenseGroup } from './ExpenseGroup';
 import { Rows } from './Rows';
@@ -23,6 +25,7 @@ export function ExpenseList({ month, onEdit }: Props) {
   const { expenses, categories, filtering } = useFilteredSpace();
   const order = useDeferredValue(useLedgerFilter().order);
   const { expenses: all } = useSpace();
+  const { colors } = useTheme();
   const [folded, setFolded] = useState<EntryGroup['kind'][]>([]);
   const groups = entryGroups({
     shown: expenses,
@@ -31,18 +34,24 @@ export function ExpenseList({ month, onEdit }: Props) {
     order,
     categories,
   });
+  const total = groups.reduce((sum, { cents }) => sum + cents, 0);
 
   return (
-    <Card title={SCREEN_TEXTS.entriesOfMonth}>
+    <Card
+      title={SCREEN_TEXTS.entriesOfMonth}
+      aside={groups.length > 0 ? formatCents(total) : undefined}
+      asideColor={colors.accent}
+    >
       <Rows
         order={month}
         empty={<MutedLine text={emptyText('expenses', filtering)} />}
       >
-        {groups.map((group) => (
+        {groups.map((group, index) => (
           <ExpenseGroup
             key={group.kind}
             group={group}
             titled={groups.length > 1}
+            first={index === 0}
             folded={folded.includes(group.kind)}
             onToggle={() => setFolded(toggled(folded, group.kind))}
             month={month}

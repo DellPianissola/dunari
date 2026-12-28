@@ -6,12 +6,13 @@ import { offeredCategories } from '@dunari/core/lib/categories';
 import {
   amountLabel,
   asksFirstInstallment,
-  dayLabel,
+  dayOptions,
   ENTRY_TEXTS,
   type ExpenseFormValues,
   KIND_OPTIONS,
 } from '@dunari/core/lib/entryForms';
 import { isShared, spenderOptions } from '@dunari/core/lib/ledger';
+import type { YearMonth } from '@dunari/core/lib/month';
 import {
   closesStatement,
   NOT_SET,
@@ -26,11 +27,12 @@ import { AmountField, NameField } from './EntrySheet';
 import { FieldCell, FieldRow } from './FieldRow';
 import { Flow } from './Flow';
 import { useCreateOption } from './QuickCreate';
-import { Select } from './Select';
+import { DAY_COLUMNS, Select } from './Select';
 import { TextField, type TextFieldRef } from './TextField';
 
 interface Props {
   values: ExpenseFormValues;
+  month: YearMonth;
   set: (patch: Partial<ExpenseFormValues>) => void;
   expense: ExpenseView | null;
   autoFocus?: boolean;
@@ -42,6 +44,7 @@ interface Props {
 
 export function ExpenseFields({
   values,
+  month,
   set,
   expense,
   autoFocus,
@@ -115,17 +118,17 @@ export function ExpenseFields({
             />
           </FieldCell>
           <FieldCell>
-            <TextField
+            <Select
               label={
                 closesStatement(paymentMethods, values.paidWithId)
                   ? PAYMENT_TEXTS.purchaseDay
                   : BULK_TEXTS.day
               }
-              accessibilityLabel={dayLabel(paymentMethods, values.paidWithId)}
-              value={values.day}
-              onChangeText={(day) => set({ day })}
-              placeholder={ENTRY_TEXTS.optional}
-              keyboardType="number-pad"
+              columns={DAY_COLUMNS}
+              none={{ value: '', label: ENTRY_TEXTS.noDay }}
+              options={dayOptions(month, values.kind, values.day)}
+              value={values.day.trim()}
+              onChange={(day) => set({ day })}
             />
           </FieldCell>
         </FieldRow>

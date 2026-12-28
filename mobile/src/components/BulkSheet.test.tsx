@@ -1,4 +1,5 @@
-import { fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen } from '@testing-library/react-native';
+import { CONFIRM_WINDOW_MS } from '@dunari/core/constants';
 import { STATEMENT_TEXTS } from '@dunari/core/lib/statement';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { renderScreen } from '../../testing/render';
@@ -182,24 +183,29 @@ describe('BulkSheet', () => {
 
     expect(
       screen.getByText(
-        '2 gastos e 1 entrada do extrato. De fora: 1 de outro mês.',
+        '3 gastos e 1 entrada do extrato. 1 vai para outro mês.',
       ),
     ).toBeOnTheScreen();
+    expect(
+      button('Mes passado, Gasto, R$ 9,90, Novembro 2026'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('NOV')).toBeOnTheScreen();
     expect(button('Feira, Gasto, R$ 50,00')).toBeOnTheScreen();
     expect(button('Padaria, Gasto, R$ 40,00')).toBeOnTheScreen();
     expect(button('Salario, Entrada, R$ 3.000,00')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Nome').props.value).toBe('Mercado Bom');
-    expect(screen.getByLabelText('Nome').props.autoFocus).toBe(false);
+    expect(button('Mercado Bom, Gasto, R$ 152,30')).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Nome')).toBeNull();
     expect(
-      screen.getByText('3 gastos · R$ 242,30 · 1 entrada · R$ 3.000,00'),
+      screen.getByText('4 gastos · R$ 252,20 · 1 entrada · R$ 3.000,00'),
     ).toBeOnTheScreen();
 
-    await fireEvent.press(button('Lançar 4 lançamentos'));
+    await fireEvent.press(button('Lançar 5 lançamentos'));
     expect(space.addEntries).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Nome').props.value).toBe('Padaria');
     await choose('Categoria', 'Mercado');
-    await fireEvent.press(screen.getByRole('button', { name: /^Padaria/ }));
+    await fireEvent.press(button('Mes passado, Gasto, R$ 9,90, Novembro 2026'));
     await choose('Categoria', 'Mercado');
-    await fireEvent.press(button('Lançar 4 lançamentos'));
+    await fireEvent.press(button('Lançar 5 lançamentos'));
 
     expect(space.addEntries).toHaveBeenCalledWith(
       [
@@ -212,6 +218,11 @@ describe('BulkSheet', () => {
           startMonth: '2026-12',
         }),
         expect.objectContaining({ name: 'Padaria', totalCents: 4000, day: 7 }),
+        expect.objectContaining({
+          name: 'Mes passado',
+          day: 3,
+          startMonth: '2026-11',
+        }),
       ],
       [
         {
@@ -248,16 +259,17 @@ describe('BulkSheet', () => {
   it('keeps what the statement said while a category is created', async () => {
     jest.mocked(space.saveCategory).mockReturnValue('pet');
     await bring(file(STATEMENT));
+    await fireEvent.press(button('Padaria, Gasto, R$ 40,00'));
     await choose('Categoria', 'Adicionar categoria');
     await fireEvent.changeText(screen.getByLabelText('Nome'), 'Pet');
     await fireEvent.press(button('Salvar categoria'));
 
     expect(
       screen.getByText(
-        '2 gastos e 1 entrada do extrato. De fora: 1 de outro mês.',
+        '3 gastos e 1 entrada do extrato. 1 vai para outro mês.',
       ),
     ).toBeOnTheScreen();
-    expect(screen.getByLabelText('Nome').props.value).toBe('Mercado Bom');
+    expect(screen.getByLabelText('Nome').props.value).toBe('Padaria');
   });
 
   it('launches an income from a line of that type, with no category asked', async () => {
@@ -284,6 +296,9 @@ describe('BulkSheet', () => {
     await fireEvent.press(button('Adicionar lançamento'));
     await fill('10', 'Engano');
     await fireEvent.press(button('Remover linha, linha 2'));
+    expect(screen.getByText('Excluir?')).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('Engano')).toBeOnTheScreen();
+    await fireEvent.press(button('Confirmar exclusão, linha 2'));
 
     expect(screen.queryByDisplayValue('Engano')).toBeNull();
     expect(screen.getByLabelText('Nome').props.value).toBe('Feira');
@@ -302,6 +317,39 @@ describe('BulkSheet', () => {
     expect(button('Lançar 2 gastos')).toBeEnabled();
   });
 
+  it('forgets the asked removal when the line is folded', async () => {
+    await fill('50', 'Feira');
+    await fireEvent.press(button('Adicionar lançamento'));
+    await fill('10', 'Pão');
+    await fireEvent.press(button('Remover linha, linha 2'));
+    await fireEvent.press(button('Pão, Gasto, R$ 10,00'));
+
+    expect(screen.queryByText('Excluir?')).toBeNull();
+    expect(button('Remover linha, linha 2')).toBeOnTheScreen();
+    expect(button('Lançar 2 gastos')).toBeEnabled();
+  });
+
+  it('forgets the asked removal after a while', async () => {
+    await fill('50', 'Feira');
+    await fireEvent.press(button('Adicionar lançamento'));
+    await fill('10', 'Pão');
+    jest.useFakeTimers();
+    await fireEvent.press(button('Remover linha, linha 2'));
+    await act(async () => {
+      await jest.advanceTimersByTimeAsync(CONFIRM_WINDOW_MS);
+    });
+    jest.useRealTimers();
+
+    expect(screen.queryByText('Excluir?')).toBeNull();
+  });
+
+  it('shows the month of the only line when it is of another month', async () => {
+    await bring(file(transaction('20261103', '-9.90', 'Mes passado')));
+
+    expect(screen.getByText('Novembro 2026')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Nome').props.value).toBe('Mes passado');
+  });
+
   it('opens no other line when one of many is removed', async () => {
     await fill('50', 'Feira');
     await fireEvent.press(button('Adicionar lançamento'));
@@ -309,6 +357,7 @@ describe('BulkSheet', () => {
     await fireEvent.press(button('Adicionar lançamento'));
     await fill('5', 'Engano');
     await fireEvent.press(button('Remover linha, linha 3'));
+    await fireEvent.press(button('Confirmar exclusão, linha 3'));
 
     expect(screen.queryByLabelText('Nome')).toBeNull();
     expect(button('Lançar 2 gastos')).toBeEnabled();

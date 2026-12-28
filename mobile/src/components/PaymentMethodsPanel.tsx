@@ -23,7 +23,7 @@ import { ColorField } from './ColorField';
 import { EntryForm, useFormValues } from './EntrySheet';
 import { Explained } from './Explained';
 import { ManageList } from './ManageList';
-import { Select } from './Select';
+import { DAY_COLUMNS, Select } from './Select';
 import { TextField } from './TextField';
 
 function MethodDot({ method }: { method: PaymentMethodView }) {
@@ -88,10 +88,9 @@ export function MethodForm({ target: method, onSaved, onDone }: FormProps) {
         <Select
           bare
           label={PAYMENT_TEXTS.closingDay}
-          options={[
-            { value: NOT_SET, label: PAYMENT_TEXTS.noClosingDay },
-            ...closingDayOptions(),
-          ]}
+          columns={DAY_COLUMNS}
+          none={{ value: NOT_SET, label: PAYMENT_TEXTS.noClosingDay }}
+          options={closingDayOptions()}
           value={values.closingDay}
           onChange={(closingDay) => set({ closingDay })}
         />

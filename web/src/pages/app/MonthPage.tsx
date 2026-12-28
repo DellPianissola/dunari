@@ -44,6 +44,8 @@ import { IncomesCard } from './IncomesCard';
 import { MonthHeader, type PeriodProps } from './MonthHeader';
 import { useMonthView } from './useMonthView';
 
+const BIGGEST_BESIDE_MEMBERS = 1;
+
 export function MonthPage({ month, onMonth }: PeriodProps) {
   const {
     space,
@@ -66,7 +68,10 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
   } = useMonthView(month);
   const opening = useEntryTarget<never>();
   const { openExpense, openIncome, modal } = useEntryModal(month);
-  const biggest = useFit<HTMLUListElement>(BIGGEST_ENTRIES, entries.length);
+  const biggest = useFit<HTMLUListElement>(
+    isShared(space) ? BIGGEST_BESIDE_MEMBERS : BIGGEST_ENTRIES,
+    entries.length,
+  );
 
   return (
     <>
@@ -182,7 +187,11 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
           />
         </div>
 
-        <div className="dunari-grid" data-layout="breakdown">
+        <div
+          className="dunari-grid"
+          data-layout="breakdown"
+          data-shared={isShared(space) ? '' : undefined}
+        >
           <Card title={SCREEN_TEXTS.byCategory}>
             {categoryRows.length ? (
               <div className="dunari-donut-row">
@@ -202,43 +211,45 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
             )}
           </Card>
 
-          <Card
-            title={
-              isShared(space) ? SCREEN_TEXTS.byMember : SCREEN_TEXTS.biggest
-            }
-          >
-            {!isShared(space) ? (
-              <MotionList
-                className="dunari-rows"
-                order={month}
-                empty={emptyText('expenses', filtering)}
-                fit={biggest}
-              >
-                {biggestEntries(entries, biggest.count).map((entry) => (
-                  <li key={entry.expense.id}>
-                    <button
-                      type="button"
-                      onClick={() => openExpense(entry.expense)}
-                    >
-                      <span>
-                        <strong>{entry.expense.name}</strong>
-                        <small>{entryCaption(entry)}</small>
-                      </span>
-                      <span className="dunari-figure">
-                        {formatCents(entry.cents)}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </MotionList>
-            ) : entries.length === 0 ? (
-              <p className="dunari-empty">{emptyText('expenses', filtering)}</p>
-            ) : (
-              <>
-                <StackedBar slices={memberRows} />
-                <Legend rows={memberRows} />
-              </>
-            )}
+          {isShared(space) && (
+            <Card title={SCREEN_TEXTS.byMember}>
+              {entries.length === 0 ? (
+                <p className="dunari-empty">
+                  {emptyText('expenses', filtering)}
+                </p>
+              ) : (
+                <>
+                  <StackedBar slices={memberRows} />
+                  <Legend rows={memberRows} />
+                </>
+              )}
+            </Card>
+          )}
+
+          <Card title={SCREEN_TEXTS.biggest}>
+            <MotionList
+              className="dunari-rows"
+              order={month}
+              empty={emptyText('expenses', filtering)}
+              fit={biggest}
+            >
+              {biggestEntries(entries, biggest.count).map((entry) => (
+                <li key={entry.expense.id}>
+                  <button
+                    type="button"
+                    onClick={() => openExpense(entry.expense)}
+                  >
+                    <span>
+                      <strong>{entry.expense.name}</strong>
+                      <small>{entryCaption(entry)}</small>
+                    </span>
+                    <span className="dunari-figure">
+                      {formatCents(entry.cents)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </MotionList>
           </Card>
 
           <IncomesCard

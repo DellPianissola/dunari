@@ -61,7 +61,7 @@ describe('GoalsScreen', () => {
     expect(screen.getByLabelText('Planejado, R$ 1.150,00')).toBeOnTheScreen();
     expect(screen.getByLabelText('Guardado, R$ 300,00')).toBeOnTheScreen();
     expect(
-      screen.getByLabelText('Sobra depois das metas, R$ 4.030,00'),
+      screen.getByLabelText('Sobra depois das metas, R$ 3.180,00'),
     ).toBeOnTheScreen();
     expect(screen.getByText('Metas do mês')).toBeOnTheScreen();
     expect(screen.getAllByText('26%')).toHaveLength(2);

@@ -22,7 +22,9 @@ especificação.
 - Cada meta vale **só no mês em que nasce** (o padrão), **até um mês** escolhido ou **todo mês**:
   `startMonth` e `endMonth` opcional.
 - **Toda meta é "se der"**: é intenção, não dívida. A tela mostra o planejado e o percentual, sem
-  dizer quanto falta, e da sobra sai só o que foi guardado.
+  dizer quanto falta. **Da sobra sai o planejado** (2026-12-28, a pedido do dono), guardado ou
+  não: a sobra conta com a meta desde o começo do mês. Onde o guardado passou do planejado, sai
+  o guardado.
 - O valor do mês é **fixo + parte das entradas**: `fixedCents` mais `percentBps` (pontos-base,
   0 a 10000) da soma das entradas do mês. Vale um, o outro ou os dois; pelo menos um é maior
   que zero. A parte das entradas arredonda para o centavo mais próximo, em conta de inteiros.
@@ -40,7 +42,7 @@ especificação.
   Há **um valor por meta e mês**: o servidor enterra o anterior quando chega outro, então dois
   aparelhos offline não somam em dobro. Guardado em mês fora da vigência da meta é recusado.
 - Planejado, guardado, percentual coberto e "sobra depois das metas" (saldo do mês menos o
-  guardado) são derivados no cliente. No total do mês,
+  planejado de cada meta, ou o guardado nela quando é maior) são derivados no cliente. No total do mês,
   o que passou do valor numa meta não cobre a falta de outra.
 - A Visão mensal mostra o saldo do mês (antes das metas) e, ao lado, a sobra depois das metas.
   Filtro de lançamentos não muda o valor das metas nem a sobra: ela usa o saldo inteiro.

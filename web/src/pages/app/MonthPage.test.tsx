@@ -117,7 +117,7 @@ describe('MonthPage', () => {
     ).toHaveTextContent('R$ 1.050,00');
   });
 
-  it('shows what is left before and after what was set aside', () => {
+  it('shows what is left before and after what the goals plan', () => {
     show({
       goals: [
         goal({ fixedCents: 20000 }),
@@ -130,8 +130,8 @@ describe('MonthPage', () => {
     const after = stat('Sobra depois das metas');
     expect(before).toHaveTextContent('R$ 850,00');
     expect(before).toHaveTextContent('Antes das metas');
-    expect(after).toHaveTextContent('R$ 750,00');
-    expect(after).toHaveTextContent('R$ 100,00 guardados em 2 metas');
+    expect(after).toHaveTextContent('R$ 350,00');
+    expect(after).toHaveTextContent('R$ 500,00 reservados para 2 metas');
   });
 
   it('takes the goals from the whole balance while the ledger is filtered', () => {
@@ -144,7 +144,7 @@ describe('MonthPage', () => {
     showOnlyMarket();
 
     expect(stat('Saldo do mês')).not.toHaveTextContent('R$ 850,00');
-    expect(stat('Sobra depois das metas')).toHaveTextContent('R$ 650,00');
+    expect(stat('Sobra depois das metas')).toHaveTextContent('R$ 350,00');
   });
 
   it('keeps the balance when the month has no goals', () => {
@@ -178,7 +178,7 @@ describe('MonthPage', () => {
     ).not.toHaveAttribute('data-tone');
   });
 
-  it('lists the five largest expenses of someone alone in the space', () => {
+  it('lists the five largest expenses of the month', () => {
     show();
 
     const biggest = within(card('Maiores gastos'));
@@ -209,7 +209,9 @@ describe('MonthPage', () => {
         'var(--dunari-category-teal)',
       ],
     );
-    expect(screen.queryByText('Maiores gastos')).toBeNull();
+    expect(
+      within(card('Maiores gastos')).getAllByRole('button')[0],
+    ).toHaveTextContent('Aluguel');
   });
 
   it('totals the month by what it was paid with, and has no card when nothing says it', () => {

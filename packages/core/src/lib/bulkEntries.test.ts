@@ -4,6 +4,7 @@ import {
   bulkStatus,
   bulkSummary,
   addRow,
+  withSide,
   changeRow,
   BULK_TEXTS,
   type BulkRow,
@@ -69,6 +70,57 @@ describe('rows', () => {
   it('keeps what the row above was paid with', () => {
     const [, next] = addRow([row({ paidWithId: 'card' })], newKey);
     expect(next.paidWithId).toBe('card');
+  });
+
+  it('lets go of the month of a row that is emptied, and keeps it otherwise', () => {
+    const rows = [row({ name: 'Pão', amount: '10', month: '2026-11' })];
+    expect(changeRow(rows, rows[0].key, { name: 'Bolo' })[0].month).toBe(
+      '2026-11',
+    );
+    const emptied = changeRow(
+      changeRow(rows, rows[0].key, { name: '' }),
+      rows[0].key,
+      { amount: '' },
+    );
+    expect('month' in emptied[0]).toBe(false);
+  });
+
+  it('launches a row in its own month when it carries one', () => {
+    const build = buildBulk(
+      [
+        row({ name: 'Pão', amount: '10', month: '2026-11' }),
+        row({ name: 'Pix', amount: '20', side: 'income', month: '2026-10' }),
+        row({ name: 'Feira', amount: '30' }),
+      ],
+      '2026-12',
+    );
+    expect(build.entries.map(({ startMonth }) => startMonth)).toEqual([
+      '2026-11',
+      '2026-12',
+    ]);
+    expect(build.incomes.map(({ month }) => month)).toEqual(['2026-10']);
+    expect(build.moved).toBe(false);
+  });
+
+  it('adds a row of the asked side, following the last one of that side', () => {
+    const rows = [
+      row({ side: 'income', spentBy: 'paul' }),
+      row({ side: 'expense', spentBy: 'chani' }),
+    ];
+    expect(addRow(rows, newKey, 'income').at(-1)).toMatchObject({
+      side: 'income',
+      spentBy: 'paul',
+      name: '',
+    });
+    expect(addRow(rows, newKey).at(-1)).toMatchObject({ side: 'expense' });
+  });
+
+  it('gives a side its first row only when it has none', () => {
+    const rows = [row({ side: 'expense' })];
+    expect(withSide(rows, 'expense', newKey)).toBe(rows);
+    const both = withSide(rows, 'income', newKey);
+    expect(both).toHaveLength(2);
+    expect(both[1]).toMatchObject({ side: 'income', name: '', amount: '' });
   });
 
   it('adds a row that follows the last one', () => {

@@ -33,6 +33,7 @@ interface Props {
   room: RefObject<ViewRef | null>;
   landing: RefObject<ViewRef | null>;
   leaving: boolean;
+  minWidth?: number;
   onDismiss: () => void;
   onGone: () => void;
   children: ReactNode;
@@ -45,6 +46,7 @@ export function Menu({
   room,
   landing,
   leaving,
+  minWidth,
   onDismiss,
   onGone,
   children,
@@ -65,7 +67,7 @@ export function Menu({
       ]);
       if (!alive) return;
       const usable = { ...space, height: space.height - bottom };
-      const next = menuPlacement(field, usable);
+      const next = menuPlacement(field, usable, minWidth);
       setPlace(
         next.bottom === undefined
           ? next
@@ -92,7 +94,7 @@ export function Menu({
       clearTimeout(late);
       cancelAnimationFrame(frame);
     };
-  }, [anchor, room, bottom]);
+  }, [anchor, room, bottom, minWidth]);
 
   useEffect(() => {
     if (still) {

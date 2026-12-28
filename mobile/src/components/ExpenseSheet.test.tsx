@@ -32,13 +32,13 @@ describe('ExpenseSheet', () => {
         onClose={jest.fn()}
       />,
     );
-    expect(screen.getByLabelText('Dia do vencimento')).toBeOnTheScreen();
+    expect(field('Dia')).toHaveAccessibleName('Dia: 25');
     expect(field('Pago com')).toHaveAccessibleName('Pago com: Não informar');
 
     await fireEvent.press(field('Pago com'));
     expect(screen.queryByRole('radio', { name: 'Cheque' })).toBeNull();
     await fireEvent.press(screen.getByRole('radio', { name: 'Nubank' }));
-    expect(screen.getByLabelText('Dia da compra')).toBeOnTheScreen();
+    expect(field('Dia da compra')).toHaveAccessibleName('Dia da compra: 25');
     expect(screen.getByText('Entra em janeiro de 2027')).toBeOnTheScreen();
     await fireEvent.press(button('Salvar'));
 
@@ -46,6 +46,36 @@ describe('ExpenseSheet', () => {
       expense,
       expect.objectContaining({ paidWithId: 'card', startMonth: '2027-01' }),
       MONTH,
+    );
+  });
+
+  it('offers the days the month has, and every day once the expense repeats', async () => {
+    const expense = expenseView({ kind: 'ONE_OFF', day: null });
+    await renderScreen(
+      <ExpenseSheet
+        visible
+        expense={expense}
+        month="2026-02"
+        onClose={jest.fn()}
+      />,
+    );
+    expect(field('Dia')).toHaveAccessibleName('Dia: Sem dia');
+    await fireEvent.press(field('Dia'));
+    expect(screen.queryByRole('radio', { name: '29' })).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: '28' }));
+
+    await choose('Dia', 'Sem dia');
+    expect(field('Dia')).toHaveAccessibleName('Dia: Sem dia');
+    await choose('Dia', '12');
+    await choose('Dia', '12');
+    expect(field('Dia')).toHaveAccessibleName('Dia: Sem dia');
+    await choose('Pagamento', 'Todo mês');
+    await choose('Dia', '31');
+    await fireEvent.press(button('Salvar'));
+    expect(space.saveExpense).toHaveBeenCalledWith(
+      expense,
+      expect.objectContaining({ day: 31, kind: 'RECURRING' }),
+      '2026-02',
     );
   });
 

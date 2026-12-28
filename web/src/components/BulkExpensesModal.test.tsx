@@ -35,6 +35,8 @@ const pick = (label: string, line: number, option: string) => {
   fireEvent.click(cell(label, line));
   fireEvent.click(screen.getByRole('option', { name: option }));
 };
+const side = (name: string) =>
+  fireEvent.click(screen.getByRole('radio', { name }));
 const lines = () =>
   screen.getAllByRole('textbox', { name: /^Nome, linha/ }).length;
 const add = () =>
@@ -70,15 +72,19 @@ describe('BulkExpensesModal', () => {
   it('launches a line picked as an income, skipping what only an expense has', () => {
     const { addEntries } = open();
 
-    pick('Tipo', 1, 'Entrada');
+    side('Entrada');
     for (const label of ['Categoria', 'Dia', 'Pagamento', 'Pago com']) {
-      expect(cell(label, 1)).toBeDisabled();
+      expect(
+        screen.queryByRole('textbox', { name: `${label}, linha 1` }),
+      ).toBeNull();
     }
     type('Nome', 1, 'Salário');
     type('Valor', 1, '4.200');
     fireEvent.keyDown(cell('Valor', 1), { key: 'Enter' });
     expect(lines()).toBe(2);
-    expect(cell('Tipo', 2)).toHaveValue('Entrada');
+    side('Gasto');
+    expect(lines()).toBe(1);
+    expect(cell('Categoria', 1)).toBeEnabled();
     fireEvent.click(screen.getByRole('button', { name: 'Lançar 1 entrada' }));
 
     expect(addEntries).toHaveBeenCalledWith(
@@ -100,7 +106,7 @@ describe('BulkExpensesModal', () => {
     type('Nome', 1, 'Feira');
     type('Valor', 1, '82,40');
     pick('Categoria', 1, 'Mercado');
-    type('Dia', 1, '12');
+    pick('Dia', 1, '12');
     add();
     type('Nome', 2, 'Tênis');
     type('Valor', 2, '300');
@@ -304,7 +310,10 @@ describe('BulkExpensesModal', () => {
     open();
     type('Nome', 1, 'Feira');
     add();
-    type('Dia', 1, '10');
+    pick('Dia', 1, '10');
+    pick('Dia', 1, '10');
+    expect(cell('Dia', 1)).toHaveValue('');
+    pick('Dia', 1, '10');
     expect(cell('Dia', 2)).toHaveValue('10');
     type('Nome', 2, 'Pão');
     add();
@@ -409,7 +418,7 @@ describe('BulkExpensesModal', () => {
     type('Nome', 1, 'Feira');
     type('Valor', 1, '10');
     pick('Categoria', 1, 'Mercado');
-    type('Dia', 1, '25');
+    pick('Dia', 1, '25');
     expect(screen.queryByRole('option', { name: 'Cheque' })).toBeNull();
     expect(screen.queryByText(/entra no mês seguinte/)).toBeNull();
     pick('Pago com', 1, 'Nubank');
@@ -546,25 +555,36 @@ describe('BulkExpensesModal', () => {
     );
 
     expect(await screen.findByRole('status')).toHaveTextContent(
-      '2 gastos e 1 entrada do extrato. De fora: 1 de outro mês.',
+      '3 gastos e 1 entrada do extrato. 1 vai para outro mês.',
     );
     expect(lines()).toBe(4);
-    expect(cell('Tipo', 3)).toHaveValue('Entrada');
-    expect(cell('Categoria', 3)).toBeDisabled();
+    expect(cell('Nome', 3)).toHaveValue('Uber');
+    expect(cell('Nome', 3)).toHaveAccessibleDescription('Novembro 2026');
+    expect(cell('Nome', 2)).not.toHaveAccessibleDescription();
     expect(cell('Nome', 2)).toHaveValue('Padaria');
     expect(cell('Valor', 2)).toHaveValue('12,50');
     expect(cell('Dia', 2)).toHaveValue('5');
     expect(cell('Categoria', 2)).toHaveValue('Moradia');
-    expect(cell('Categoria', 4)).toHaveValue('');
+    expect(cell('Categoria', 3)).toHaveValue('');
+    side('Entrada');
+    expect(lines()).toBe(1);
+    expect(cell('Nome', 1)).toHaveValue('Salário');
+    side('Gasto');
 
+    pick('Categoria', 3, 'Mercado');
     pick('Categoria', 4, 'Mercado');
     fireEvent.click(
-      screen.getByRole('button', { name: 'Lançar 4 lançamentos' }),
+      screen.getByRole('button', { name: 'Lançar 5 lançamentos' }),
     );
     expect(addEntries).toHaveBeenCalledWith(
       [
         expect.objectContaining({ name: 'Feira' }),
         expect.objectContaining({ name: 'Padaria', totalCents: 1250, day: 5 }),
+        expect.objectContaining({
+          name: 'Uber',
+          day: 30,
+          startMonth: '2026-11',
+        }),
         expect.objectContaining({ name: 'Farmácia', totalCents: 3000, day: 7 }),
       ],
       [

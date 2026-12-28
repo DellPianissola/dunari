@@ -161,16 +161,8 @@ function BulkForm({
     });
     setImported(found.note);
     if (!found.rows) return;
-    const had = new Set(rows.map(({ key }) => key));
-    const fresh = found.rows.filter(({ key }) => !had.has(key));
     setRows(found.rows);
-    show(
-      (
-        fresh.find(
-          ({ side, categoryId }) => side === 'expense' && !categoryId,
-        ) ?? fresh[0]
-      ).key,
-    );
+    show(found.rows.length === 1 ? found.rows[0].key : null);
   }
 
   function submit() {
@@ -214,6 +206,7 @@ function BulkForm({
                 <BulkLine
                   key={row.key}
                   row={row}
+                  month={month}
                   line={BULK_TEXTS.row(index + 1)}
                   missing={tried ? build.missing[row.key] : undefined}
                   alone={alone}

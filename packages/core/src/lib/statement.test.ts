@@ -224,7 +224,7 @@ describe('statementRows', () => {
     newKey: keys(),
   };
 
-  it('turns what left the account in the month into lines, and counts the rest', () => {
+  it('turns every line into a row, the ones of another month carrying it', () => {
     const { rows, left } = statementRows(lines, input);
     expect(rows).toEqual([
       expect.objectContaining({
@@ -232,7 +232,7 @@ describe('statementRows', () => {
         amount: '152,30',
         day: '5',
         kind: 'ONE_OFF',
-        categoryId: null,
+        categoryId: 'market',
         side: 'expense',
       }),
       expect.objectContaining({
@@ -241,8 +241,15 @@ describe('statementRows', () => {
         amount: '6.500,00',
         categoryId: null,
       }),
+      expect.objectContaining({
+        side: 'expense',
+        name: 'Padaria',
+        day: '30',
+        month: '2026-11',
+      }),
     ]);
-    expect(left).toEqual({ unread: 0, otherMonth: 1, repeated: 0, over: 0 });
+    expect(rows[0].month).toBeUndefined();
+    expect(left).toEqual({ unread: 0, typed: 0, repeated: 0, over: 0 });
   });
 
   it('leaves out an income the month already has', () => {
@@ -260,7 +267,7 @@ describe('statementRows', () => {
         },
       ],
     });
-    expect(rows.map(({ side }) => side)).toEqual(['expense']);
+    expect(rows.map(({ side }) => side)).toEqual(['expense', 'expense']);
     expect(left.repeated).toBe(1);
   });
 
@@ -275,6 +282,50 @@ describe('statementRows', () => {
       ['Pagamento recebido', 'income'],
     ]);
     expect(left.repeated).toBe(0);
+  });
+
+  it.each([
+    ['whose name is in the line', 'Pix enviado Moradia dezembro', 'home'],
+    ['of a past expense named inside the line', 'UBER *TRIP 1234', 'ride'],
+    ['kept for what fits nowhere', 'Pagamento XPTO', 'other'],
+  ])('fills the category %s', (_, memo, categoryId) => {
+    const { rows } = statementRows(
+      { unread: 0, lines: [{ month: '2026-12', day: 3, cents: -100, memo }] },
+      {
+        ...input,
+        categories: [
+          ...CATEGORIES,
+          category('ride', 'Transporte'),
+          category('other', 'Outros'),
+        ],
+        expenses: [
+          expense({ id: 'u', name: 'Uber', categoryId: 'ride' }),
+          expense({ id: 'x', name: 'XP', categoryId: 'home' }),
+        ],
+      },
+    );
+    expect(rows[0].categoryId).toBe(categoryId);
+  });
+
+  it('leaves the category empty when the space has no fallback one', () => {
+    const { rows } = statementRows(
+      {
+        unread: 0,
+        lines: [{ month: '2026-12', day: 3, cents: -100, memo: 'XPTO' }],
+      },
+      input,
+    );
+    expect(rows[0].categoryId).toBeNull();
+  });
+
+  it('leaves out what is already typed in the grid', () => {
+    const first = statementRows(lines, input);
+    const again = statementRows(lines, { ...input, typed: first.rows });
+    expect(again.rows).toEqual([]);
+    expect(again.left).toMatchObject({
+      typed: first.rows.length,
+      repeated: 0,
+    });
   });
 
   it('gives the category the same name had before, when it is still offered', () => {
@@ -304,8 +355,22 @@ describe('statementRows', () => {
         }),
       ],
     });
-    expect(rows.map(({ side }) => side)).toEqual(['income']);
+    expect(rows.map(({ side }) => side)).toEqual(['income', 'expense']);
     expect(left.repeated).toBe(1);
+  });
+
+  it('checks a line against the month of its own date, not the open one', () => {
+    const padaria = { name: 'Padaria', totalCents: 4000, day: 30 };
+    const inNovember = statementRows(lines, {
+      ...input,
+      expenses: [expense({ ...padaria, startMonth: '2026-11' })],
+    });
+    const inDecember = statementRows(lines, {
+      ...input,
+      expenses: [expense({ ...padaria, startMonth: '2026-12' })],
+    });
+    expect(inNovember.rows.map(({ name }) => name)).not.toContain('Padaria');
+    expect(inDecember.rows.map(({ name }) => name)).toContain('Padaria');
   });
 
   const MARKET = {
@@ -369,7 +434,7 @@ describe('statementRows', () => {
   it('brings nothing when the grid has no room', () => {
     const { rows, left } = statementRows(lines, { ...input, room: 0 });
     expect(rows).toEqual([]);
-    expect(left.over).toBe(2);
+    expect(left.over).toBe(3);
   });
 
   it('cuts the name to what the API takes and stops at the room left in the grid', () => {
@@ -385,7 +450,7 @@ describe('statementRows', () => {
 });
 
 describe('statementSummary', () => {
-  const NOTHING_LEFT = { unread: 0, otherMonth: 0, repeated: 0, over: 0 };
+  const NOTHING_LEFT = { unread: 0, typed: 0, repeated: 0, over: 0 };
   const of = (expenses: number, incomes: number) => [
     ...Array.from({ length: expenses }, (_, at) => emptyBulkRow(`e${at}`)),
     ...Array.from({ length: incomes }, (_, at) => ({
@@ -396,14 +461,21 @@ describe('statementSummary', () => {
 
   it('says how many came on each side and why the others did not', () => {
     expect(
-      statementSummary(of(3, 1), {
-        ...NOTHING_LEFT,
-        otherMonth: 2,
-        repeated: 1,
-      }),
+      statementSummary(
+        of(3, 1).map((row, at) =>
+          at < 2 ? { ...row, month: '2026-11' } : row,
+        ),
+        { ...NOTHING_LEFT, repeated: 1 },
+      ),
     ).toBe(
-      '3 gastos e 1 entrada do extrato. De fora: 2 de outro mês, 1 já lançado.',
+      '3 gastos e 1 entrada do extrato. 2 vão para outro mês. De fora: 1 já lançado.',
     );
+    expect(
+      statementSummary(
+        [{ ...emptyBulkRow('a'), month: '2026-11' }],
+        NOTHING_LEFT,
+      ),
+    ).toBe('1 gasto do extrato. 1 vai para outro mês.');
     expect(statementSummary(of(1, 0), NOTHING_LEFT)).toBe(
       '1 gasto do extrato.',
     );
@@ -537,12 +609,19 @@ describe('importStatement', () => {
     expect(
       rows?.map(({ name, amount, day, side }) => [name, amount, day, side]),
     ).toEqual([
+      ['Pagamento recebido', '4.200,00', '30', 'income'],
       ['Construtora Sousa', '1.024,70', '1', 'expense'],
       ['Nubank', '61,95', '6', 'expense'],
       ['Pagamento recebido', '2.090,04', '18', 'income'],
     ]);
+    expect(rows?.map(({ month }) => month)).toEqual([
+      '2026-11',
+      undefined,
+      undefined,
+      undefined,
+    ]);
     expect(note).toBe(
-      '2 gastos e 1 entrada do extrato. De fora: 1 de outro mês.',
+      '2 gastos e 2 entradas do extrato. 1 vai para outro mês.',
     );
   });
 
@@ -555,20 +634,19 @@ describe('importStatement', () => {
       'Feira',
       'Compra no debito MERCADO BOM',
       'Salario',
+      'Padaria',
     ]);
-    expect(note).toBe(
-      '1 gasto e 1 entrada do extrato. De fora: 1 de outro mês.',
-    );
+    expect(note).toBe('2 gastos e 1 entrada do extrato. 1 vai para outro mês.');
   });
 
   it('leaves the grid alone when nothing new came, and still says why', async () => {
+    const first = await importStatement(bytes(OFX), { ...input, rows: [] });
     const { rows, note } = await importStatement(bytes(OFX), {
       ...input,
-      month: '2026-08',
-      rows: [typed],
+      rows: first.rows ?? [],
     });
     expect(rows).toBeNull();
-    expect(note).toBe('Nenhum lançamento do extrato. De fora: 3 de outro mês.');
+    expect(note).toBe('Nenhum lançamento do extrato. De fora: 3 já na grade.');
   });
 
   it('stops at the room the typed rows leave', async () => {
@@ -579,7 +657,7 @@ describe('importStatement', () => {
     expect(await importStatement(bytes(OFX), { ...input, rows: full })).toEqual(
       {
         rows: null,
-        note: 'Nenhum lançamento do extrato. De fora: 1 de outro mês, 2 além do limite da grade.',
+        note: 'Nenhum lançamento do extrato. De fora: 3 além do limite da grade.',
       },
     );
   });

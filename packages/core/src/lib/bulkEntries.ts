@@ -18,9 +18,6 @@ import { counted, plainText } from './text';
 
 export const BULK_TEXTS = {
   title: 'Novo lançamento',
-  keys: 'Teclado',
-  keysHint:
-    'Enter segue por nome, valor e categoria e abre o próximo lançamento; numa linha vazia, vai para o botão de lançar. Tab passa por todos os campos. As setas andam entre campos, linhas e botões. Na categoria, digite para achar ou aperte espaço para abrir a lista. Colar de uma planilha preenche várias linhas.',
   side: 'Tipo',
   name: 'Nome',
   amount: 'Valor',
@@ -32,6 +29,7 @@ export const BULK_TEXTS = {
   paidWith: 'Pago com',
   statement: 'Compra depois do fechamento do cartão entra no mês seguinte.',
   removeRow: 'Remover linha',
+  confirmShort: 'Excluir?',
   addRow: 'Adicionar lançamento',
   addShort: 'Outro',
   plan: 'Parcelado leva o valor total. Já começou? Escreva 3/10 para lançar a partir da parcela 3.',
@@ -57,6 +55,7 @@ export const SIDE_OPTIONS: { value: BulkSide; label: string }[] = [
 export interface BulkRow extends ExpenseFormValues {
   key: string;
   side: BulkSide;
+  month?: YearMonth;
 }
 
 interface SideTotal {
@@ -93,8 +92,24 @@ export function isFull(rows: BulkRow[]): boolean {
   return rows.length >= BULK_LIMITS.maxRows;
 }
 
-export function addRow(rows: BulkRow[], newKey: () => string): BulkRow[] {
-  return isFull(rows) ? rows : [...rows, emptyBulkRow(newKey(), rows.at(-1))];
+export function addRow(
+  rows: BulkRow[],
+  newKey: () => string,
+  side: BulkSide = rows.at(-1)?.side ?? 'expense',
+): BulkRow[] {
+  if (isFull(rows)) return rows;
+  const previous = rows.filter((row) => row.side === side).at(-1);
+  return [...rows, { ...emptyBulkRow(newKey(), previous), side }];
+}
+
+export function withSide(
+  rows: BulkRow[],
+  side: BulkSide,
+  newKey: () => string,
+): BulkRow[] {
+  return rows.some((row) => row.side === side)
+    ? rows
+    : addRow(rows, newKey, side);
 }
 
 export function changeRow(
@@ -109,7 +124,10 @@ export function changeRow(
   const stop = rows.findIndex((row, index) => index > at && !follows(row));
   const end = stop < 0 ? rows.length : stop;
   return rows.map((row, index) => {
-    if (index === at) return { ...row, ...patch };
+    if (index === at) {
+      const { month, ...next } = { ...row, ...patch };
+      return isBlankRow(next) ? next : { ...next, month };
+    }
     return patch.day !== undefined && index > at && index < end
       ? { ...row, day: patch.day }
       : row;
@@ -169,17 +187,21 @@ export function buildBulk(
     build.sides[row.side].count += 1;
     build.sides[row.side].cents += parseCents(row.amount) ?? 0;
     if (row.side === 'income') {
-      const built = buildIncome({ ...row, memberId: row.spentBy }, month);
+      const built = buildIncome(
+        { ...row, memberId: row.spentBy },
+        row.month ?? month,
+      );
       if ('missing' in built) build.missing[row.key] = built.missing;
       else build.incomes.push(built.fields);
       continue;
     }
-    const built = buildExpense(withPlan(row), month, null, methods);
+    const own = row.month ?? month;
+    const built = buildExpense(withPlan(row), own, null, methods);
     if ('missing' in built) {
       build.missing[row.key] = built.missing;
     } else {
       build.entries.push(built.fields);
-      build.moved ||= built.fields.startMonth !== month;
+      build.moved ||= built.fields.startMonth !== own;
     }
   }
   return build;
