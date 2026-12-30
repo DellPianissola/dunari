@@ -1,4 +1,6 @@
 import {
+  GUIDE_STEP_DEPTH,
+  guideStep,
   ASSISTANT_TEXTS,
   type ChatMessage,
   type ModelTurn,
@@ -175,5 +177,20 @@ describe('textOf', () => {
     expect(textOf([text('A'), call('a', 'x'), text('B')])).toBe('AB');
     expect(textOf('solto')).toBe('solto');
     expect(textOf(null)).toBe('');
+  });
+});
+
+describe('guideStep', () => {
+  it('asks for the consent first, then waits for the others, then talks', () => {
+    expect(guideStep(null, false)).toBe('consent');
+    expect(guideStep({ consented: false, waiting: 0 }, true)).toBe('consent');
+    expect(guideStep({ consented: true, waiting: 2 }, true)).toBe('waiting');
+    expect(guideStep({ consented: true, waiting: 0 }, false)).toBe('chat');
+    expect(guideStep({ consented: true, waiting: 0 }, true)).toBe('restart');
+  });
+
+  it('goes deeper with each step, so the screens slide the right way', () => {
+    expect(GUIDE_STEP_DEPTH.consent).toBeLessThan(GUIDE_STEP_DEPTH.chat);
+    expect(GUIDE_STEP_DEPTH.chat).toBeLessThan(GUIDE_STEP_DEPTH.restart);
   });
 });

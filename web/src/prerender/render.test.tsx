@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { ENTRY_TEXTS } from '@dunari/core/lib/entry';
 import { LEGAL_LINKS } from '@dunari/core/lib/legalLinks';
+import { planPrice } from '@dunari/core/lib/plans';
 import { PATHS } from '../routes';
 import { LEGAL_FILES, renderPage, type SiteSettings } from './render';
 
@@ -86,5 +87,15 @@ describe('the legal pages', () => {
   it.each(legalPages)('$path shows what is still missing', (page) => {
     const { body } = renderPage(page.path, page.html, {});
     expect(body).toContain('[responsável a definir]');
+  });
+});
+
+describe('the terms', () => {
+  it('charge what the plans charge', () => {
+    const terms = readFileSync(`${LEGAL_ROOT}/termos.html`, 'utf-8');
+    const plain = (text: string | null) => text?.replace(/\s/g, ' ');
+
+    expect(plain(terms)).toContain(plain(planPrice('MONTHLY')));
+    expect(plain(terms)).toContain(plain(planPrice('YEARLY')));
   });
 });

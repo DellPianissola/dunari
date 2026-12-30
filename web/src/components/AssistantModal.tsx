@@ -8,29 +8,28 @@ import {
 import { useRequest } from '@dunari/core/api/useRequest';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { ACCOUNT_TEXTS } from '@dunari/core/lib/account';
-import { ASSISTANT_TEXTS } from '@dunari/core/lib/assistantChat';
+import {
+  ASSISTANT_TEXTS,
+  GUIDE_STEP_DEPTH,
+  guideStep,
+} from '@dunari/core/lib/assistantChat';
 import { ASSISTANT_LIMITS } from '@dunari/core/lib/assistantTools';
 import { richText, type TextBlock } from '@dunari/core/lib/assistantText';
 import {
+  PROPOSAL_SETTLED,
   PROPOSAL_TEXTS,
   type Proposal,
 } from '@dunari/core/lib/assistantProposal';
-import type {
-  Assistant,
-  ChatItem,
-  ProposalState,
+import {
+  type Assistant,
+  type ChatItem,
+  hasApplied,
+  type ProposalState,
 } from '@dunari/core/sync/useAssistant';
 import { ICON_SIZE } from '../theme';
 import { ModalSteps } from './ModalSteps';
 import { Problem } from './Problem';
 import { Traveler } from './Traveler';
-
-const SETTLED: Record<Exclude<ProposalState, 'pending'>, string> = {
-  applied: PROPOSAL_TEXTS.applied,
-  declined: PROPOSAL_TEXTS.declined,
-  undone: PROPOSAL_TEXTS.undone,
-  stale: PROPOSAL_TEXTS.stale,
-};
 
 function ProposalCard({
   id,
@@ -80,7 +79,7 @@ function ProposalCard({
         ) : (
           <>
             <span className="dunari-proposal-state" role="status">
-              {SETTLED[state]}
+              {PROPOSAL_SETTLED[state]}
             </span>
             {state === 'applied' && (
               <Button variant="default" onClick={() => assistant.undo(id)}>
@@ -94,7 +93,6 @@ function ProposalCard({
   );
 }
 
-const STEP_DEPTH = { consent: 0, waiting: 1, chat: 1, restart: 2 } as const;
 const HERO_SIZE = 120;
 const TITLE_SIZE = 40;
 
@@ -321,19 +319,10 @@ interface Props {
 }
 
 export function AssistantModal({ opened, assistant, onClose }: Props) {
-  const consented = assistant.status?.consented ?? false;
   const waiting = assistant.status?.waiting ?? 0;
   const [restarting, setRestarting] = useState(false);
-  const step = !consented
-    ? 'consent'
-    : waiting > 0
-      ? 'waiting'
-      : restarting
-        ? 'restart'
-        : 'chat';
-  const undoable = assistant.items.some(
-    (item) => item.kind === 'proposal' && item.state === 'applied',
-  );
+  const step = guideStep(assistant.status, restarting);
+  const undoable = hasApplied(assistant.items);
   const restart = () => {
     setRestarting(false);
     assistant.reset();
@@ -361,7 +350,7 @@ export function AssistantModal({ opened, assistant, onClose }: Props) {
       size="lg"
       centered
     >
-      <ModalSteps step={step} depth={STEP_DEPTH[step]}>
+      <ModalSteps step={step} depth={GUIDE_STEP_DEPTH[step]}>
         {step === 'chat' && <Chat assistant={assistant} />}
         {step === 'restart' && (
           <Restart onBack={() => setRestarting(false)} onConfirm={restart} />

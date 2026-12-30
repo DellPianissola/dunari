@@ -7,13 +7,16 @@ import { planRoute, type Route, type StopKey } from './route';
 import { shapeTerrain } from './terrain';
 
 export function postcards(route: Route): Partial<Record<StopKey, number>> {
-  const { hero, month, installments, year, together } = route.stops;
+  const { hero, month, statement, installments, year, guide, together } =
+    route.stops;
   const { height } = route.view;
   return {
     hero: hero.scroll,
     month: month.scroll,
+    statement: statement.scroll,
     installments: installments.scroll + height * 0.7,
     year: year.scroll,
+    guide: guide.scroll,
     together: together.scroll + height * 0.55,
   };
 }

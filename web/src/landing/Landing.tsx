@@ -6,9 +6,11 @@ import { PATHS } from '../routes';
 import { SiteAccess } from './SiteAccess';
 import { SiteFooter } from './SiteFooter';
 import {
+  GuideSample,
   InstallmentsSample,
   MonthSample,
   SharedSample,
+  StatementSample,
   YearSample,
 } from './Samples';
 import { CHAPTERS, type ChapterKey, SITE_TEXTS } from './texts';
@@ -24,7 +26,8 @@ function Chapter({
   night?: boolean;
   children?: ReactNode;
 }) {
-  const { id, title, text } = CHAPTERS[name];
+  const chapter = CHAPTERS[name];
+  const { id, title, text } = chapter;
   return (
     <section
       id={id}
@@ -32,6 +35,7 @@ function Chapter({
       className={night ? 'site-chapter site-night' : 'site-chapter'}
     >
       <div className="site-chapter-text">
+        {'note' in chapter && <p className="site-note">{chapter.note}</p>}
         <h2>{title}</h2>
         <p>{text}</p>
         {name === 'start' && (
@@ -92,11 +96,17 @@ export function Landing() {
             <Chapter name="month">
               <MonthSample />
             </Chapter>
+            <Chapter name="statement">
+              <StatementSample />
+            </Chapter>
             <Chapter name="installments" night>
               <InstallmentsSample />
             </Chapter>
             <Chapter name="year" night>
               <YearSample />
+            </Chapter>
+            <Chapter name="guide" night>
+              <GuideSample />
             </Chapter>
             <Chapter name="together" night>
               <SharedSample />

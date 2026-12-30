@@ -72,6 +72,10 @@ for log in '[review-account] email-taken' ''; do
   grep -q "WARNING: the store review.*$(sed 's/[][]/\\&/g' <<<"$log")" <<<"$out" || fail "warns that it is not ready" "$out"
 done
 
+out=$(start ASAAS_API_KEY=key ASAAS_WEBHOOK_TOKEN=token) || fail "starts selling with the webhook token" "$out"
+if out=$(start ASAAS_API_KEY=key); then fail "refuses a payment key with no webhook token" "$out"; fi
+grep -q "Refusing to start prod.*ASAAS_WEBHOOK_TOKEN" <<<"$out" || fail "names ASAAS_WEBHOOK_TOKEN" "$out"
+
 for broken in MAIL_TRANSPORT=memory MAIL_FROM= 'MAIL_FROM="Dunari <nao-responda@example.com>"' \
   SMTP_HOST= SMTP_USER= SMTP_PASSWORD= \
   LEGAL_CONTROLLER_NAME= LEGAL_CONTACT_EMAIL= WEB_PUBLIC_URL=http://dunari.test \

@@ -1,0 +1,15 @@
+{
+  "plans": ["FREE", "MONTHLY", "YEARLY"],
+  "priceCents": { "FREE": null, "MONTHLY": 590, "YEARLY": 4990 },
+  "cycleMonths": { "FREE": null, "MONTHLY": 1, "YEARLY": 12 },
+  "checkoutReturnPaths": {
+    "paid": "/?assinatura=paga",
+    "left": "/?assinatura=aberta"
+  },
+  "paidThrough": [
+    { "plan": "MONTHLY", "dueDate": "2026-12-02", "until": "2027-01-02" },
+    { "plan": "MONTHLY", "dueDate": "2027-01-31", "until": "2027-02-28" },
+    { "plan": "YEARLY", "dueDate": "2026-12-02", "until": "2027-12-02" },
+    { "plan": "YEARLY", "dueDate": "2028-02-29", "until": "2029-02-28" }
+  ]
+}

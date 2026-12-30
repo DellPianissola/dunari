@@ -34,3 +34,5 @@ tempo de execução.
   uma, e os tetos de uma conversa e de uma proposta. O servidor as declara ao modelo; o cliente as
   executa.
 - `members.json`: o teto de membros ativos de um espaço.
+- `plans.json`: os planos, o preço em centavos e o ciclo de cada um, os caminhos da web para onde
+  o checkout volta e casos de até quando um pagamento cobre.

@@ -133,3 +133,21 @@ export async function runAssistantTurn(
   }
   return ASSISTANT_TEXTS.tooLong;
 }
+
+export type GuideStep = 'consent' | 'waiting' | 'chat' | 'restart';
+
+export const GUIDE_STEP_DEPTH: Record<GuideStep, number> = {
+  consent: 0,
+  waiting: 1,
+  chat: 1,
+  restart: 2,
+};
+
+export function guideStep(
+  status: { consented: boolean; waiting: number } | null,
+  restarting: boolean,
+): GuideStep {
+  if (!status?.consented) return 'consent';
+  if (status.waiting > 0) return 'waiting';
+  return restarting ? 'restart' : 'chat';
+}

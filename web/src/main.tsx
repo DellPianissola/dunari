@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { MantineProvider } from '@mantine/core';
 import { Notifications } from '@mantine/notifications';
 import { App } from './App';
+import { closeReturnedPaymentTab } from './paymentTab';
 import { resolveVariables, theme } from './theme';
 
 import '@fontsource/dm-sans/latin-400.css';
@@ -15,6 +16,8 @@ import '@mantine/core/styles.css';
 import '@mantine/notifications/styles.css';
 import '@fontsource/marcellus/latin-400.css';
 import './styles/global.css';
+
+closeReturnedPaymentTab();
 
 const container = document.getElementById('root');
 if (!container) {

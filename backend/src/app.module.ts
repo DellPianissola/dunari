@@ -8,6 +8,7 @@ import { HealthModule } from './health/health.module';
 import { LedgerModule } from './ledger/ledger.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { SpacesModule } from './spaces/spaces.module';
+import { SubscriptionsModule } from './subscriptions/subscriptions.module';
 import { VersionModule } from './version/version.module';
 
 @Module({
@@ -19,6 +20,7 @@ import { VersionModule } from './version/version.module';
     SpacesModule,
     LedgerModule,
     AssistantModule,
+    SubscriptionsModule,
     VersionModule,
   ],
   providers: [{ provide: APP_PIPE, useValue: validationPipe() }],

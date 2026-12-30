@@ -1,7 +1,7 @@
 # ADR 0016 — Assistente de IA que lê o espaço e propõe mudanças
 
-- **Status**: aceita (2026-12-28). API e web feitas no mesmo dia; faltam o app, o desfazer
-  persistido e a política de privacidade; há perguntas em aberto
+- **Status**: aceita (2026-12-28). API e web feitas no mesmo dia, app em 2026-12-29; faltam o
+  desfazer persistido e a política de privacidade; há perguntas em aberto
 - **Relacionadas**: 0002 (o assistente só alcança o espaço do membro), 0006 (toda escrita passa
   pela fila do cliente), 0005 (quem soma é o `core`), 0010 (`Entitlements` e a política de
   privacidade), 0008 e 0013 (metas e limites que ele pode propor)
@@ -163,3 +163,7 @@ Rotas, todas do espaço e todas na matriz de isolamento: `GET /spaces/:spaceId/a
 - Fica aceito: quem tem acesso ainda pode forjar a própria conversa dentro desse formato. O
   dano é o próprio teto de tokens.
 
+## Atualização (2026-12-29): quem pode usar
+
+Responde a primeira pergunta em aberto: fala com o Guia quem tem um plano pago em vigor
+([ADR 0017](0017-assinatura-do-guia.md)). A liberação à mão por conta continua valendo.

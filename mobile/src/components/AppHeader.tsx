@@ -2,13 +2,27 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { firstName } from '@dunari/core/lib/account';
+import { ASSISTANT_TEXTS } from '@dunari/core/lib/assistantChat';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { APP_TEXTS } from '../texts';
-import { FONT_SIZE, FONTS, ICON_SIZE, SPACING, useTheme } from '../theme/theme';
+import {
+  FONT_SIZE,
+  FONTS,
+  ICON_SIZE,
+  SPACING,
+  TOUCH_MIN,
+  useTheme,
+} from '../theme/theme';
 import { Avatar } from './Avatar';
 import { BrandMark } from './brand/BrandMark';
+import { Traveler } from './brand/Traveler';
 
-export function AppHeader({ onAccount }: { onAccount: () => void }) {
+interface Props {
+  onAccount: () => void;
+  onGuide?: () => void;
+}
+
+export function AppHeader({ onAccount, onGuide }: Props) {
   const { name, colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -29,6 +43,15 @@ export function AppHeader({ onAccount }: { onAccount: () => void }) {
           {space.name}
         </Text>
       </View>
+      {onGuide ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={ASSISTANT_TEXTS.open}
+          onPress={onGuide}
+        >
+          <Traveler size={TOUCH_MIN} />
+        </Pressable>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={APP_TEXTS.account}

@@ -36,6 +36,7 @@ function open(patch: Partial<Assistant> = {}) {
     busy: false,
     error: null,
     consent: vi.fn().mockResolvedValue({ allowed: true }),
+    refresh: vi.fn(),
     send: vi.fn(),
     stop: vi.fn(),
     reset: vi.fn(),

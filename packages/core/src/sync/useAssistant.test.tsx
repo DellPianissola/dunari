@@ -11,8 +11,13 @@ jest.mock('../api/assistant', () => ({
   assistantStatus: jest.fn(),
   consentToAssistant: jest.fn(),
 }));
+const wake = { listener: () => {} };
 jest.mock('../runtime', () => ({
   coreConfig: () => ({ randomUuid: () => 'new-id' }),
+  onWake: (listener: () => void) => {
+    wake.listener = listener;
+    return () => {};
+  },
 }));
 
 const applyChanges = jest.fn();
@@ -93,6 +98,16 @@ describe('useAssistant', () => {
     const { result } = renderHook(() => useAssistant());
     await waitFor(() => expect(result.current.status).toEqual(STATUS));
     expect(status).toHaveBeenCalledWith('space-1');
+  });
+
+  it('reads the status again when the app comes back to the front', async () => {
+    const { result } = renderHook(() => useAssistant());
+    await waitFor(() => expect(result.current.status).toEqual(STATUS));
+
+    status.mockResolvedValue({ ...STATUS, allowed: false });
+    act(() => wake.listener());
+
+    await waitFor(() => expect(result.current.status?.allowed).toBe(false));
   });
 
   it('shows the proposal and writes nothing before the person confirms', async () => {

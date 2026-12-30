@@ -30,6 +30,11 @@ import type {
   TransferOwnershipPayload,
 } from '../../../packages/contracts/src/spaces';
 import type {
+  CheckoutPayload,
+  CheckoutView as CheckoutViewContract,
+  SubscriptionView as SubscriptionViewContract,
+} from '../../../packages/contracts/src/subscription';
+import type {
   AssistantMessagesDto,
   AssistantStreamEvent,
 } from '../assistant/assistant.controller';
@@ -56,6 +61,11 @@ import type { ChangeOperation } from '../ledger/domain/operations';
 import type { RedeemInviteDto, TransferOwnershipDto } from '../spaces/dto';
 import type { CreatedInvite, InviteView } from '../spaces/invites.service';
 import type { SpaceView } from '../spaces/spaces.service';
+import type { CheckoutDto } from '../subscriptions/dto';
+import type {
+  CheckoutView,
+  SubscriptionView,
+} from '../subscriptions/subscriptions.service';
 
 type Serialized<T> = T extends Date
   ? string
@@ -127,6 +137,12 @@ const PAIRS = {
     TransferOwnershipPayload,
     TransferOwnershipDto
   >,
+  subscription: true satisfies ResponseFits<
+    SubscriptionView,
+    SubscriptionViewContract
+  >,
+  checkoutView: true satisfies ResponseFits<CheckoutView, CheckoutViewContract>,
+  checkout: true satisfies RequestFits<CheckoutPayload, CheckoutDto>,
   pushChanges: true satisfies RequestFits<PushChangesPayload, PushChangesDto>,
   operation: true satisfies RequestFits<
     ChangeOperationContract,

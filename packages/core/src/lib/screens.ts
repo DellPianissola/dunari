@@ -17,6 +17,7 @@ export const SCREEN_LABELS = Object.fromEntries(
 ) as Record<ScreenKey, string>;
 
 export const SCREEN_TEXTS = {
+  back: 'Voltar',
   accumulated: 'Saldo acumulado',
   incomes: 'Entradas',
   expenses: 'Gastos',

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button, Menu, Modal } from '@mantine/core';
 import {
   IconFileImport,
+  IconCrown,
   IconHelp,
   IconLogout,
   IconShieldLock,
@@ -23,6 +24,7 @@ import { DELETION_TEXTS } from '@dunari/core/lib/deletion';
 import { LEGAL_LINKS } from '@dunari/core/lib/legalLinks';
 import { MEMBER_TEXTS } from '@dunari/core/lib/members';
 import { PAYMENT_TEXTS } from '@dunari/core/lib/paymentMethods';
+import { PLAN_TEXTS } from '@dunari/core/lib/plans';
 import { IMPORT_TEXTS } from '@dunari/core/lib/sheetImport';
 import { TOUR_TEXTS } from '@dunari/core/lib/tour';
 import { DeletionForm } from '../../components/DeletionForm';
@@ -42,6 +44,7 @@ export function AccountMenu({
   onMembers,
   onTour,
   onAssistant,
+  onPlan,
 }: {
   spaceName: string;
   pending: number;
@@ -51,6 +54,7 @@ export function AccountMenu({
   onMembers(): void;
   onTour(): void;
   onAssistant?: () => void;
+  onPlan(): void;
 }) {
   const { user, signOut, deleteAccount } = useAuth();
   const [confirming, setConfirming] = useState(false);
@@ -115,6 +119,12 @@ export function AccountMenu({
               {ASSISTANT_TEXTS.title}
             </Menu.Item>
           )}
+          <Menu.Item
+            leftSection={<IconCrown aria-hidden size={ICON_SIZE.sm} />}
+            onClick={onPlan}
+          >
+            {PLAN_TEXTS.title}
+          </Menu.Item>
           <Menu.Item
             leftSection={<IconHelp aria-hidden size={ICON_SIZE.sm} />}
             onClick={onTour}

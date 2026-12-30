@@ -81,7 +81,7 @@ export function shapeTerrain(route: Route): Terrain {
     { x: camp + w * 0.7, y: ground - h * 0.06 },
     { x: end, y: ground },
   ];
-  const dive = stops.month.at.x + w * 0.3;
+  const dive = stops.statement.at.x + w * 0.3;
   const near = hills(-w, end * 1.4, unit * 0.62, h * 1.01, h * 0.12, 11).map(
     (point) => ({
       x: point.x,

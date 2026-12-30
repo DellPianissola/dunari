@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useSubscription } from '@dunari/core/api/useSubscription';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { ACCOUNT_TEXTS, signOutWarning } from '@dunari/core/lib/account';
 import { activeCategories } from '@dunari/core/lib/categories';
@@ -9,6 +10,7 @@ import { activeMembers } from '@dunari/core/lib/ledger';
 import { LEGAL_LINKS } from '@dunari/core/lib/legalLinks';
 import { MEMBER_TEXTS } from '@dunari/core/lib/members';
 import { activeMethods, PAYMENT_TEXTS } from '@dunari/core/lib/paymentMethods';
+import { PLAN_TEXTS, planStatus } from '@dunari/core/lib/plans';
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { SCENES } from '../../../brand/scene';
 import { APP_TEXTS } from '../texts';
@@ -26,6 +28,7 @@ import { AppVersion } from './AppVersion';
 import { Avatar } from './Avatar';
 import { DuneScene } from './brand/DuneScene';
 import { Button } from './Button';
+import { MutedLine } from './Card';
 import {
   Categories,
   categoriesBack,
@@ -33,6 +36,7 @@ import {
   categoriesTitle,
 } from './CategoriesPanel';
 import { Deletion } from './DeletionPanel';
+import { FieldLabel } from './FieldLabel';
 import {
   Members,
   membersBack,
@@ -53,7 +57,7 @@ import { Sheet, SheetBody, SheetFooter } from './Sheet';
 const IDENTITY_HEIGHT = TOUCH_MIN * 3 + SPACING[6];
 
 type AccountView =
-  | { name: 'home' | 'signOut' | 'delete' }
+  | { name: 'home' | 'signOut' | 'delete' | 'plan' }
   | { name: 'categories'; at: CategoriesView }
   | { name: 'paymentMethods'; at: PaymentMethodsView }
   | { name: 'members'; at: MembersView };
@@ -68,6 +72,8 @@ function titleOf(view: AccountView): string {
       return ACCOUNT_TEXTS.signOutUnsentTitle;
     case 'delete':
       return DELETION_TEXTS.account.title;
+    case 'plan':
+      return PLAN_TEXTS.title;
     case 'categories':
       return categoriesTitle(view.at);
     case 'paymentMethods':
@@ -114,6 +120,11 @@ export function AccountSheet({ visible, onClose }: Props) {
     paymentMethods,
   } = useSpace();
   const { spaces } = useSpaces();
+  const { subscription } = useSubscription();
+  const plan =
+    subscription && subscription.plan !== 'FREE'
+      ? planStatus(subscription)
+      : null;
   const [view, setView] = useState<AccountView>(HOME);
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(visible);
@@ -164,6 +175,8 @@ export function AccountSheet({ visible, onClose }: Props) {
         );
       case 'signOut':
         return signOutPanel;
+      case 'plan':
+        return planPanel;
       case 'home':
         return home;
     }
@@ -192,6 +205,13 @@ export function AccountSheet({ visible, onClose }: Props) {
         />
       </SheetFooter>
     </>
+  );
+
+  const planPanel = (
+    <SheetBody last>
+      <FieldLabel heading text={plan?.planName ?? ''} />
+      {plan?.status ? <MutedLine text={plan.status} /> : null}
+    </SheetBody>
   );
 
   const home = (
@@ -258,6 +278,16 @@ export function AccountSheet({ visible, onClose }: Props) {
         />
       </MenuGroup>
       <MenuGroup>
+        {plan ? (
+          <MenuRow
+            label={PLAN_TEXTS.title}
+            icon="crown-outline"
+            tone="muted"
+            value={plan.planName}
+            disabled={busy}
+            onPress={() => setView({ name: 'plan' })}
+          />
+        ) : null}
         {webPageAvailable ? (
           <MenuRow
             label={LEGAL_LINKS.privacy.label}

@@ -107,8 +107,13 @@ Começada em 2026-12-28, a pedido do dono (ADR 0016).
   O desfazer vale enquanto a conversa está aberta.
 - Revisão de segurança em 2026-12-28: teto que conta sempre, uma resposta por vez, formato
   fechado da conversa, aceite do espaço inteiro e exclusão proposta com limite (ADR 0016).
-- **Falta**: a tela no app, o desfazer que sobrevive à conversa (`assistant_actions`) e o texto
-  da política de privacidade. Sem a política, a chave não vai para produção.
+- A tela no app. Feito em 2026-12-29.
+- Assinatura do Guia, mensal e anual, pelo Asaas (ADR 0017): checkout, aviso de pagamento,
+  cancelamento, tela de assinatura na web e o plano na conta do app. Feito em 2026-12-29.
+- **Falta**: o desfazer que sobrevive à conversa (`assistant_actions`) e a revisão do texto
+  legal pelo dono. Sem a política, a chave não vai para produção.
+- **Falta, e depende do dono**: conta no Asaas, as variáveis `ASAAS_*` no servidor e o webhook
+  cadastrado ([deploy.md](runbooks/deploy.md)).
 
 ## Depois
 

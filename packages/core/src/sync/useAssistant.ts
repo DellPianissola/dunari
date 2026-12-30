@@ -12,7 +12,11 @@ import {
   ASSISTANT_TEXTS,
   textOf,
 } from '../lib/assistantChat';
-import { buildProposal, type Proposal } from '../lib/assistantProposal';
+import {
+  buildProposal,
+  type Proposal,
+  type ProposalState,
+} from '../lib/assistantProposal';
 import { undoDrafts } from '../lib/assistantUndo';
 import type { Draft } from '@dunari/contracts/ledger';
 import {
@@ -22,11 +26,10 @@ import {
   readTool,
   withMemberNames,
 } from '../lib/assistantTools';
-import { coreConfig } from '../runtime';
+import { coreConfig, onWake } from '../runtime';
 import { useSpace } from './SpaceContext';
 
-export type ProposalState =
-  'pending' | 'applied' | 'declined' | 'undone' | 'stale';
+export type { ProposalState };
 
 export type ChatItem =
   | { kind: 'user' | 'assistant'; id: number; text: string }
@@ -45,6 +48,12 @@ type NewItem = ChatItem extends infer Item
     : never
   : never;
 
+export function hasApplied(items: ChatItem[]): boolean {
+  return items.some(
+    (item) => item.kind === 'proposal' && item.state === 'applied',
+  );
+}
+
 export interface Assistant {
   status: AssistantStatus | null;
   items: ChatItem[];
@@ -52,6 +61,7 @@ export interface Assistant {
   busy: boolean;
   error: string | null;
   consent(): Promise<AssistantStatus>;
+  refresh(): void;
   send(text: string): void;
   stop(): void;
   reset(): void;
@@ -74,6 +84,8 @@ export function useAssistant(enabled = true): Assistant {
   const running = useRef<AbortController | null>(null);
   const nextId = useRef(0);
 
+  const [asked, setAsked] = useState(0);
+
   useEffect(() => {
     if (!enabled) return;
     let current = true;
@@ -83,7 +95,12 @@ export function useAssistant(enabled = true): Assistant {
     return () => {
       current = false;
     };
-  }, [enabled, spaceId]);
+  }, [enabled, spaceId, asked]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    return onWake(() => setAsked((count) => count + 1));
+  }, [enabled]);
 
   const add = useCallback((item: NewItem) => {
     nextId.current += 1;
@@ -208,6 +225,7 @@ export function useAssistant(enabled = true): Assistant {
       setStatus(next);
       return next;
     },
+    refresh: () => setAsked((count) => count + 1),
     send,
     stop: () => running.current?.abort(),
     reset: () => {

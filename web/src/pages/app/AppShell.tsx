@@ -21,6 +21,7 @@ import {
 } from '@dunari/core/lib/screens';
 import { useTour } from '@dunari/core/auth/useTour';
 import { ASSISTANT_TEXTS } from '@dunari/core/lib/assistantChat';
+import { paidCheckoutReturn } from '@dunari/core/lib/plans';
 import { IMPORT_TEXTS } from '@dunari/core/lib/sheetImport';
 import { TOUR_TEXTS } from '@dunari/core/lib/tour';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
@@ -30,6 +31,8 @@ import { Traveler } from '../../components/Traveler';
 import { BrandLockup } from '../../components/brand/BrandMark';
 import { CategoriesModal } from '../../components/CategoriesModal';
 import { PaymentMethodsModal } from '../../components/PaymentMethodsModal';
+import { PlanModal } from '../../components/PlanModal';
+import { forgetCheckoutReturn } from '../../paymentTab';
 import { Targeted, useEntryTarget } from '../../components/entryTarget';
 import { MembersModal } from '../../components/MembersModal';
 import { Tour, tourTarget } from '../../components/Tour';
@@ -72,8 +75,16 @@ export function AppShell({ path }: { path: string }) {
   const tour = useTour();
   const assistant = useAssistant();
   const chat = useEntryTarget<never>();
+  const plan = useEntryTarget<'guide'>();
   const guided = assistant.status?.allowed || assistant.status?.requested;
+  const openGuide = guided ? () => chat.open() : () => plan.open('guide');
+  const guide = assistant.status ? openGuide : undefined;
   useLeaveGuard(pending > 0);
+
+  useEffect(() => {
+    if (paidCheckoutReturn(window.location.search)) plan.open();
+    else forgetCheckoutReturn();
+  }, [plan]);
 
   useEffect(() => {
     const invite = takeInvite();
@@ -143,12 +154,12 @@ export function AppShell({ path }: { path: string }) {
           })}
         </nav>
         <div className="dunari-sidebar-foot">
-          {guided && (
+          {guide && (
             <button
               type="button"
               className="dunari-guide"
               aria-label={ASSISTANT_TEXTS.open}
-              onClick={() => chat.open()}
+              onClick={guide}
             >
               <Traveler size={GUIDE_SIZE} />
               <span className="dunari-chat-speech">
@@ -165,7 +176,8 @@ export function AppShell({ path }: { path: string }) {
             onPaymentMethods={() => paymentMethods.open()}
             onMembers={() => members.open()}
             onTour={startTour}
-            onAssistant={guided ? () => chat.open() : undefined}
+            onAssistant={guide}
+            onPlan={() => plan.open()}
           />
         </div>
       </aside>
@@ -202,6 +214,19 @@ export function AppShell({ path }: { path: string }) {
             opened={opened}
             assistant={assistant}
             onClose={chat.close}
+          />
+        )}
+      </Targeted>
+      <Targeted target={plan}>
+        {({ opened, item }) => (
+          <PlanModal
+            opened={opened}
+            guideOff={item === 'guide'}
+            onPaid={assistant.refresh}
+            onClose={() => {
+              plan.close();
+              assistant.refresh();
+            }}
           />
         )}
       </Targeted>

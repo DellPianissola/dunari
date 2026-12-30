@@ -1,6 +1,8 @@
-import { type Heading, TURN } from './math';
-import type { Point } from './route';
+import { mixed } from './contrast';
+import { SCENES } from './scene';
+import { PALETTE, THEMES, type ThemeName } from './theme';
 
+const TURN = Math.PI * 2;
 const HEIGHT = 104;
 const REACH = 11;
 const PLANTED = 0.6;
@@ -18,15 +20,93 @@ export interface TravelerTones {
   leg: string;
 }
 
+interface Point {
+  x: number;
+  y: number;
+}
+
 interface Pose {
   walked: number;
   pace: number;
-  facing: Heading;
+  facing: 1 | -1;
   time: number;
   ground: (ahead: number) => number;
 }
 
-type Pen = CanvasRenderingContext2D;
+export interface Pen {
+  fillStyle: string | object;
+  strokeStyle: string | object;
+  lineWidth: number;
+  save(): void;
+  restore(): void;
+  translate(x: number, y: number): void;
+  scale(x: number, y: number): void;
+  beginPath(): void;
+  closePath(): void;
+  moveTo(x: number, y: number): void;
+  lineTo(x: number, y: number): void;
+  quadraticCurveTo(cx: number, cy: number, x: number, y: number): void;
+  bezierCurveTo(
+    ax: number,
+    ay: number,
+    bx: number,
+    by: number,
+    x: number,
+    y: number,
+  ): void;
+  ellipse(
+    x: number,
+    y: number,
+    radiusX: number,
+    radiusY: number,
+    rotation: number,
+    start: number,
+    end: number,
+  ): void;
+  fill(): void;
+  stroke(): void;
+  clip(): void;
+  fillRect(x: number, y: number, width: number, height: number): void;
+}
+
+const toward = (from: string, to: string, share: number) =>
+  mixed(to, from, share);
+
+const day: TravelerTones = {
+  robe: PALETTE.teal,
+  shade: toward(PALETTE.teal, PALETTE.petrol, 0.5),
+  trim: toward(PALETTE.copper, PALETTE.sand, 0.55),
+  scarf: THEMES.light.accent,
+  scarfShade: SCENES.dark.duneShade,
+  face: SCENES.light.duneNearShade,
+  eyes: PALETTE.ivory,
+  leg: SCENES.light.duneNear,
+};
+const night: TravelerTones = {
+  ...day,
+  robe: toward(PALETTE.teal, PALETTE.sand, 0.2),
+  shade: toward(PALETTE.teal, PALETTE.petrol, 0.25),
+  trim: PALETTE.sand,
+  scarf: SCENES.light.sun,
+  leg: toward(PALETTE.teal, PALETTE.petrol, 0.4),
+};
+const dusk: TravelerTones = {
+  ...day,
+  trim: PALETTE.sand,
+  scarf: PALETTE.sand,
+  scarfShade: toward(PALETTE.sand, PALETTE.petrol, 0.3),
+};
+
+export const TRAVELER_TONES = { day, night, dusk };
+
+export const GUIDE_TONES: Record<ThemeName, TravelerTones> = {
+  dark: night,
+  light: {
+    ...night,
+    robe: THEMES.light.negative,
+    shade: toward(THEMES.light.negative, PALETTE.petrol, 0.4),
+  },
+};
 
 function footAt(phase: number, pace: number, rest: number): Point {
   const u = phase - Math.floor(phase);
@@ -230,4 +310,27 @@ export function paintSitting(
   pen.translate(0, 31 + breath);
   hood(pen, tones, 0);
   pen.restore();
+}
+
+const GUIDE = { width: 0.82, headroom: 0.06, feetAt: 0.72 };
+
+export const guideFrame = (size: number) => ({
+  width: Math.round(size * GUIDE.width),
+  height: Math.round(size * (1 + GUIDE.headroom)),
+});
+
+export function paintGuide(
+  pen: Pen,
+  size: number,
+  tones: TravelerTones,
+  time: number,
+): void {
+  const { width, height } = guideFrame(size);
+  paintTraveler(pen, { x: width * GUIDE.feetAt, y: height }, size, tones, {
+    walked: 0,
+    pace: 0,
+    facing: 1,
+    time,
+    ground: () => 0,
+  });
 }

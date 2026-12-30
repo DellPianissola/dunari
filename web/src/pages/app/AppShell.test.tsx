@@ -40,6 +40,12 @@ vi.mock('@dunari/core/api/assistant', () => ({
   consentToAssistant: vi.fn(),
   askAssistant: vi.fn(),
 }));
+vi.mock('@dunari/core/api/subscription', () => ({
+  getMySubscription: () =>
+    Promise.resolve({ plan: 'FREE', endsAt: null, renews: false }),
+  startCheckout: vi.fn(),
+  cancelMySubscription: vi.fn(),
+}));
 vi.mock('@dunari/core/auth/AuthContext', () => ({
   useAuth: () => ({ user: account.current, signOut, deleteAccount }),
 }));
@@ -497,6 +503,46 @@ describe('AppShell', () => {
 
     expect(
       await screen.findByText('Alguém deste espaço quer usar o Guia'),
+    ).toBeVisible();
+  });
+
+  it('opens the subscription from the account menu', async () => {
+    show();
+    await openAccount();
+
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Assinatura' }));
+
+    expect(
+      await screen.findByRole('button', { name: 'Assinar: Mensal' }),
+    ).toBeVisible();
+  });
+
+  it('takes who has no Guia yet from the Guia to the subscription', async () => {
+    guide.status = {
+      allowed: false,
+      consented: false,
+      waiting: 0,
+      requested: false,
+      resetsOn: null,
+    };
+    show();
+
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Falar com o Guia' }),
+    );
+
+    expect(
+      await screen.findByRole('button', { name: 'Assinar: Anual' }),
+    ).toBeVisible();
+  });
+
+  it('opens the subscription to who comes back from a paid checkout', async () => {
+    show({}, '/?assinatura=paga');
+
+    expect(
+      await screen.findByText(
+        'Pagamento recebido. Seu plano muda em instantes.',
+      ),
     ).toBeVisible();
   });
 });

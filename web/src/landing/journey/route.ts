@@ -95,6 +95,9 @@ export function planRoute(view: View): Route {
   go(w);
   const month = stop();
   stroll();
+  go(w);
+  const statement = stop();
+  stroll();
   go(w * 0.75);
   go(w * 0.5, depth);
   const installments = stop();
@@ -110,6 +113,9 @@ export function planRoute(view: View): Route {
   hold(h * 1.05);
   go(w);
   const year = stop();
+  stroll();
+  go(w);
+  const guide = stop();
   stroll();
   go(w * 1.2);
   const together = stop();
@@ -128,7 +134,16 @@ export function planRoute(view: View): Route {
     ground: h * (compact ? GROUND.compact : GROUND.wide),
     walkerX: w * (compact ? 0.24 : 0.2),
     depth,
-    stops: { hero, month, installments, year, together, start },
+    stops: {
+      hero,
+      month,
+      statement,
+      installments,
+      year,
+      guide,
+      together,
+      start,
+    },
     burrow,
     leap,
     camp,

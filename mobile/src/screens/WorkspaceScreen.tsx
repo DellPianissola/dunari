@@ -6,6 +6,7 @@ import type { BudgetRow } from '@dunari/core/lib/budgets';
 import { inYear, monthOf, yearOf } from '@dunari/core/lib/month';
 import { SCREENS, type ScreenKey } from '@dunari/core/lib/screens';
 import { LedgerFilterProvider } from '@dunari/core/sync/ledgerFilter';
+import { useAssistant } from '@dunari/core/sync/useAssistant';
 import { AccountSheet } from '../components/AccountSheet';
 import { AppHeader } from '../components/AppHeader';
 import { BudgetSheet } from '../components/BudgetSheet';
@@ -14,6 +15,7 @@ import { DepositSheet } from '../components/DepositSheet';
 import { EmailNag } from '../components/EmailNag';
 import { ExpenseSheet } from '../components/ExpenseSheet';
 import { GoalSheet } from '../components/GoalSheet';
+import { GuideSheet } from '../components/GuideSheet';
 import { ReflowContext } from '../components/Flow';
 import { IncomeSheet } from '../components/IncomeSheet';
 import { ObjectiveSheet } from '../components/ObjectiveSheet';
@@ -43,6 +45,9 @@ export function WorkspaceScreen() {
   const opening = useEditing<never>();
   const bulk = useEditing<never>();
   const [accountOpen, setAccountOpen] = useState(false);
+  const [guideOpen, setGuideOpen] = useState(false);
+  const assistant = useAssistant();
+  const guided = assistant.status?.allowed || assistant.status?.requested;
 
   const select = (next: ScreenKey) => {
     Keyboard.dismiss();
@@ -93,7 +98,10 @@ export function WorkspaceScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
-      <AppHeader onAccount={() => setAccountOpen(true)} />
+      <AppHeader
+        onAccount={() => setAccountOpen(true)}
+        onGuide={guided ? () => setGuideOpen(true) : undefined}
+      />
       <View ref={box} collapsable={false} onLayout={settle}>
         <ReflowContext value={reflow}>
           <SyncNotice />
@@ -148,6 +156,11 @@ export function WorkspaceScreen() {
         visible={opening.open}
         month={month}
         onClose={opening.close}
+      />
+      <GuideSheet
+        visible={guideOpen}
+        assistant={assistant}
+        onClose={() => setGuideOpen(false)}
       />
       <AccountSheet
         visible={accountOpen}

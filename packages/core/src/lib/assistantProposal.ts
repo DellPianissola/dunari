@@ -30,6 +30,9 @@ import { formatCents } from './money';
 import { monthLabel, monthOf } from './month';
 import { plainText } from './text';
 
+export type ProposalState =
+  'pending' | 'applied' | 'declined' | 'undone' | 'stale';
+
 export const PROPOSAL_TEXTS = {
   create: 'Criar',
   update: 'Editar',
@@ -59,6 +62,16 @@ export const PROPOSAL_TEXTS = {
   resetWarning:
     'O que o Guia aplicou nesta conversa não poderá mais ser desfeito por aqui.',
 } as const;
+
+export const PROPOSAL_SETTLED: Record<
+  Exclude<ProposalState, 'pending'>,
+  string
+> = {
+  applied: PROPOSAL_TEXTS.applied,
+  declined: PROPOSAL_TEXTS.declined,
+  undone: PROPOSAL_TEXTS.undone,
+  stale: PROPOSAL_TEXTS.stale,
+};
 
 export type ProposalType =
   | 'expense'
