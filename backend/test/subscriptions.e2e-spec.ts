@@ -1,4 +1,8 @@
 import request from 'supertest';
+import {
+  ASSISTANT_MODEL,
+  type AssistantModel,
+} from '../src/assistant/assistant-model';
 import { CONSENT_REQUIRED } from '../src/assistant/messages';
 import { NOT_ENTITLED } from '../src/entitlements/entitlement.guard';
 import { ASAAS_TOKEN_HEADER } from '../src/subscriptions/asaas/asaas-events';
@@ -14,6 +18,10 @@ import { createTestApp, type TestContext } from './e2e-app';
 const WEBHOOK_TOKEN = 'e2e-webhook-token';
 const FREE = { plan: 'FREE', endsAt: null, renews: false, courtesy: false };
 const MESSAGES = [{ role: 'user', content: 'Onde gastei mais?' }];
+const READY_MODEL: AssistantModel = {
+  ready: true,
+  reply: () => Promise.reject(new Error('not asked in these tests')),
+};
 
 class RecordingGateway implements PaymentGateway {
   readonly cancelled: string[] = [];
@@ -110,7 +118,11 @@ describe('subscription (e2e)', () => {
   beforeAll(async () => {
     process.env.ASAAS_WEBHOOK_TOKEN = WEBHOOK_TOKEN;
     context = await createTestApp((builder) =>
-      builder.overrideProvider(PAYMENT_GATEWAY).useValue(gateway),
+      builder
+        .overrideProvider(PAYMENT_GATEWAY)
+        .useValue(gateway)
+        .overrideProvider(ASSISTANT_MODEL)
+        .useValue(READY_MODEL),
     );
   });
 
