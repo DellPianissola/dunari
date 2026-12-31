@@ -396,7 +396,10 @@ export function nextDue(expenses: ExpenseView[], today: Date): DueEntry | null {
   const thisMonth = monthOf(start);
   const candidates = [thisMonth, addMonths(thisMonth, 1)].flatMap((month) =>
     monthEntries(expenses, month)
-      .filter((entry) => entry.expense.day !== null)
+      .filter(
+        (entry) =>
+          entry.expense.kind !== 'ONE_OFF' && entry.expense.day !== null,
+      )
       .map((entry) => {
         const day = dayIn(month, entry.expense.day as number);
         const due = new Date(yearOf(month), monthNumber(month) - 1, day);

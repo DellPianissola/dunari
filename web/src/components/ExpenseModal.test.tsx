@@ -65,8 +65,33 @@ function Opener() {
 const day = (name: string) => screen.getByRole('textbox', { name });
 
 describe('ExpenseModal', () => {
-  beforeEach(() => vi.clearAllMocks());
-  afterEach(restoreMotion);
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 10, 15) });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    restoreMotion();
+  });
+
+  it('offers today while the month open is the one running', () => {
+    vi.setSystemTime(new Date(2026, 11, 20));
+    open(RENT);
+
+    fireEvent.click(day('Dia do vencimento'));
+    fireEvent.click(screen.getByRole('option', { name: 'Hoje' }));
+
+    expect(day('Dia do vencimento')).toHaveValue('20');
+  });
+
+  it('does not offer today in another month', () => {
+    open(RENT);
+
+    fireEvent.click(day('Dia do vencimento'));
+
+    expect(screen.queryByRole('option', { name: 'Hoje' })).toBeNull();
+    expect(screen.getAllByRole('option')).toHaveLength(31);
+  });
 
   it('asks what it was paid with, and moves a purchase after the card closes', () => {
     stubMotion(false);
@@ -82,7 +107,7 @@ describe('ExpenseModal', () => {
       />,
     );
     const paidWith = screen.getByRole('textbox', { name: 'Pago com' });
-    expect(day('Dia do vencimento')).toHaveValue('25');
+    expect(day('Dia')).toHaveValue('25');
     expect(screen.queryByRole('status')).toBeNull();
 
     fireEvent.click(paidWith);

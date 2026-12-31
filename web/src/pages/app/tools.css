@@ -296,11 +296,11 @@
     minmax(8rem, 1.2fr) minmax(7rem, 1fr) var(--dunari-touch-min);
 }
 
-.dunari-bulk[data-side='income'] .dunari-bulk-row {
+.dunari-bulk-row[data-side='income'] {
   grid-template-columns: minmax(9rem, 1fr) 9rem var(--dunari-touch-min);
 }
 
-.dunari-bulk[data-side='income'][data-shared] .dunari-bulk-row {
+.dunari-bulk[data-shared] .dunari-bulk-row[data-side='income'] {
   grid-template-columns:
     minmax(9rem, 1fr) 9rem minmax(7rem, 14rem)
     var(--dunari-touch-min);

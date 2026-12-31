@@ -508,6 +508,13 @@ describe('nextDue', () => {
     });
   });
 
+  it('leaves out what was spent once', () => {
+    const spent = expense({ kind: 'ONE_OFF', startMonth: '2026-12', day: 20 });
+    const due = nextDue([spent, card], new Date(2026, 11, 20));
+    expect(due?.expense.name).toBe('Cartão');
+    expect(nextDue([spent], new Date(2026, 11, 20))).toBeNull();
+  });
+
   it('has nothing to say without a day', () => {
     expect(
       nextDue([expense({ kind: 'RECURRING' })], new Date(2026, 11, 1)),

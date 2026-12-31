@@ -29,7 +29,18 @@ const MARCH: Sheet = {
     [_, _, _, _, _, 'Tesouro', 500],
   ],
 };
-const FILE = { arrayBuffer: async () => new ArrayBuffer(8) };
+const UNDATED: Sheet = {
+  name: 'Março',
+  rows: [
+    ['Nome', 'Data', 'Valor'],
+    ['Feira', 9, 82.4],
+  ],
+};
+const ASK_YEAR = 'De que ano é esta planilha?';
+const file = (name: string) => ({
+  name,
+  arrayBuffer: async () => new ArrayBuffer(8),
+});
 
 function open(patch: Parameters<typeof spaceValue>[0] = {}) {
   const value = spaceValue(patch);
@@ -39,12 +50,16 @@ function open(patch: Parameters<typeof spaceValue>[0] = {}) {
   return { ...value, onClose };
 }
 
-async function pick(sheets: Sheet[] = [MARCH]) {
+async function pick(
+  sheets: Sheet[] = [MARCH],
+  name = 'planilha.xlsx',
+  lands = 'Ano da planilha',
+) {
   readWorkbook.mockResolvedValue(sheets);
   fireEvent.change(screen.getByLabelText('Escolher arquivo'), {
-    target: { files: [FILE] },
+    target: { files: [file(name)] },
   });
-  await screen.findByLabelText('Ano da planilha');
+  await screen.findByLabelText(lands);
 }
 
 const stat = (label: string) =>
@@ -140,6 +155,56 @@ describe('ImportModal', () => {
     expect(drafts[1]).toMatchObject({ data: { categoryId: 'home' } });
   });
 
+  it('asks the year when no date tells it, starting from the name of the file', async () => {
+    const { applyChanges } = open();
+    await pick([UNDATED], 'Planilha - 2025 .xlsx', ASK_YEAR);
+
+    expect(screen.getByLabelText(ASK_YEAR)).toHaveValue('2025');
+    await waitFor(() => expect(screen.getByLabelText(ASK_YEAR)).toHaveFocus());
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+
+    expect(await screen.findByLabelText('Ano da planilha')).toHaveValue('2025');
+    fireEvent.click(screen.getByRole('button', { name: /^Importar 1 gasto/ }));
+    const [drafts] = vi.mocked(applyChanges).mock.calls[0];
+    expect(drafts.at(-1)).toMatchObject({ data: { startMonth: '2025-03' } });
+  });
+
+  it('does not go on without a year when neither dates nor name tell it', async () => {
+    open();
+    await pick([UNDATED], 'planilha.xlsx', ASK_YEAR);
+
+    expect(screen.getByLabelText(ASK_YEAR)).toHaveValue('');
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+    fireEvent.change(screen.getByLabelText(ASK_YEAR), {
+      target: { value: '1999' },
+    });
+    expect(screen.getByText('Informe o ano com quatro dígitos')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Continuar' })).toBeDisabled();
+
+    fireEvent.change(screen.getByLabelText(ASK_YEAR), {
+      target: { value: '2024' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByLabelText('Ano da planilha')).toHaveValue('2024');
+  });
+
+  it('goes back from the year to pick another file', async () => {
+    open();
+    await pick([UNDATED], 'planilha.xlsx', ASK_YEAR);
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Escolher outro arquivo' }),
+    );
+    expect(await screen.findByLabelText('Escolher arquivo')).toBeEnabled();
+  });
+
+  it('trusts the dates over the name of the file', async () => {
+    open();
+    await pick([MARCH], 'Planilha - 2025 .xlsx');
+
+    expect(screen.getByLabelText('Ano da planilha')).toHaveValue('2026');
+  });
+
   it('moves everything to the year that was typed', async () => {
     const { applyChanges } = open();
     await pick();
@@ -213,7 +278,7 @@ describe('ImportModal', () => {
     open();
     readWorkbook.mockResolvedValue([{ name: 'Resumo', rows: [] }]);
     fireEvent.change(screen.getByLabelText('Escolher arquivo'), {
-      target: { files: [FILE] },
+      target: { files: [file('planilha.xlsx')] },
     });
 
     expect(await screen.findByText(/Não encontrei abas de mês/)).toBeVisible();
@@ -227,7 +292,7 @@ describe('ImportModal', () => {
     open();
     readWorkbook.mockRejectedValue(new Error('x'));
     fireEvent.change(screen.getByLabelText('Escolher arquivo'), {
-      target: { files: [FILE] },
+      target: { files: [file('planilha.xlsx')] },
     });
 
     await waitFor(() =>
