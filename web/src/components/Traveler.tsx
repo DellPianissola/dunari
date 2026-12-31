@@ -1,8 +1,12 @@
-import { useEffect, useRef } from 'react';
+import { type CSSProperties, useEffect, useRef } from 'react';
 import { useComputedColorScheme } from '@mantine/core';
-import { GUIDE_TONES, guideFrame, paintGuide } from '../../../brand/traveler';
+import {
+  GUIDE_TONES,
+  guideFrame,
+  MILLISECONDS,
+  paintGuide,
+} from '../../../brand/traveler';
 
-const MILLISECONDS = 1000;
 const FRAME_MS = MILLISECONDS / 30;
 
 export function Traveler({ size, still }: { size: number; still?: boolean }) {
@@ -41,7 +45,12 @@ export function Traveler({ size, still }: { size: number; still?: boolean }) {
       className="dunari-traveler"
       width={width * (window.devicePixelRatio || 1)}
       height={height * (window.devicePixelRatio || 1)}
-      style={{ width, height }}
+      style={
+        {
+          '--traveler-width': `${width}px`,
+          '--traveler-height': `${height}px`,
+        } as CSSProperties
+      }
     />
   );
 }

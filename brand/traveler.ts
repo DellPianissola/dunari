@@ -8,6 +8,12 @@ const REACH = 11;
 const PLANTED = 0.6;
 const STRIDE = (2 * REACH) / PLANTED;
 const HEM = -22;
+const SCARF_SPEED = 3;
+
+export const MILLISECONDS = 1000;
+export const SCARF_PERIOD_SECONDS = TURN / SCARF_SPEED;
+
+export type GuidePart = 'all' | 'body' | 'scarf';
 
 export interface TravelerTones {
   robe: string;
@@ -31,6 +37,7 @@ interface Pose {
   facing: 1 | -1;
   time: number;
   ground: (ahead: number) => number;
+  part?: GuidePart;
 }
 
 export interface Pen {
@@ -139,7 +146,7 @@ function scarf(
     const t = step / steps;
     return {
       x: -5 - t * length,
-      y: -71 + 9 * t + Math.sin(time * 3 - t * 5.2) * 7 * t,
+      y: -71 + 9 * t + Math.sin(time * SCARF_SPEED - t * 5.2) * 7 * t,
       half: (width / 2) * (0.55 + 0.45 * t),
     };
   });
@@ -206,28 +213,35 @@ export function paintTraveler(
   tones: TravelerTones,
   pose: Pose,
 ): void {
-  const { walked, pace, facing, time, ground } = pose;
+  const { walked, pace, facing, time, ground, part = 'all' } = pose;
   const scale = size / HEIGHT;
   const phase = walked / scale / STRIDE;
   const near = footAt(phase, pace, 5);
   const far = footAt(phase + 0.5, pace, -5);
   for (const foot of [near, far])
     foot.y += ground(foot.x * scale * facing) / scale;
+  const alive = part === 'all' ? time : 0;
   const bob =
     Math.cos(phase * 2 * TURN) * pace +
-    Math.sin(time * 1.6) * 0.5 +
+    Math.sin(alive * 1.6) * 0.5 +
     Math.max(near.y, far.y) * 0.4;
   const swing = Math.sin(phase * TURN) * pace * 2;
-  const wind = Math.sin(time * 2.6);
+  const wind = Math.sin(alive * 2.6);
 
   pen.save();
   pen.translate(at.x, at.y);
   pen.scale(scale * facing, scale);
-  pen.fillStyle = tones.leg;
-  leg(pen, -4, far);
-  leg(pen, 4, near);
+  if (part !== 'scarf') {
+    pen.fillStyle = tones.leg;
+    leg(pen, -4, far);
+    leg(pen, 4, near);
+  }
   pen.translate(0, bob);
-  scarf(pen, 52, 10, time, tones);
+  if (part !== 'body') scarf(pen, 52, 10, time, tones);
+  if (part === 'scarf') {
+    pen.restore();
+    return;
+  }
 
   const back = -25 - wind * 1.6 - pace * 2;
   const front = 20 + swing;
@@ -324,6 +338,7 @@ export function paintGuide(
   size: number,
   tones: TravelerTones,
   time: number,
+  part: GuidePart = 'all',
 ): void {
   const { width, height } = guideFrame(size);
   paintTraveler(pen, { x: width * GUIDE.feetAt, y: height }, size, tones, {
@@ -332,5 +347,6 @@ export function paintGuide(
     facing: 1,
     time,
     ground: () => 0,
+    part,
   });
 }

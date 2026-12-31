@@ -1,9 +1,16 @@
-import { useSyncExternalStore } from 'react';
+import {
+  startTransition,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
+import { PREFERENCE_READ_TIMEOUT_MS } from '../constants';
 import { formatCents, hiddenCents, type Money } from '../lib/money';
 import { coreConfig } from '../runtime';
 
 const KEY = 'values-hidden';
 const HIDDEN = '1';
+const UNREAD = Symbol('unread');
 
 let hidden = false;
 let settled = false;
@@ -20,11 +27,18 @@ function subscribe(listener: () => void): () => void {
 }
 
 export async function loadHiddenValues(): Promise<void> {
-  const stored = await coreConfig()
-    .preferences?.read(KEY)
-    .catch(() => null);
+  let late: ReturnType<typeof setTimeout> | undefined;
+  const stored = await Promise.race([
+    coreConfig()
+      .preferences?.read(KEY)
+      .catch(() => UNREAD),
+    new Promise<typeof UNREAD>((resolve) => {
+      late = setTimeout(() => resolve(UNREAD), PREFERENCE_READ_TIMEOUT_MS);
+    }),
+  ]);
+  clearTimeout(late);
   settled = true;
-  set(stored === HIDDEN);
+  set(stored === HIDDEN || stored === UNREAD);
 }
 
 export function toggleHiddenValues(): void {
@@ -52,6 +66,19 @@ export function useHiddenValuesSettled(): boolean {
   );
 }
 
-export function useMoney(): Money {
-  return useHiddenValues() ? hiddenCents : formatCents;
+const idle = () => () => undefined;
+
+export function useMoney(late = false): Money {
+  const live = useSyncExternalStore(
+    late ? idle : subscribe,
+    () => hidden,
+    () => false,
+  );
+  const [lagging, setLagging] = useState(hidden);
+  useEffect(() => {
+    const follow = () => startTransition(() => setLagging(hidden));
+    follow();
+    return subscribe(follow);
+  }, []);
+  return (late ? lagging : live) ? hiddenCents : formatCents;
 }

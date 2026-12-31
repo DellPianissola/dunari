@@ -1593,6 +1593,8 @@
 .dunari-traveler {
   display: block;
   flex: none;
+  width: var(--traveler-width);
+  height: var(--traveler-height);
 }
 
 .dunari-chat-form {
@@ -1776,12 +1778,19 @@
     position: absolute;
     right: var(--dunari-space-3);
     bottom: calc(100% + var(--dunari-space-2));
+    z-index: 1;
+    justify-content: center;
+    min-width: var(--dunari-touch-min);
     padding: 0;
   }
 
   .dunari-guide > .dunari-traveler {
-    width: auto !important;
-    height: var(--dunari-touch-min) !important;
+    width: auto;
+    height: var(--dunari-touch-min);
+  }
+
+  .dunari-guide ~ .dunari-notice-slot .dunari-sync {
+    padding-right: calc(var(--dunari-touch-min) + var(--dunari-space-5));
   }
 
   .dunari-notice-slot {

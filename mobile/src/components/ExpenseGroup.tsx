@@ -9,7 +9,7 @@ import { ExpenseRow } from './ExpenseRow';
 import { Flow } from './Flow';
 import { Fold } from './Fold';
 import { FoldHeading } from './FoldHeading';
-import { useMoney } from '@dunari/core/sync/hiddenValues';
+import { useMoney } from '../useMoney';
 
 interface Props {
   group: EntryGroup;

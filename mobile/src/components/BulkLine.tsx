@@ -13,7 +13,7 @@ import {
 import { parseCents } from '@dunari/core/lib/money';
 import { monthLabel, shortMonth, type YearMonth } from '@dunari/core/lib/month';
 import type { CreateKind } from '@dunari/core/lib/quickCreate';
-import { useMoney } from '@dunari/core/sync/hiddenValues';
+import { useMoney } from '../useMoney';
 import {
   BORDER_WIDTH,
   FONT_SIZE,

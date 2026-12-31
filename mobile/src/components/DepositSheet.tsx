@@ -7,7 +7,7 @@ import {
   OBJECTIVE_TEXTS,
   objectiveRows,
 } from '@dunari/core/lib/objectives';
-import { useMoney } from '@dunari/core/sync/hiddenValues';
+import { useMoney } from '../useMoney';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { FONT_SIZE, FONTS, SPACING, useTheme } from '../theme/theme';
 import { Button } from './Button';

@@ -1,7 +1,7 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { FONT_SIZE, FONTS, SPACING, TOUCH_MIN, useTheme } from '../theme/theme';
 import { ColorDot } from './ColorDot';
-import { useMoney } from '@dunari/core/sync/hiddenValues';
+import { useMoney } from '../useMoney';
 
 interface Props {
   color: string;

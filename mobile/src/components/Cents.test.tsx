@@ -1,5 +1,6 @@
 import { act, screen } from '@testing-library/react-native';
-import { formatCents } from '@dunari/core/lib/money';
+import { formatCents, HIDDEN_CENTS } from '@dunari/core/lib/money';
+import { toggleHiddenValues } from '@dunari/core/sync/hiddenValues';
 import { MOTION } from '../../../brand/theme';
 import { Offstage } from '../motion';
 import { settle, unsettled } from '../../testing/motion';
@@ -64,5 +65,25 @@ describe('Cents', () => {
     await pass(1);
     await view.rerender(inScreen(page(20000)));
     expect(shownAs()).toBe(formatCents(20000));
+  });
+
+  it('hides the amount in front and on a page that is not', async () => {
+    await renderScreen(
+      <>
+        <Cents value={10000} testID="cents" />
+        <Offstage value>
+          <Cents value={20000} testID="behind" />
+        </Offstage>
+      </>,
+    );
+
+    await act(async () => toggleHiddenValues());
+    expect(shownAs()).toBe(HIDDEN_CENTS);
+    expect(String(screen.getByTestId('behind').props.children)).toBe(
+      HIDDEN_CENTS,
+    );
+
+    await act(async () => toggleHiddenValues());
+    expect(shownAs()).toBe(formatCents(10000));
   });
 });

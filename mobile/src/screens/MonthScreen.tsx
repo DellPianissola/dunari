@@ -27,7 +27,7 @@ import { PaymentBreakdown } from '../components/PaymentBreakdown';
 import { SpenderBreakdown } from '../components/SpenderBreakdown';
 import { SummaryTiles } from '../components/SummaryTiles';
 import { useTheme } from '../theme/theme';
-import { useMoney } from '@dunari/core/sync/hiddenValues';
+import { useMoney } from '../useMoney';
 
 interface Props {
   month: YearMonth;

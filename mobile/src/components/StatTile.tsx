@@ -11,7 +11,7 @@ import {
 } from '../theme/theme';
 import { Cents } from './Cents';
 import { Icon, type IconName } from './Icon';
-import { useMoney } from '@dunari/core/sync/hiddenValues';
+import { useMoney } from '../useMoney';
 
 interface Props {
   label: string;

@@ -12,7 +12,7 @@ import {
   useTheme,
 } from '../theme/theme';
 import { Icon } from './Icon';
-import { useMoney } from '@dunari/core/sync/hiddenValues';
+import { useMoney } from '../useMoney';
 
 interface Props {
   day?: string;

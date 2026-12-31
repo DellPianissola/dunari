@@ -14,7 +14,7 @@ import { useTheme } from '../theme/theme';
 import { Card, MutedLine } from './Card';
 import { ExpenseGroup } from './ExpenseGroup';
 import { Rows } from './Rows';
-import { useMoney } from '@dunari/core/sync/hiddenValues';
+import { useMoney } from '../useMoney';
 
 interface Props {
   month: YearMonth;

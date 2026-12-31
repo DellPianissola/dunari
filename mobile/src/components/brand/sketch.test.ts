@@ -1,4 +1,9 @@
-import { GUIDE_TONES, paintGuide } from '../../../../brand/traveler';
+import {
+  GUIDE_TONES,
+  type GuidePart,
+  paintGuide,
+  SCARF_PERIOD_SECONDS,
+} from '../../../../brand/traveler';
 import { sketchPen } from './sketch';
 
 describe('sketchPen', () => {
@@ -90,5 +95,21 @@ describe('sketchPen', () => {
     expect(pen.sketch.shapes.every((shape) => !shape.d.includes('NaN'))).toBe(
       true,
     );
+  });
+
+  it('draws the scarf apart from the body, and brings it back to where it began', () => {
+    const paths = (time: number, part: GuidePart) => {
+      const pen = sketchPen();
+      paintGuide(pen, 120, GUIDE_TONES.dark, time, part);
+      return pen.sketch.shapes.map((shape) => shape.d);
+    };
+    const scarf = paths(0, 'scarf');
+
+    expect(scarf).toHaveLength(3);
+    expect([...paths(0, 'all')].sort()).toEqual(
+      [...paths(0, 'body'), ...scarf].sort(),
+    );
+    expect(paths(SCARF_PERIOD_SECONDS / 2, 'scarf')).not.toEqual(scarf);
+    expect(paths(SCARF_PERIOD_SECONDS, 'scarf')).toEqual(scarf);
   });
 });

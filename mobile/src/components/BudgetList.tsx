@@ -8,7 +8,7 @@ import {
   monthBudgets,
 } from '@dunari/core/lib/budgets';
 import type { YearMonth } from '@dunari/core/lib/month';
-import { useMoney } from '@dunari/core/sync/hiddenValues';
+import { useMoney } from '../useMoney';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { Button } from './Button';
 import { Card, MutedLine } from './Card';

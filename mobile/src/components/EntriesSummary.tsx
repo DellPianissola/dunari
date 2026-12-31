@@ -8,7 +8,7 @@ import { FONT_SIZE, FONTS, SPACING, useTheme } from '../theme/theme';
 import { Cents } from './Cents';
 import { EntrySort } from './EntrySort';
 import { RoundButton } from './RoundButton';
-import { useMoney } from '@dunari/core/sync/hiddenValues';
+import { useMoney } from '../useMoney';
 
 interface Props {
   month: YearMonth;

@@ -4,7 +4,7 @@ import { shortMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { FONT_SIZE, FONTS, SPACING, TOUCH_MIN, useTheme } from '../theme/theme';
 import { balanceColor } from './StatTile';
-import { useMoney } from '@dunari/core/sync/hiddenValues';
+import { useMoney } from '../useMoney';
 
 export function YearTable({ rows }: { rows: YearRow[] }) {
   const money = useMoney();

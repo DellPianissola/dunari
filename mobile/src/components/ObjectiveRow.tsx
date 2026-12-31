@@ -5,7 +5,7 @@ import {
 } from '@dunari/core/lib/objectives';
 import { Button } from './Button';
 import { ProgressItem } from './ProgressItem';
-import { useMoney } from '@dunari/core/sync/hiddenValues';
+import { useMoney } from '../useMoney';
 
 interface Props {
   row: ObjectiveRowData;

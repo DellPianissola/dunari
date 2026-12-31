@@ -10,7 +10,8 @@ import {
 } from '@dunari/core/lib/goals';
 import { formatAmount } from '@dunari/core/lib/money';
 import type { YearMonth } from '@dunari/core/lib/month';
-import { useHiddenValues, useMoney } from '@dunari/core/sync/hiddenValues';
+import { useHiddenValues } from '@dunari/core/sync/hiddenValues';
+import { useMoney } from '../useMoney';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { Offstage } from '../motion';
 import {
