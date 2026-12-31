@@ -27,6 +27,7 @@ interface Props {
   option: SelectOption<string>;
   many?: boolean;
   grid?: boolean;
+  pill?: boolean;
   checked: boolean;
   ref?: Ref<ViewRef>;
   onPress: () => void;
@@ -36,12 +37,15 @@ export function Option({
   option,
   many = false,
   grid = false,
+  pill = false,
   checked,
   ref,
   onPress,
 }: Props) {
   const { colors } = useTheme();
   const tone = option.tone ?? colors.text;
+  const centred = grid || pill;
+  const outline = checked ? colors.accent : colors.border;
 
   return (
     <Pressable
@@ -51,10 +55,10 @@ export function Option({
       accessibilityState={{ checked }}
       onPress={onPress}
       style={({ pressed }) => [
-        grid ? styles.cell : styles.option,
+        pill ? styles.pill : grid ? styles.cell : styles.option,
         {
           backgroundColor: checked ? colors.surfaceRaised : 'transparent',
-          borderColor: checked && grid ? tone : 'transparent',
+          borderColor: pill ? outline : checked && grid ? tone : 'transparent',
           opacity: pressed ? OPACITY.pressedRow : 1,
         },
       ]}
@@ -72,7 +76,7 @@ export function Option({
           <Icon name={option.icon} size={ICON_SIZE.md} color={tone} />
         </View>
       ) : null}
-      {grid && !option.icon ? (
+      {centred && !option.icon ? (
         <Text
           style={[
             styles.optionText,
@@ -86,7 +90,7 @@ export function Option({
           {option.label}
         </Text>
       ) : null}
-      {grid ? null : (
+      {centred ? null : (
         <>
           <Text
             numberOfLines={1}
@@ -131,6 +135,15 @@ const styles = StyleSheet.create({
   },
   cellText: {
     flex: 0,
+  },
+  pill: {
+    flex: 1,
+    minHeight: TOUCH_MIN,
+    paddingHorizontal: SPACING[3],
+    borderWidth: BORDER_WIDTH,
+    borderRadius: RADIUS.control,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cell: {
     width: TOUCH_MIN,

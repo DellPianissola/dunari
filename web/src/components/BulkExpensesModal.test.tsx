@@ -5,7 +5,7 @@ import {
   waitFor,
   within,
 } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { expense, METHODS, SHARED, spaceValue } from '../../testing/fixtures';
 import { restoreMotion, stubMotion } from '../../testing/motion';
 import { renderUi } from '../../testing/render';
@@ -43,7 +43,51 @@ const add = () =>
   fireEvent.click(screen.getByRole('button', { name: 'Adicionar lançamento' }));
 
 describe('BulkExpensesModal', () => {
-  afterEach(restoreMotion);
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 20) });
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    restoreMotion();
+  });
+
+  it('keeps the columns of a line with the line, so one leaving does not take the other side', () => {
+    stubMotion();
+    open();
+    const head = document.querySelector('.dunari-bulk-head');
+    const spent = cell('Nome', 1).closest('.dunari-bulk-row');
+    expect(head).toHaveAttribute('data-side', 'expense');
+    expect(spent).toHaveAttribute('data-side', 'expense');
+
+    side('Entrada');
+
+    expect(spent).toHaveAttribute('data-leaving');
+    expect(spent).toHaveAttribute('data-side', 'expense');
+    expect(head).toHaveAttribute('data-side', 'income');
+    expect(cell('Nome', 1).closest('.dunari-bulk-row')).toHaveAttribute(
+      'data-side',
+      'income',
+    );
+  });
+
+  it('offers today in the day list and writes its number', () => {
+    open();
+
+    pick('Dia', 1, 'Hoje');
+
+    expect(cell('Dia', 1)).toHaveValue('20');
+  });
+
+  it('does not take today when Enter leaves a day typed and erased', () => {
+    open();
+
+    fireEvent.click(cell('Dia', 1));
+    type('Dia', 1, '1');
+    type('Dia', 1, '');
+    fireEvent.keyDown(cell('Dia', 1), { key: 'Enter' });
+
+    expect(cell('Dia', 1)).not.toHaveValue('20');
+  });
 
   it('animates a line in and fades a removed one out', () => {
     const played = stubMotion();

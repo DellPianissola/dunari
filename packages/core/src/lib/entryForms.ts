@@ -9,7 +9,14 @@ import type {
 import { EVERYONE, LEDGER_TEXTS } from './ledger';
 import { LEDGER_LIMITS } from './limits';
 import { CURRENCY, formatAmount, parseCents } from './money';
-import { addMonths, lastDay, monthName, type YearMonth, yearOf } from './month';
+import {
+  addMonths,
+  lastDay,
+  monthName,
+  monthOf,
+  type YearMonth,
+  yearOf,
+} from './month';
 import {
   closesStatement,
   methodOf,
@@ -43,8 +50,10 @@ export const ENTRY_TEXTS = {
   installments: 'Parcelas',
   firstInstallment: 'Parcela deste mês',
   day: 'Dia do vencimento',
+  spentDay: 'Dia',
   optional: 'Opcional',
   noDay: 'Sem dia',
+  today: 'Hoje',
   save: 'Salvar',
   remove: 'Excluir',
   confirmRemove: 'Confirmar exclusão',
@@ -236,13 +245,28 @@ export function dayOptions(
   });
 }
 
+export const TODAY_OPTION = 'today';
+
+export function todayOption(
+  month: YearMonth,
+  today: Date,
+): { value: string; label: string } | null {
+  return month === monthOf(today)
+    ? { value: TODAY_OPTION, label: ENTRY_TEXTS.today }
+    : null;
+}
+
+export function pickedDay(value: string, today: Date): string {
+  return value === TODAY_OPTION ? String(today.getDate()) : value;
+}
+
 export function dayLabel(
   methods: PaymentMethodView[],
   paidWithId: string | null,
+  kind: ExpenseKind,
 ): string {
-  return closesStatement(methods, paidWithId)
-    ? PAYMENT_TEXTS.purchaseDay
-    : ENTRY_TEXTS.day;
+  if (closesStatement(methods, paidWithId)) return PAYMENT_TEXTS.purchaseDay;
+  return kind === 'ONE_OFF' ? ENTRY_TEXTS.spentDay : ENTRY_TEXTS.day;
 }
 
 export function statementNote(

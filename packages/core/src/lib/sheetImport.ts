@@ -33,6 +33,7 @@ export const IMPORT_TEXTS = {
   unreadable: 'Não consegui ler este arquivo. Ele precisa ser um .xlsx.',
   empty: 'Não encontrei abas de mês com lançamentos nesta planilha.',
   year: 'Ano da planilha',
+  askYear: 'De que ano é esta planilha?',
   yearInvalid: 'Informe o ano com quatro dígitos',
   expenses: 'Gastos',
   incomes: 'Entradas',

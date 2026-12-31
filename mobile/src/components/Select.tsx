@@ -35,6 +35,7 @@ interface FieldProps<T extends string> {
   grid?: boolean;
   columns?: number;
   none?: SelectOption<T>;
+  shortcut?: SelectOption<T>;
   bare?: boolean;
 }
 
@@ -51,6 +52,7 @@ function Dropdown<T extends string>({
   grid = false,
   columns,
   none,
+  shortcut,
   bare = false,
   many,
   chosen,
@@ -70,18 +72,20 @@ function Dropdown<T extends string>({
   );
   const gone = useCallback(() => setPhase('closed'), []);
   const cells = grid || columns !== undefined;
+  const above = [none, shortcut].filter((option) => option !== undefined);
   const all = none ? [none, ...options] : options;
   const picked = all.filter((option) => chosen.includes(option.value));
   const text = picked.map((option) => option.label).join(', ');
   const [first] = picked;
   const start = first ?? all[0];
-  const choice = (option: SelectOption<T>, asCell: boolean) => (
+  const choice = (option: SelectOption<T>, asCell: boolean, asPill = false) => (
     <Option
       key={option.value}
       ref={option === start ? landing : undefined}
       option={option}
       many={many}
       grid={asCell}
+      pill={asPill}
       checked={chosen.includes(option.value)}
       onPress={() => {
         const again = none && !many && chosen.includes(option.value);
@@ -106,7 +110,18 @@ function Dropdown<T extends string>({
       onDismiss={close}
       onGone={gone}
     >
-      {none ? choice(none, false) : null}
+      {cells && above.length > 0 ? (
+        <View
+          style={[
+            styles.above,
+            columns === undefined ? undefined : { width: TOUCH_MIN * columns },
+          ]}
+        >
+          {above.map((option) => choice(option, false, true))}
+        </View>
+      ) : (
+        above.map((option) => choice(option, false))
+      )}
       <View
         style={[
           cells ? styles.grid : undefined,
@@ -220,6 +235,12 @@ const styles = StyleSheet.create({
     flex: 1,
     fontFamily: FONTS.medium,
     fontSize: FONT_SIZE.input,
+  },
+  above: {
+    alignSelf: 'center',
+    flexDirection: 'row',
+    gap: SPACING[2],
+    marginBottom: SPACING[2],
   },
   grid: {
     flexDirection: 'row',

@@ -69,6 +69,11 @@ html {
   padding: 0;
 }
 
+.dunari-day-grid .dunari-select-option:has([data-today]) {
+  grid-column: 1 / -1;
+  color: var(--dunari-accent);
+}
+
 .dunari-select-category {
   display: flex;
   flex: 1;

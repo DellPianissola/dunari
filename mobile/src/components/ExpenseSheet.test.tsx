@@ -1,5 +1,6 @@
 import { fireEvent, screen } from '@testing-library/react-native';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
+import { freezeToday } from '../../testing/clock';
 import { renderScreen } from '../../testing/render';
 import { choose, field } from '../../testing/select';
 import { expenseView, METHODS, spaceValue } from '../../testing/space';
@@ -11,6 +12,8 @@ jest.mock('@dunari/core/sync/SpaceContext', () => ({
 
 const MONTH = '2026-12';
 
+freezeToday();
+
 const space = spaceValue();
 const button = (name: string) => screen.getByRole('button', { name });
 
@@ -20,6 +23,36 @@ beforeEach(() => {
 });
 
 describe('ExpenseSheet', () => {
+  it('offers today while the month open is the one running', async () => {
+    await renderScreen(
+      <ExpenseSheet
+        visible
+        expense={expenseView({ kind: 'ONE_OFF', day: null })}
+        month={MONTH}
+        onClose={jest.fn()}
+      />,
+    );
+
+    await choose('Dia', 'Hoje');
+
+    expect(field('Dia')).toHaveAccessibleName('Dia: 20');
+  });
+
+  it('does not offer today in another month', async () => {
+    await renderScreen(
+      <ExpenseSheet
+        visible
+        expense={expenseView({ kind: 'ONE_OFF', day: null })}
+        month="2026-11"
+        onClose={jest.fn()}
+      />,
+    );
+
+    await fireEvent.press(field('Dia'));
+
+    expect(screen.queryByRole('radio', { name: 'Hoje' })).toBeNull();
+  });
+
   it('asks what it was paid with, and moves a purchase made after the card closed', async () => {
     const methods = spaceValue({ paymentMethods: METHODS });
     jest.mocked(useSpace).mockReturnValue(methods);

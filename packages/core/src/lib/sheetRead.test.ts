@@ -1,5 +1,8 @@
 import { _, monthSheet } from '../../testing/monthSheet';
 import {
+  fileNameYear,
+  hasEntries,
+  isMonthSheet,
   parseSheetYear,
   readSheets,
   type Sheet,
@@ -12,6 +15,16 @@ describe('sheet months', () => {
     expect(sheetMonth('Março', 2026)).toBe('2026-03');
     expect(sheetMonth(' dezembro ', 2026)).toBe('2026-12');
     expect(sheetMonth('Panorama anual', 2026)).toBeNull();
+  });
+
+  it('knows a month sheet by its name, and whether any has entries', () => {
+    expect(isMonthSheet(' Março ')).toBe(true);
+    expect(isMonthSheet('Panorama anual')).toBe(false);
+    expect(hasEntries([monthSheet('Março')])).toBe(true);
+    expect(hasEntries([{ name: 'Março', rows: [] }])).toBe(false);
+    expect(hasEntries([{ name: 'Resumo', rows: [['Nome', 'Valor']] }])).toBe(
+      false,
+    );
   });
 
   it('accepts only a year the ledger takes', () => {
@@ -30,14 +43,22 @@ describe('sheet months', () => {
         ['Carro', 'Transporte', 40000],
       ],
     };
-    expect(sheetYear([noDates], 2031)).toBe(2031);
+    expect(sheetYear([noDates])).toBeNull();
   });
 
   it('finds the year in the dates of the month sheets', () => {
-    expect(sheetYear([monthSheet('Março')], 2031)).toBe(2026);
-    expect(sheetYear([{ name: 'Março', rows: [['Nome', 12]] }], 2031)).toBe(
-      2031,
-    );
+    expect(sheetYear([monthSheet('Março')])).toBe(2026);
+    expect(sheetYear([{ name: 'Março', rows: [['Nome', 12]] }])).toBeNull();
+  });
+
+  it('finds the year in the name of the file', () => {
+    expect(fileNameYear('Planilha Financeira do Dell - 2025 .xlsx')).toBe(2025);
+    expect(fileNameYear('financas_2024.xlsx')).toBe(2024);
+    expect(fileNameYear('planilha.xlsx')).toBeNull();
+    expect(fileNameYear('planilha 1999.xlsx')).toBeNull();
+    expect(fileNameYear('planilha 120250.xlsx')).toBeNull();
+    expect(fileNameYear('planilha 2024-2025.xlsx')).toBeNull();
+    expect(fileNameYear('2025 planilha 2025.xlsx')).toBe(2025);
   });
 });
 

@@ -47,11 +47,7 @@ import {
   statementFile,
 } from '@dunari/core/lib/statement';
 import { categoryOf, offeredCategories } from '@dunari/core/lib/categories';
-import {
-  dayOptions,
-  ENTRY_TEXTS,
-  KIND_OPTIONS,
-} from '@dunari/core/lib/entryForms';
+import { ENTRY_TEXTS, KIND_OPTIONS } from '@dunari/core/lib/entryForms';
 import { isShared, spenderOptions } from '@dunari/core/lib/ledger';
 import { monthLabel, shortMonth, type YearMonth } from '@dunari/core/lib/month';
 import { activeMethods } from '@dunari/core/lib/paymentMethods';
@@ -62,6 +58,7 @@ import { ICON_SIZE } from '../theme';
 import { type Column, enterCell, moveOnKey } from './bulkKeys';
 import { CategoryIcon, colorOf } from './CategoryIcon';
 import { Cents } from './Cents';
+import { dayList } from './dayList';
 import { useEntryTarget } from './entryTarget';
 import { Info } from './Info';
 import { Segmented } from './Segmented';
@@ -205,7 +202,11 @@ const BulkRowFields = memo(function BulkRowFields({
     />
   );
   return (
-    <div className="dunari-bulk-row" data-invalid={missing ? '' : undefined}>
+    <div
+      className="dunari-bulk-row"
+      data-side={row.side}
+      data-invalid={missing ? '' : undefined}
+    >
       <TextInput
         aria-label={`${BULK_TEXTS.name}, ${line}`}
         aria-description={own !== month ? monthLabel(own) : undefined}
@@ -281,9 +282,7 @@ const BulkRowFields = memo(function BulkRowFields({
             {...DAY_LIST}
             openOnFocus={false}
             data-cell={`${index}:day`}
-            data={dayOptions(own, row.kind, row.day)}
-            value={row.day.trim() || null}
-            onChange={(day) => set({ day: day ?? '' })}
+            {...dayList(own, row.kind, row.day, (day) => set({ day }))}
           />
           <Select
             aria-label={`${BULK_TEXTS.kind}, ${line}`}
@@ -501,7 +500,6 @@ function BulkForm({
       ref={form}
       className="dunari-bulk"
       data-shared={shared ? '' : undefined}
-      data-side={side}
       onSubmit={submit}
       onKeyDownCapture={(event) =>
         moveOnKey(event, {
@@ -550,7 +548,11 @@ function BulkForm({
         </div>
       </div>
       <div ref={list} className="dunari-bulk-rows">
-        <div aria-hidden className="dunari-bulk-row dunari-bulk-head">
+        <div
+          aria-hidden
+          className="dunari-bulk-row dunari-bulk-head"
+          data-side={side}
+        >
           <span>{BULK_TEXTS.name}</span>
           <span>{BULK_TEXTS.amount}</span>
           {side === 'expense' && (

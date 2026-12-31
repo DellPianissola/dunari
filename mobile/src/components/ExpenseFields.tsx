@@ -10,6 +10,8 @@ import {
   ENTRY_TEXTS,
   type ExpenseFormValues,
   KIND_OPTIONS,
+  pickedDay,
+  todayOption,
 } from '@dunari/core/lib/entryForms';
 import { isShared, spenderOptions } from '@dunari/core/lib/ledger';
 import type { YearMonth } from '@dunari/core/lib/month';
@@ -126,9 +128,10 @@ export function ExpenseFields({
               }
               columns={DAY_COLUMNS}
               none={{ value: '', label: ENTRY_TEXTS.noDay }}
+              shortcut={todayOption(month, new Date()) ?? undefined}
               options={dayOptions(month, values.kind, values.day)}
               value={values.day.trim()}
-              onChange={(day) => set({ day })}
+              onChange={(day) => set({ day: pickedDay(day, new Date()) })}
             />
           </FieldCell>
         </FieldRow>

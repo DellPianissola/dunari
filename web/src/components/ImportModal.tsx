@@ -5,6 +5,7 @@ import {
   IconCircleCheck,
   IconFileSpreadsheet,
 } from '@tabler/icons-react';
+import { ACCOUNT_TEXTS } from '@dunari/core/lib/account';
 import { offeredCategories } from '@dunari/core/lib/categories';
 import { monthOf } from '@dunari/core/lib/month';
 import {
@@ -20,6 +21,8 @@ import {
 import { planImport } from '@dunari/core/lib/sheetPlan';
 import { sheetTemplate, TEMPLATE_FILE } from '@dunari/core/lib/sheetTemplate';
 import {
+  fileNameYear,
+  hasEntries,
   parseSheetYear,
   readSheets,
   type Sheet,
@@ -38,23 +41,70 @@ import { Problem } from './Problem';
 type Step =
   | { name: 'pick'; problem?: string }
   | { name: 'reading' }
-  | { name: 'review'; sheets: Sheet[] }
+  | { name: 'year'; sheets: Sheet[]; suggested: number | null }
+  | { name: 'review'; sheets: Sheet[]; year: number }
   | { name: 'done'; summary: string };
+
+function AskYear({
+  suggested,
+  onBack,
+  onNext,
+}: {
+  suggested: number | null;
+  onBack(): void;
+  onNext(year: number): void;
+}) {
+  const [text, setText] = useState(suggested === null ? '' : String(suggested));
+  const year = parseSheetYear(text);
+  return (
+    <form
+      className="dunari-import"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (year !== null) onNext(year);
+      }}
+    >
+      <TextInput
+        label={IMPORT_TEXTS.askYear}
+        inputMode="numeric"
+        maxLength={4}
+        autoFocus
+        data-autofocus
+        value={text}
+        error={
+          text !== '' && year === null ? IMPORT_TEXTS.yearInvalid : undefined
+        }
+        onChange={(event) => setText(event.currentTarget.value)}
+      />
+      <div className="dunari-modal-footer">
+        <Button
+          variant="subtle"
+          className="dunari-modal-aside"
+          onClick={onBack}
+        >
+          {IMPORT_TEXTS.another}
+        </Button>
+        <Button type="submit" disabled={year === null}>
+          {ACCOUNT_TEXTS.continue}
+        </Button>
+      </div>
+    </form>
+  );
+}
 
 function Review({
   sheets,
+  suggestedYear,
   onBack,
   onDone,
 }: {
   sheets: Sheet[];
+  suggestedYear: number;
   onBack(): void;
   onDone(summary: string): void;
 }) {
   const { categories, expenses, incomes, goals, contributions, applyChanges } =
     useSpace();
-  const [suggestedYear] = useState(() =>
-    sheetYear(sheets, new Date().getFullYear()),
-  );
   const [yearText, setYearText] = useState(String(suggestedYear));
   const [picked, setPicked] = useState<Record<string, string>>({});
   const [withGoals, setWithGoals] = useState(true);
@@ -229,7 +279,13 @@ function ImportFlow({ onClose }: { onClose(): void }) {
     setStep({ name: 'reading' });
     try {
       const sheets = await readWorkbook(await file.arrayBuffer());
-      setStep({ name: 'review', sheets });
+      const dated = sheetYear(sheets);
+      if (dated !== null || !hasEntries(sheets)) {
+        const year = dated ?? new Date().getFullYear();
+        setStep({ name: 'review', sheets, year });
+      } else {
+        setStep({ name: 'year', sheets, suggested: fileNameYear(file.name) });
+      }
     } catch {
       setStep({ name: 'pick', problem: IMPORT_TEXTS.unreadable });
     }
@@ -241,11 +297,25 @@ function ImportFlow({ onClose }: { onClose(): void }) {
     void read(event.dataTransfer.files[0]);
   }
 
+  if (step.name === 'year') {
+    const { sheets } = step;
+    return (
+      <ModalSteps step="year" depth={1}>
+        <AskYear
+          suggested={step.suggested}
+          onBack={() => setStep({ name: 'pick' })}
+          onNext={(year) => setStep({ name: 'review', sheets, year })}
+        />
+      </ModalSteps>
+    );
+  }
+
   if (step.name === 'review') {
     return (
-      <ModalSteps step="review" depth={1}>
+      <ModalSteps step="review" depth={2}>
         <Review
           sheets={step.sheets}
+          suggestedYear={step.year}
           onBack={() => setStep({ name: 'pick' })}
           onDone={(summary) => setStep({ name: 'done', summary })}
         />
@@ -255,7 +325,7 @@ function ImportFlow({ onClose }: { onClose(): void }) {
 
   if (step.name === 'done') {
     return (
-      <ModalSteps step="done" depth={2}>
+      <ModalSteps step="done" depth={3}>
         <div className="dunari-import dunari-import-done">
           <IconCircleCheck aria-hidden size={ICON_SIZE.mark} />
           <h3>{IMPORT_TEXTS.done}</h3>

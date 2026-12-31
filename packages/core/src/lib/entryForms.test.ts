@@ -11,7 +11,9 @@ import {
   type ExpenseFormValues,
   expenseWrites,
   NAME_MAX_LENGTH,
+  pickedDay,
   statementNote,
+  todayOption,
 } from './entryForms';
 import { method } from '../../testing/paymentMethods';
 import { EVERYONE } from './ledger';
@@ -424,9 +426,11 @@ describe('entry forms', () => {
     });
 
     it('calls the day the day of the purchase', () => {
-      expect(dayLabel(methods, 'card')).toBe('Dia da compra');
-      expect(dayLabel(methods, 'pix')).toBe('Dia do vencimento');
-      expect(dayLabel(methods, null)).toBe('Dia do vencimento');
+      expect(dayLabel(methods, 'card', 'RECURRING')).toBe('Dia da compra');
+      expect(dayLabel(methods, 'card', 'ONE_OFF')).toBe('Dia da compra');
+      expect(dayLabel(methods, 'pix', 'RECURRING')).toBe('Dia do vencimento');
+      expect(dayLabel(methods, null, 'INSTALLMENT')).toBe('Dia do vencimento');
+      expect(dayLabel(methods, null, 'ONE_OFF')).toBe('Dia');
     });
   });
 
@@ -450,6 +454,19 @@ describe('entry forms', () => {
     expect(days('2026-02', 'INSTALLMENT', '').at(-1)).toBe('31');
     expect(days('2026-02', 'ONE_OFF', '30').at(-1)).toBe('30');
     expect(days('2026-02', 'ONE_OFF', '99').at(-1)).toBe('31');
+  });
+
+  it('offer today only in the month that is running', () => {
+    const today = new Date(2026, 11, 20);
+    expect(todayOption('2026-12', today)).toEqual({
+      value: 'today',
+      label: 'Hoje',
+    });
+    expect(todayOption('2026-11', today)).toBeNull();
+    expect(todayOption('2027-01', today)).toBeNull();
+    expect(pickedDay('today', today)).toBe('20');
+    expect(pickedDay('7', today)).toBe('7');
+    expect(pickedDay('', today)).toBe('');
   });
 
   it('build an income', () => {

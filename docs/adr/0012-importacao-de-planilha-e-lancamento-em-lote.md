@@ -25,7 +25,9 @@ por gasto.
   cartão, com "Data" é débito, com "Pago?" são os fixos; "Entradas" e "Investimentos" são
   listas de nome e valor até a linha "Total". Só "Total" sozinho ou seguido de espaço fecha o
   bloco: um gasto chamado "TotalPass" é um gasto.
-- O ano sugerido vem só das colunas de data. Ano fora de 2000 a 2199 (`shared/months.json`) não
+- O ano vem das colunas de data. Planilha que só traz o dia não diz o ano: a tela pergunta
+  antes de mostrar o que achou (2026-12-31, a pedido do dono), já preenchida com o ano escrito
+  no nome do arquivo, quando há um só. Ano fora de 2000 a 2199 (`shared/months.json`) não
   importa: a tela pede a correção.
 
 **Como cada bloco vira dado**
@@ -75,6 +77,9 @@ por gasto.
 - Colar linhas copiadas de uma planilha preenche a grade: o valor, o nome, a categoria pelo
   nome e o dia são reconhecidos em qualquer ordem de coluna. O único número da linha é o
   valor, mesmo parecendo dia; data (`15/03/2026`) vira o dia; `3/10` vira parcelado.
+- **"Hoje" na lista de dias do gasto** (2026-12-31, a pedido do dono): um atalho escolhe o dia
+  de hoje. No app fica acima da grade, ao lado de "Sem dia"; na web, depois dela, para o Enter
+  do teclado não cair nele. Só aparece quando o mês aberto é o mês atual. A entrada segue sem dia.
 - A grade leva até 200 linhas por vez, o teto de um lote de sincronização.
 - No app, "Novo lançamento" abre a mesma regra em outro desenho (2026-12-24): cada linha é um
   cartão que abre e recolhe pelo cabeçalho, com o mesmo tamanho nos dois estados; recolhido,

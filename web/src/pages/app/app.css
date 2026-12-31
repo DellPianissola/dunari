@@ -2056,6 +2056,7 @@
 
   .dunari-donut circle {
     transition:
+      stroke var(--dunari-duration-slow) var(--dunari-ease-in-out),
       stroke-dasharray var(--dunari-duration-slow) var(--dunari-ease-in-out),
       stroke-dashoffset var(--dunari-duration-slow) var(--dunari-ease-in-out);
   }
@@ -2132,6 +2133,10 @@
   }
 
   @starting-style {
+    .dunari-donut circle[data-late] {
+      stroke-dasharray: 0 var(--dunari-ring);
+    }
+
     .dunari-label-in {
       opacity: 0;
     }

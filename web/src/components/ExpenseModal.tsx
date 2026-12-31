@@ -7,7 +7,6 @@ import {
   asksFirstInstallment,
   buildExpense,
   dayLabel,
-  dayOptions,
   ENTRY_TEXTS,
   type ExpenseFormValues,
   expenseFormOf,
@@ -18,6 +17,7 @@ import type { YearMonth } from '@dunari/core/lib/month';
 import { offeredMethods, PAYMENT_TEXTS } from '@dunari/core/lib/paymentMethods';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { categoryChoices } from './CategoryIcon';
+import { dayList } from './dayList';
 import {
   AmountInput,
   ChoiceGroup,
@@ -149,16 +149,14 @@ function ExpenseForm({ month, expense, onCreate, onClose }: FormProps) {
           }
         />
         <Select
-          label={dayLabel(paymentMethods, values.paidWithId)}
+          label={dayLabel(paymentMethods, values.paidWithId, values.kind)}
           placeholder={ENTRY_TEXTS.optional}
           clearable
           allowDeselect
           searchable
           withCheckIcon={false}
           classNames={{ dropdown: 'dunari-day-grid' }}
-          data={dayOptions(month, values.kind, values.day)}
-          value={values.day.trim() || null}
-          onChange={(day) => set({ day: day ?? '' })}
+          {...dayList(month, values.kind, values.day, (day) => set({ day }))}
         />
       </FormRow>
       {note && (

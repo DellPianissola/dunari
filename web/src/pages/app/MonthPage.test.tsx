@@ -239,13 +239,25 @@ describe('MonthPage', () => {
     show({
       paymentMethods: METHODS,
       expenses: [
-        expense({ id: 'a', name: 'Tênis', day: 18, paidWithId: 'card' }),
-        expense({ id: 'b', name: 'Luz', day: 22, paidWithId: 'pix' }),
+        expense({
+          id: 'a',
+          name: 'Academia',
+          kind: 'RECURRING',
+          day: 18,
+          paidWithId: 'card',
+        }),
+        expense({
+          id: 'b',
+          name: 'Luz',
+          kind: 'RECURRING',
+          day: 22,
+          paidWithId: 'pix',
+        }),
       ],
     });
     const due = within(card('Próximo pagamento'));
     expect(due.getByText('Luz')).toBeVisible();
-    expect(due.queryByText('Tênis')).toBeNull();
+    expect(due.queryByText('Academia')).toBeNull();
   });
 
   it('says when the next bill is due and what carries over', () => {

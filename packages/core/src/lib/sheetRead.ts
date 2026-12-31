@@ -56,6 +56,7 @@ const AMOUNT_REACH = 3;
 const INSTALLMENT = /(\d+)\s*\/\s*(\d+)/;
 const TOTAL = /^total( |$)/;
 const YEAR = /^\d{4}$/;
+const YEAR_IN_NAME = /(?<!\d)\d{4}(?!\d)/g;
 
 const label = (cell: SheetCell | undefined): string =>
   typeof cell === 'string' ? plainText(cell).replace(/[:?]+$/, '') : '';
@@ -93,6 +94,18 @@ const inRange = (year: number): boolean =>
 export function parseSheetYear(text: string): number | null {
   const clean = text.trim();
   return YEAR.test(clean) && inRange(Number(clean)) ? Number(clean) : null;
+}
+
+export function fileNameYear(name: string): number | null {
+  const years = new Set(
+    (name.match(YEAR_IN_NAME) ?? []).map(Number).filter(inRange),
+  );
+  const [year] = years;
+  return years.size === 1 ? year : null;
+}
+
+export function isMonthSheet(name: string): boolean {
+  return SHEET_NAMES.includes(plainText(name));
 }
 
 export function sheetMonth(name: string, year: number): YearMonth | null {
@@ -162,10 +175,10 @@ function* bodyOf(
   }
 }
 
-export function sheetYear(sheets: Sheet[], fallback: number): number {
+export function sheetYear(sheets: Sheet[]): number | null {
   const seen = new Map<number, number>();
   for (const sheet of sheets) {
-    if (sheetMonth(sheet.name, fallback) === null) continue;
+    if (!isMonthSheet(sheet.name)) continue;
     for (const table of tablesOf(sheet.rows)) {
       if (table.date === null) continue;
       for (const cells of bodyOf(sheet.rows, table.row + 1, table.name)) {
@@ -177,7 +190,7 @@ export function sheetYear(sheets: Sheet[], fallback: number): number {
     }
   }
   const [best] = [...seen].sort((a, b) => b[1] - a[1] || b[0] - a[0]);
-  return best?.[0] ?? fallback;
+  return best?.[0] ?? null;
 }
 
 function amountBeside(cells: SheetCell[], nameAt: number): SheetCell {
@@ -266,4 +279,10 @@ export function readSheets(sheets: Sheet[], year: number): SheetRead {
   }
   read.months.sort();
   return read;
+}
+
+export function hasEntries(sheets: Sheet[]): boolean {
+  return sheets.some(
+    (sheet) => readSheets([sheet], YEAR_RANGE.min).months.length > 0,
+  );
 }

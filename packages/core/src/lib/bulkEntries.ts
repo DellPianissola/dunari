@@ -9,6 +9,7 @@ import {
   buildExpense,
   buildIncome,
   emptyExpenseForm,
+  ENTRY_TEXTS,
   type ExpenseFormValues,
 } from './entryForms';
 import { BULK_LIMITS, LEDGER_LIMITS } from './limits';
@@ -22,7 +23,7 @@ export const BULK_TEXTS = {
   name: 'Nome',
   amount: 'Valor',
   category: 'Categoria',
-  day: 'Dia',
+  day: ENTRY_TEXTS.spentDay,
   kind: 'Pagamento',
   installments: 'Parcelas',
   spentBy: 'Quem',
