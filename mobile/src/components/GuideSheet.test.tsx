@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import type { SubscriptionView } from '@dunari/core/api/subscription';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import type { Proposal } from '@dunari/core/lib/assistantProposal';
 import type { Assistant, ChatItem } from '@dunari/core/sync/useAssistant';
@@ -10,6 +11,8 @@ import { GuideSheet } from './GuideSheet';
 jest.mock('@dunari/core/auth/AuthContext', () => ({
   useAuth: jest.fn(),
 }));
+const FREE = { plan: 'FREE', endsAt: null, renews: false, courtesy: false };
+const LOCKED = { ...ALLOWED, allowed: false };
 
 const button = (name: string) => screen.getByRole('button', { name });
 
@@ -37,11 +40,16 @@ const proposed = (patch: Partial<ChatItem> = {}): ChatItem =>
     ...patch,
   }) as ChatItem;
 
-const open = async (patch: Partial<Assistant> = {}) => {
+const open = async (patch: Partial<Assistant> = {}, plan: object = {}) => {
   const assistant = assistantValue(patch);
   const onClose = jest.fn();
   await renderScreen(
-    <GuideSheet visible assistant={assistant} onClose={onClose} />,
+    <GuideSheet
+      visible
+      assistant={assistant}
+      subscription={{ ...FREE, ...plan } as SubscriptionView}
+      onClose={onClose}
+    />,
   );
   return { assistant, onClose };
 };
@@ -54,6 +62,35 @@ beforeEach(() => {
 });
 
 describe('GuideSheet', () => {
+  it('tells who has no plan what the guide does, with no price', async () => {
+    await open({ status: LOCKED });
+
+    expect(
+      screen.getByText('Faço parte da assinatura do Dunari.'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText('Mostra onde dá para economizar'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText(/R\$/)).toBeNull();
+    expect(screen.queryByLabelText('Pergunte sobre seus gastos')).toBeNull();
+    expect(screen.getByText('Para assinar, acesse')).toBeOnTheScreen();
+    expect(screen.getByText('dunari.test')).toBeOnTheScreen();
+    expect(screen.queryByRole('link')).toBeNull();
+  });
+
+  it('tells who pays that the guide is down', async () => {
+    await open({ status: LOCKED }, { plan: 'MONTHLY', renews: true });
+
+    expect(
+      screen.getByText(
+        'O Khazin está fora do ar agora. Sua assinatura segue valendo.',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.queryByText('Faço parte da assinatura do Dunari.'),
+    ).toBeNull();
+  });
+
   it('asks for consent before the first conversation', async () => {
     const { assistant, onClose } = await open({
       status: { ...ALLOWED, consented: false },

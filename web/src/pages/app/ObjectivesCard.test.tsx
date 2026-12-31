@@ -85,7 +85,7 @@ describe('ObjectivesCard', () => {
       target: { value: ' Reforma ' },
     });
     fireEvent.change(form.getByLabelText('Valor alvo'), {
-      target: { value: '5.000' },
+      target: { value: '5.000,00' },
     });
     expect(form.getByLabelText('Destacar na Visão mensal')).toBeChecked();
     fireEvent.click(form.getByRole('button', { name: 'Salvar objetivo' }));

@@ -3,7 +3,7 @@ import { Keyboard } from 'react-native';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { useAssistant } from '@dunari/core/sync/useAssistant';
-import { assistantValue } from '../../testing/assistant';
+import { ALLOWED, assistantValue } from '../../testing/assistant';
 import { authValue, USER } from '../../testing/auth';
 import { freezeToday, THIS_MONTH } from '../../testing/clock';
 import { filterBy } from '../../testing/filters';
@@ -71,7 +71,22 @@ describe('WorkspaceScreen', () => {
     ).toBeOnTheScreen();
   });
 
-  it('opens the guide from the header only for who has it', async () => {
+  it('shows the guide to who has no plan, with what the plan brings', async () => {
+    jest
+      .mocked(useAssistant)
+      .mockReturnValue(
+        assistantValue({ status: { ...ALLOWED, allowed: false } }),
+      );
+    await renderScreen(<WorkspaceScreen />);
+    await fireEvent.press(screen.getByLabelText('Falar com o Khazin'));
+
+    expect(
+      screen.getByText('Faço parte da assinatura do Dunari.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Pergunte sobre seus gastos')).toBeNull();
+  });
+
+  it('opens the guide from the header once its status is known', async () => {
     await renderScreen(<WorkspaceScreen />);
     expect(screen.queryByLabelText('Falar com o Khazin')).toBeNull();
 

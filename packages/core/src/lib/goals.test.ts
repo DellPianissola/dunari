@@ -358,8 +358,8 @@ describe('doneChange', () => {
   });
 
   it('refuses what is not an amount', () => {
-    expect(doneChange('abc', 30000)).toEqual({ invalid: true });
-    expect(doneChange('99.999.999,99', 30000)).toEqual({ invalid: true });
+    expect(doneChange('abc', 30000)).toBeNull();
+    expect(doneChange('99.999.999,99', 30000)).toBeNull();
   });
 });
 

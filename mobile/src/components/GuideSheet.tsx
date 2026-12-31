@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useRequest } from '@dunari/core/api/useRequest';
+import type { SubscriptionView } from '@dunari/core/api/subscription';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { ACCOUNT_TEXTS } from '@dunari/core/lib/account';
 import {
@@ -27,6 +28,7 @@ import {
   type TextBlock,
 } from '@dunari/core/lib/assistantText';
 import { ASSISTANT_LIMITS } from '@dunari/core/lib/assistantTools';
+import { PLAN_TEXTS, planStatus } from '@dunari/core/lib/plans';
 import {
   type Assistant,
   type ChatItem,
@@ -49,6 +51,7 @@ import {
   TOUCH_MIN,
   useTheme,
 } from '../theme/theme';
+import { webSite } from '../webPages';
 import { Traveler } from './brand/Traveler';
 import { Button } from './Button';
 import { MutedLine } from './Card';
@@ -228,24 +231,31 @@ function Item({ item, assistant }: { item: ChatItem; assistant: Assistant }) {
   );
 }
 
+function Speech({ text }: { text: string }) {
+  const { colors } = useTheme();
+  return (
+    <Text
+      style={[
+        styles.speech,
+        {
+          color: colors.text,
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+        },
+      ]}
+    >
+      {text}
+    </Text>
+  );
+}
+
 function Hello({ onPick }: { onPick: (text: string) => void }) {
   const { colors } = useTheme();
   const { user } = useAuth();
   return (
     <View style={styles.hello}>
       <Traveler size={HERO_SIZE} />
-      <Text
-        style={[
-          styles.speech,
-          {
-            color: colors.text,
-            backgroundColor: colors.surface,
-            borderColor: colors.border,
-          },
-        ]}
-      >
-        {ASSISTANT_TEXTS.greeting(user?.name ?? '')}
-      </Text>
+      <Speech text={ASSISTANT_TEXTS.greeting(user?.name ?? '')} />
       <View style={styles.ideas}>
         {ASSISTANT_TEXTS.suggestions.map((idea) => (
           <Pressable
@@ -401,10 +411,71 @@ function Consent({
 interface Props {
   visible: boolean;
   assistant: Assistant;
+  subscription: SubscriptionView | null;
   onClose: () => void;
 }
 
-export function GuideSheet({ visible, assistant, onClose }: Props) {
+function Locked({ subscription }: Pick<Props, 'subscription'>) {
+  const { colors } = useTheme();
+  if (subscription && planStatus(subscription).paying) {
+    return (
+      <SheetBody last>
+        <Notice
+          text={PLAN_TEXTS.guideOff}
+          tone="negative"
+          icon="alert-circle-outline"
+        />
+      </SheetBody>
+    );
+  }
+  return (
+    <SheetBody last>
+      <View style={styles.pitch}>
+        <Traveler size={HERO_SIZE} />
+        <Speech text={PLAN_TEXTS.inPlan} />
+      </View>
+      <View
+        style={[
+          styles.proposal,
+          { backgroundColor: colors.surface, borderColor: colors.border },
+        ]}
+      >
+        {PLAN_TEXTS.benefits.map((benefit) => (
+          <View key={benefit} style={styles.point}>
+            <Icon
+              name="check-circle"
+              size={ICON_SIZE.md}
+              color={colors.accent}
+            />
+            <Text style={[styles.text, styles.shrink, { color: colors.text }]}>
+              {benefit}
+            </Text>
+          </View>
+        ))}
+      </View>
+      {webSite ? (
+        <View style={[styles.where, { backgroundColor: colors.surfaceRaised }]}>
+          <Text style={[styles.detail, { color: colors.muted }]}>
+            {PLAN_TEXTS.subscribeOn}
+          </Text>
+          <Text
+            selectable
+            style={[styles.text, styles.strong, { color: colors.accent }]}
+          >
+            {webSite}
+          </Text>
+        </View>
+      ) : null}
+    </SheetBody>
+  );
+}
+
+export function GuideSheet({
+  visible,
+  assistant,
+  subscription,
+  onClose,
+}: Props) {
   const { colors } = useTheme();
   const { status, items } = assistant;
   const waiting = status?.waiting ?? 0;
@@ -416,6 +487,7 @@ export function GuideSheet({ visible, assistant, onClose }: Props) {
     assistant.reset();
   };
   const title = {
+    locked: ASSISTANT_TEXTS.title,
     consent: status?.requested
       ? ASSISTANT_TEXTS.requestedTitle
       : ASSISTANT_TEXTS.consentTitle,
@@ -444,6 +516,7 @@ export function GuideSheet({ visible, assistant, onClose }: Props) {
       onBack={step === 'restart' ? () => setRestarting(false) : undefined}
       onClose={onClose}
     >
+      {step === 'locked' ? <Locked subscription={subscription} /> : null}
       {step === 'chat' ? <Chat assistant={assistant} /> : null}
       {step === 'consent' ? (
         <Consent assistant={assistant} onClose={onClose} />
@@ -553,6 +626,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: SPACING[2],
+  },
+  pitch: {
+    alignItems: 'center',
+    gap: SPACING[4],
+  },
+  where: {
+    alignItems: 'center',
+    padding: SPACING[4],
+    borderRadius: RADIUS.card,
+    gap: SPACING[0],
   },
   hello: {
     flex: 1,

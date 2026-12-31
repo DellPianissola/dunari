@@ -58,7 +58,10 @@ por dois ciclos.
 **Onde se vende**
 
 - Só na web. O app mostra o plano e como ele renova, sem preço nem botão: venda dentro do app
-  passaria pela loja (ADR 0010).
+  passaria pela loja (ADR 0010). Quem não assina vê o Khazin no app: ele abre o que a assinatura
+  traz e o endereço do site em texto, sem link. A
+  [política de pagamentos do Google Play](https://support.google.com/googleplay/android-developer/answer/10281818)
+  proíbe link ou botão para pagamento fora da loja e aceita o texto num app que só consome.
 - O checkout abre em outra aba, aberta no próprio clique. A tela de assinatura pergunta à API
   até o plano mudar, e a aba que volta do checkout se fecha sozinha.
 

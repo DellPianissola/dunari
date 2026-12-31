@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import { Button, Modal, TextInput } from '@mantine/core';
+import { Button, Modal } from '@mantine/core';
 import { IconX } from '@tabler/icons-react';
 import type { ObjectiveView } from '@dunari/contracts/ledger';
 import { ACCOUNT_TEXTS } from '@dunari/core/lib/account';
@@ -14,6 +14,7 @@ import { useMoney } from '@dunari/core/sync/hiddenValues';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { ICON_SIZE } from '../theme';
 import { Form } from './Form';
+import { MoneyInput } from './MoneyInput';
 
 interface FormProps {
   objective: ObjectiveView;
@@ -38,16 +39,14 @@ function DepositForm({ objective, month, onClose }: FormProps) {
 
   return (
     <Form onSubmit={submit}>
-      <TextInput
+      <MoneyInput
         label={OBJECTIVE_TEXTS.depositAmount}
         description={`${OBJECTIVE_TEXTS.depositMonth} ${monthLabel(month)}`}
-        inputMode="decimal"
-        placeholder={ENTRY_TEXTS.amountPlaceholder}
         leftSection={ENTRY_TEXTS.currency}
         size="md"
         data-autofocus
         value={amount}
-        onChange={(event) => setAmount(event.currentTarget.value)}
+        onChange={setAmount}
       />
       <section aria-label={OBJECTIVE_TEXTS.deposits}>
         <p className="dunari-eyebrow">{OBJECTIVE_TEXTS.deposits}</p>

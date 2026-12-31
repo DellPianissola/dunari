@@ -18,8 +18,10 @@ Aluguel", que pede um gasto que se repete todo mês.
 - Todo valor é **inteiro em centavos**, do banco à tela. Ponto flutuante não aparece em conta
   nenhuma; a formatação é o único ponto que divide por 100.
 - Moeda única, real. Não há coluna de moeda.
-- O campo de valor aceita "12,50" e "1.297,20"; o que não vira inteiro maior que zero mantém o
-  botão desabilitado.
+- O campo de valor enche a partir dos centavos: cada dígito digitado empurra os outros para a
+  esquerda ("1", "2", "3" dá 1,23) e apagar tira o último. O que chega de uma vez (colagem,
+  preenchimento automático) é lido como está escrito: "89,9" dá 89,90. O que não vira inteiro
+  maior que zero mantém o botão desabilitado. Só o saldo inicial aceita o sinal de menos.
 
 **Competência**
 

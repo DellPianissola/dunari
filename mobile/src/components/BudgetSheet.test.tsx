@@ -31,7 +31,7 @@ describe('BudgetSheet', () => {
     expect(screen.getByText('Novo limite')).toBeOnTheScreen();
     expect(button('Informe o limite')).toBeDisabled();
 
-    await fireEvent.changeText(screen.getByLabelText('Valor fixo'), '800');
+    await fireEvent.changeText(screen.getByLabelText('Valor fixo'), '800,00');
     await fireEvent.press(button('Salvar limite'));
     expect(space.setBudget).toHaveBeenCalledWith(
       {
@@ -78,7 +78,7 @@ describe('BudgetSheet', () => {
     await renderScreen(
       <BudgetSheet visible row={null} month={MONTH} onClose={jest.fn()} />,
     );
-    await fireEvent.changeText(screen.getByLabelText('Valor fixo'), '800');
+    await fireEvent.changeText(screen.getByLabelText('Valor fixo'), '800,00');
     await fireEvent.press(screen.getByRole('radio', { name: 'Até outro mês' }));
     await choose('Último mês', 'Março 2027');
     await fireEvent.press(button('Salvar limite'));

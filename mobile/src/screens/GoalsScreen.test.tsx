@@ -81,16 +81,16 @@ describe('GoalsScreen', () => {
   it('saves what was typed as put aside', async () => {
     const space = await show();
 
-    await fireEvent.changeText(screen.getByLabelText(DONE), '450');
+    await fireEvent.changeText(screen.getByLabelText(DONE), '450,00');
     await fireEvent(screen.getByLabelText(DONE), 'endEditing');
 
     expect(space.setGoalDone).toHaveBeenCalledWith(goal.id, THIS_MONTH, 45000);
   });
 
-  it('puts the saved amount back when what was typed is not an amount', async () => {
+  it('takes only digits in the amount put aside', async () => {
     const space = await show();
 
-    await fireEvent.changeText(screen.getByLabelText(DONE), 'abc');
+    await fireEvent.changeText(screen.getByLabelText(DONE), '300,00abc');
     await fireEvent(screen.getByLabelText(DONE), 'endEditing');
 
     expect(space.setGoalDone).not.toHaveBeenCalled();
@@ -100,7 +100,7 @@ describe('GoalsScreen', () => {
   it('saves what was typed when the screen goes away before the field is left', async () => {
     const space = await show();
 
-    await fireEvent.changeText(screen.getByLabelText(DONE), '450');
+    await fireEvent.changeText(screen.getByLabelText(DONE), '450,00');
     await screen.unmount();
 
     expect(space.setGoalDone).toHaveBeenCalledTimes(1);
@@ -125,7 +125,7 @@ describe('GoalsScreen', () => {
   it('saves once when the field was left before the screen goes away', async () => {
     const space = await show();
 
-    await fireEvent.changeText(screen.getByLabelText(DONE), '450');
+    await fireEvent.changeText(screen.getByLabelText(DONE), '450,00');
     await fireEvent(screen.getByLabelText(DONE), 'endEditing');
     await screen.unmount();
 

@@ -46,6 +46,31 @@ export function formatAmount(cents: number): string {
   return `${cents < 0 ? '-' : ''}${whole},${fraction}`;
 }
 
+function oneKey(text: string, before: string): boolean {
+  if (text.length <= 1) return true;
+  const [short, long] =
+    text.length < before.length ? [text, before] : [before, text];
+  if (long.length - short.length !== 1) return false;
+  const at = [...long].findIndex((char, index) => char !== short[index]);
+  return long.slice(0, at) + long.slice(at + 1) === short;
+}
+
+export function typedAmount(
+  text: string,
+  before: string,
+  signed = false,
+): string {
+  if (!oneKey(text, before)) {
+    const pasted = signed ? parseSignedCents(text) : readCents(text);
+    if (pasted !== null) return pasted === 0 ? '' : formatAmount(pasted);
+  }
+  const minus = text.match(/[-−]/g)?.length ?? 0;
+  const sign = signed && minus % 2 === 1 ? '-' : '';
+  let digits = text.replace(/\D/g, '').replace(/^0+/, '');
+  while (Number(digits) > LEDGER_LIMITS.maxCents) digits = digits.slice(0, -1);
+  return digits === '' ? sign : `${sign}${formatAmount(Number(digits))}`;
+}
+
 export function formatCents(cents: number): string {
   const amount = formatAmount(Math.abs(cents));
   return `${cents < 0 ? '-' : ''}${CURRENCY}\u00a0${amount}`;

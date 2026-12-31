@@ -12,7 +12,7 @@ import {
   type ExpenseFormValues,
 } from './entryForms';
 import { BULK_LIMITS, LEDGER_LIMITS } from './limits';
-import { formatCents, parseCents } from './money';
+import { formatAmount, formatCents, parseCents } from './money';
 import type { YearMonth } from './month';
 import { counted, plainText } from './text';
 
@@ -302,7 +302,7 @@ function pastedRow(
   return {
     ...emptyBulkRow(key),
     name: name.slice(0, LEDGER_LIMITS.nameMaxLength),
-    amount: value.cell.replace(/R\$|\s/g, ''),
+    amount: formatAmount(parseCents(value.cell) ?? 0),
     categoryId: filled.map(category).find(Boolean)?.id ?? null,
     day: day ?? '',
     ...(plan ? { kind: 'INSTALLMENT' as const, installments: plan } : {}),

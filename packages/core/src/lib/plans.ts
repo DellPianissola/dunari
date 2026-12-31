@@ -58,6 +58,8 @@ export const PLAN_TEXTS = {
     'Mostra onde dá para economizar',
     'Propõe lançamentos e ajustes, e nada entra sem você confirmar',
   ],
+  inPlan: 'Faço parte da assinatura do Dunari.',
+  subscribeOn: 'Para assinar, acesse',
   courtesyName: 'Passe livre',
   courtesy: 'O Khazin é por conta da casa. Você não precisa assinar.',
   subscribe: 'Assinar',

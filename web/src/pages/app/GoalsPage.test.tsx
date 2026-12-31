@@ -85,7 +85,7 @@ describe('GoalsPage', () => {
     const field = screen.getByLabelText('Quanto você já separou: Reserva');
 
     expect(field).toHaveValue('200,00');
-    fireEvent.change(field, { target: { value: '350' } });
+    fireEvent.change(field, { target: { value: '350,00' } });
     fireEvent.blur(field);
 
     expect(setGoalDone).toHaveBeenCalledWith(RESERVE.id, '2026-12', 35000);
@@ -119,11 +119,11 @@ describe('GoalsPage', () => {
     expect(setGoalDone).not.toHaveBeenCalled();
   });
 
-  it('puts back what it had when the amount cannot be read', () => {
+  it('takes only digits in what was set aside', () => {
     const { setGoalDone } = show();
     const field = screen.getByLabelText('Quanto você já separou: Reserva');
 
-    fireEvent.change(field, { target: { value: 'abc' } });
+    fireEvent.change(field, { target: { value: '200,00abc' } });
     fireEvent.blur(field);
 
     expect(field).toHaveValue('200,00');
@@ -172,7 +172,7 @@ describe('GoalsPage', () => {
       target: { value: 'Viagem' },
     });
     fireEvent.change(dialog.getByLabelText('Valor fixo'), {
-      target: { value: '200' },
+      target: { value: '200,00' },
     });
     fireEvent.change(dialog.getByLabelText('% das entradas'), {
       target: { value: '5' },

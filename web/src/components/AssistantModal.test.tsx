@@ -61,6 +61,30 @@ const proposal = (state: 'pending' | 'applied' | 'undone'): ChatItem => ({
 const button = (name: string) => screen.getByRole('button', { name });
 
 describe('AssistantModal', () => {
+  it('closes when the access is gone', () => {
+    const onClose = vi.fn();
+    renderUi(
+      <AssistantModal
+        opened
+        assistant={
+          {
+            status: {
+              allowed: false,
+              requested: false,
+              consented: true,
+              waiting: 0,
+              resetsOn: null,
+            },
+            items: [],
+          } as unknown as Assistant
+        }
+        onClose={onClose}
+      />,
+    );
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('asks for consent before any conversation', async () => {
     const assistant = open({
       status: {

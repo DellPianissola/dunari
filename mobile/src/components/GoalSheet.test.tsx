@@ -33,7 +33,7 @@ describe('GoalSheet', () => {
     await fireEvent.changeText(screen.getByLabelText('Nome'), ' Reserva ');
     expect(button('Informe quanto por mês')).toBeDisabled();
 
-    await fireEvent.changeText(screen.getByLabelText('Valor fixo'), '500');
+    await fireEvent.changeText(screen.getByLabelText('Valor fixo'), '500,00');
     await fireEvent.changeText(screen.getByLabelText('% das entradas'), '10');
     expect(
       screen.getByLabelText('Dezembro 2026, R$ 1.150,00'),
@@ -59,7 +59,7 @@ describe('GoalSheet', () => {
       <GoalSheet visible goal={null} month={MONTH} onClose={jest.fn()} />,
     );
     await fireEvent.changeText(screen.getByLabelText('Nome'), 'Casa');
-    await fireEvent.changeText(screen.getByLabelText('Valor fixo'), '500');
+    await fireEvent.changeText(screen.getByLabelText('Valor fixo'), '500,00');
     await fireEvent.press(screen.getByRole('radio', { name: 'Até outro mês' }));
     await choose('Último mês', 'Março 2027');
     await fireEvent.press(button('Salvar meta'));

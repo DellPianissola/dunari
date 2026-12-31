@@ -29,7 +29,7 @@ describe('IncomeSheet', () => {
 
     await fireEvent.changeText(screen.getByLabelText('Valor'), '');
     expect(button('Informe o valor')).toBeDisabled();
-    await fireEvent.changeText(screen.getByLabelText('Valor'), '6500');
+    await fireEvent.changeText(screen.getByLabelText('Valor'), '6500,00');
     await fireEvent.changeText(screen.getByLabelText('Nome'), ' ');
     expect(button('Informe o nome')).toBeDisabled();
 

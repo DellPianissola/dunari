@@ -342,7 +342,7 @@ describe('rowsFromPaste', () => {
 
   it('takes a whole number as the value when there is no day beside it', () => {
     expect(rowsFromPaste('Uber\t40', CATEGORIES, newKey)).toMatchObject([
-      { name: 'Uber', amount: '40', day: '' },
+      { name: 'Uber', amount: '40,00', day: '' },
     ]);
   });
 
@@ -355,11 +355,11 @@ describe('rowsFromPaste', () => {
       ),
     ).toMatchObject([
       { name: 'Mercado', amount: '150,00', day: '' },
-      { name: 'Padaria', amount: '20', day: '' },
-      { name: 'Uber', amount: '18', day: '' },
+      { name: 'Padaria', amount: '20,00', day: '' },
+      { name: 'Uber', amount: '18,00', day: '' },
     ]);
     expect(rowsFromPaste('Feira\t12\t20', CATEGORIES, newKey)).toMatchObject([
-      { name: 'Feira', amount: '20', day: '12' },
+      { name: 'Feira', amount: '20,00', day: '12' },
     ]);
   });
 

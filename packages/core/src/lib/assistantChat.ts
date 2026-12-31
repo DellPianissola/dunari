@@ -134,9 +134,10 @@ export async function runAssistantTurn(
   return ASSISTANT_TEXTS.tooLong;
 }
 
-export type GuideStep = 'consent' | 'waiting' | 'chat' | 'restart';
+export type GuideStep = 'locked' | 'consent' | 'waiting' | 'chat' | 'restart';
 
 export const GUIDE_STEP_DEPTH: Record<GuideStep, number> = {
+  locked: 0,
   consent: 0,
   waiting: 1,
   chat: 1,
@@ -144,9 +145,15 @@ export const GUIDE_STEP_DEPTH: Record<GuideStep, number> = {
 };
 
 export function guideStep(
-  status: { consented: boolean; waiting: number } | null,
+  status: {
+    consented: boolean;
+    waiting: number;
+    allowed: boolean;
+    requested: boolean;
+  } | null,
   restarting: boolean,
 ): GuideStep {
+  if (status && !status.allowed && !status.requested) return 'locked';
   if (!status?.consented) return 'consent';
   if (status.waiting > 0) return 'waiting';
   return restarting ? 'restart' : 'chat';

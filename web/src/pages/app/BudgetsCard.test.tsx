@@ -73,7 +73,7 @@ describe('BudgetsCard', () => {
     ).toBeDisabled();
 
     fireEvent.change(dialog.getByLabelText('Valor fixo'), {
-      target: { value: '800' },
+      target: { value: '800,00' },
     });
     fireEvent.click(dialog.getByRole('button', { name: 'Salvar limite' }));
     expect(setBudget).toHaveBeenCalledWith(
@@ -95,7 +95,7 @@ describe('BudgetsCard', () => {
     expect(dialog.getByRole('radio', { name: 'Todo mês' })).toBeChecked();
 
     fireEvent.change(dialog.getByLabelText('Valor fixo'), {
-      target: { value: '2500' },
+      target: { value: '2.500,00' },
     });
     fireEvent.click(dialog.getByRole('button', { name: 'Salvar limite' }));
     expect(setBudget).toHaveBeenCalledWith(

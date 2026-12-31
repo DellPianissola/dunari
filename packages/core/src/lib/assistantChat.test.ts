@@ -181,12 +181,21 @@ describe('textOf', () => {
 });
 
 describe('guideStep', () => {
+  const open = { allowed: true, requested: false, consented: true, waiting: 0 };
+
   it('asks for the consent first, then waits for the others, then talks', () => {
     expect(guideStep(null, false)).toBe('consent');
-    expect(guideStep({ consented: false, waiting: 0 }, true)).toBe('consent');
-    expect(guideStep({ consented: true, waiting: 2 }, true)).toBe('waiting');
-    expect(guideStep({ consented: true, waiting: 0 }, false)).toBe('chat');
-    expect(guideStep({ consented: true, waiting: 0 }, true)).toBe('restart');
+    expect(guideStep({ ...open, consented: false }, true)).toBe('consent');
+    expect(guideStep({ ...open, waiting: 2 }, true)).toBe('waiting');
+    expect(guideStep(open, false)).toBe('chat');
+    expect(guideStep(open, true)).toBe('restart');
+  });
+
+  it('stays locked for who has no access and was not asked by the space', () => {
+    const out = { ...open, allowed: false, consented: false };
+    expect(guideStep(out, false)).toBe('locked');
+    expect(guideStep({ ...out, consented: true }, false)).toBe('locked');
+    expect(guideStep({ ...out, requested: true }, false)).toBe('consent');
   });
 
   it('goes deeper with each step, so the screens slide the right way', () => {

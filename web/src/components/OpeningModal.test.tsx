@@ -61,7 +61,7 @@ describe('OpeningModal', () => {
 
     expect(screen.getByLabelText('Quanto havia')).toHaveValue('-1.500,00');
     expect(screen.getByText('Vale a partir de Junho 2026')).toBeVisible();
-    type('300');
+    type('300,00');
     fireEvent.click(button('Salvar saldo inicial'));
 
     expect(saveOpening).toHaveBeenCalledWith({

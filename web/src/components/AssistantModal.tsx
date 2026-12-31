@@ -327,6 +327,10 @@ export function AssistantModal({ opened, assistant, onClose }: Props) {
     setRestarting(false);
     assistant.reset();
   };
+  const locked = opened && step === 'locked';
+  useEffect(() => {
+    if (locked) onClose();
+  }, [locked, onClose]);
   return (
     <Modal
       opened={opened}
