@@ -40,7 +40,7 @@ describe('DepositSheet', () => {
 
     await fireEvent.changeText(
       screen.getByLabelText('Aporte de Dezembro 2026'),
-      '150',
+      '150,00',
     );
     await fireEvent.press(button('Registrar aporte'));
 

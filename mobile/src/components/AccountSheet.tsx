@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { useSubscription } from '@dunari/core/api/useSubscription';
+import type { SubscriptionView } from '@dunari/core/api/subscription';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { ACCOUNT_TEXTS, signOutWarning } from '@dunari/core/lib/account';
 import { activeCategories } from '@dunari/core/lib/categories';
@@ -107,10 +107,11 @@ function depthOf(view: AccountView): number {
 
 interface Props {
   visible: boolean;
+  subscription: SubscriptionView | null;
   onClose: () => void;
 }
 
-export function AccountSheet({ visible, onClose }: Props) {
+export function AccountSheet({ visible, subscription, onClose }: Props) {
   const { name: theme, colors } = useTheme();
   const { user, signOut, deleteAccount } = useAuth();
   const {
@@ -120,7 +121,6 @@ export function AccountSheet({ visible, onClose }: Props) {
     paymentMethods,
   } = useSpace();
   const { spaces } = useSpaces();
-  const { subscription } = useSubscription();
   const status = subscription ? planStatus(subscription) : null;
   const plan = status?.paying ? status : null;
   const [view, setView] = useState<AccountView>(HOME);

@@ -79,7 +79,7 @@ describe('BulkExpensesModal', () => {
       ).toBeNull();
     }
     type('Nome', 1, 'Salário');
-    type('Valor', 1, '4.200');
+    type('Valor', 1, '4.200,00');
     fireEvent.keyDown(cell('Valor', 1), { key: 'Enter' });
     expect(lines()).toBe(2);
     side('Gasto');
@@ -109,7 +109,7 @@ describe('BulkExpensesModal', () => {
     pick('Dia', 1, '12');
     add();
     type('Nome', 2, 'Tênis');
-    type('Valor', 2, '300');
+    type('Valor', 2, '300,00');
     pick('Pagamento', 2, 'Parcelado');
     type('Parcelas', 2, '2/3');
     expect(screen.getByText('R$ 382,40')).toBeVisible();
@@ -231,7 +231,7 @@ describe('BulkExpensesModal', () => {
     const { addEntries } = open();
     await settled();
     type('Nome', 1, 'Feira');
-    type('Valor', 1, '10');
+    type('Valor', 1, '10,00');
     act(() => cell('Categoria', 1).focus());
     type('Categoria', 1, 'merc');
     press('Enter', { ctrlKey: true });
@@ -268,7 +268,7 @@ describe('BulkExpensesModal', () => {
     open();
     await settled();
     type('Nome', 1, 'Feira');
-    type('Valor', 1, '10');
+    type('Valor', 1, '10,00');
     act(() => cell('Valor', 1).focus());
     press('ArrowDown');
     await waitFor(() => expect(cell('Valor', 2)).toHaveFocus());
@@ -401,7 +401,7 @@ describe('BulkExpensesModal', () => {
     const { addEntries } = open({ space: SHARED });
 
     type('Nome', 1, 'Feira');
-    type('Valor', 1, '10');
+    type('Valor', 1, '10,00');
     pick('Categoria', 1, 'Mercado');
     pick('Quem', 1, 'Chani');
     fireEvent.click(screen.getByRole('button', { name: 'Lançar 1 gasto' }));
@@ -416,7 +416,7 @@ describe('BulkExpensesModal', () => {
     const { addEntries } = open({ paymentMethods: METHODS });
 
     type('Nome', 1, 'Feira');
-    type('Valor', 1, '10');
+    type('Valor', 1, '10,00');
     pick('Categoria', 1, 'Mercado');
     pick('Dia', 1, '25');
     expect(screen.queryByRole('option', { name: 'Cheque' })).toBeNull();
@@ -426,7 +426,7 @@ describe('BulkExpensesModal', () => {
     add();
     expect(cell('Pago com', 2)).toHaveValue('Nubank');
     type('Nome', 2, 'Pão');
-    type('Valor', 2, '5');
+    type('Valor', 2, '5,00');
     pick('Pago com', 2, 'Pix');
     fireEvent.click(screen.getByRole('button', { name: 'Lançar 2 gastos' }));
 
@@ -445,7 +445,7 @@ describe('BulkExpensesModal', () => {
       savePaymentMethod: vi.fn(() => 'inter'),
     });
     type('Nome', 1, 'Feira');
-    type('Valor', 1, '10');
+    type('Valor', 1, '10,00');
     pick('Categoria', 1, 'Mercado');
     fireEvent.click(cell('Pago com', 1));
     type('Pago com', 1, 'Inter');
@@ -479,7 +479,7 @@ describe('BulkExpensesModal', () => {
       saveCategory: vi.fn(() => 'pet'),
     });
     type('Nome', 1, 'Ração');
-    type('Valor', 1, '10');
+    type('Valor', 1, '10,00');
     pick('Categoria', 1, 'Adicionar categoria');
     const dialog = await screen.findByRole('dialog', {
       name: 'Nova categoria',
@@ -546,7 +546,7 @@ describe('BulkExpensesModal', () => {
       ],
     });
     type('Nome', 1, 'Feira');
-    type('Valor', 1, '10');
+    type('Valor', 1, '10,00');
     pick('Categoria', 1, 'Mercado');
     pickStatement(
       statement(

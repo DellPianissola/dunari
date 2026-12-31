@@ -12,6 +12,7 @@ import {
 import type { YearMonth } from '@dunari/core/lib/month';
 import { Info } from './Info';
 import { Segmented } from './Segmented';
+import { MoneyInput } from './MoneyInput';
 
 type Rule = Pick<GoalFormValues, 'fixed' | 'percent'>;
 
@@ -41,16 +42,14 @@ export function RuleFields({
         <Info about={label} text={hint} />
       </div>
       <div className="dunari-form-row">
-        <TextInput
+        <MoneyInput
           aria-label={GOAL_TEXTS.fixed}
           description={GOAL_TEXTS.fixed}
-          inputMode="decimal"
-          placeholder={ENTRY_TEXTS.amountPlaceholder}
           leftSection={ENTRY_TEXTS.currency}
           size="md"
           data-autofocus={autoFocus || undefined}
           value={fixed}
-          onChange={(event) => onChange({ fixed: event.currentTarget.value })}
+          onChange={(next) => onChange({ fixed: next })}
         />
         <TextInput
           aria-label={GOAL_TEXTS.percent}

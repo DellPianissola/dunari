@@ -8,7 +8,7 @@ import {
   doneChange,
   goalCaption,
 } from '@dunari/core/lib/goals';
-import { formatAmount } from '@dunari/core/lib/money';
+import { formatAmount, typedAmount } from '@dunari/core/lib/money';
 import type { YearMonth } from '@dunari/core/lib/month';
 import { useHiddenValues } from '@dunari/core/sync/hiddenValues';
 import { useMoney } from '../useMoney';
@@ -54,10 +54,6 @@ function DoneField({ row, month }: Omit<Props, 'onEdit'>) {
     commit.current = () => {
       const change = doneChange(text, sent.current);
       if (!change) return;
-      if ('invalid' in change) {
-        setText(saved);
-        return;
-      }
       sent.current = change.cents;
       setGoalDone(row.goal.id, month, change.cents);
     };
@@ -73,12 +69,12 @@ function DoneField({ row, month }: Omit<Props, 'onEdit'>) {
       label={`${GOAL_TEXTS.doneLabel}: ${row.goal.name}`}
       prefix={`${GOAL_TEXTS.done} ${ENTRY_TEXTS.currency}`}
       placeholder={ENTRY_TEXTS.amountPlaceholder}
-      keyboardType="decimal-pad"
+      keyboardType="number-pad"
       secureTextEntry={hidden}
       value={text}
       onChangeText={(next) => {
         setTyping(true);
-        setText(next);
+        setText(typedAmount(next, text));
       }}
       onEndEditing={() => {
         setTyping(false);

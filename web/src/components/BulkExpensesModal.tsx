@@ -78,6 +78,7 @@ import {
   QuickCreateModal,
   withCreate,
 } from './QuickCreate';
+import { MoneyInput } from './MoneyInput';
 
 interface Props {
   opened: boolean;
@@ -230,13 +231,11 @@ const BulkRowFields = memo(function BulkRowFields({
         rightSectionWidth="auto"
         rightSectionPointerEvents="none"
       />
-      <TextInput
+      <MoneyInput
         aria-label={`${BULK_TEXTS.amount}, ${line}`}
-        inputMode="decimal"
-        placeholder={ENTRY_TEXTS.amountPlaceholder}
         data-cell={`${index}:amount`}
         value={row.amount}
-        onChange={(event) => set({ amount: event.currentTarget.value })}
+        onChange={(amount) => set({ amount })}
       />
       {income ? (
         who

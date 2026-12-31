@@ -49,7 +49,7 @@ function OpeningForm({ month, onClose }: Omit<Props, 'visible'>) {
     >
       <AmountField
         label={OPENING_TEXTS.amount}
-        keyboardType="numbers-and-punctuation"
+        signed
         value={values.amount}
         onChangeText={(amount) => set({ amount })}
       />

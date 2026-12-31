@@ -34,7 +34,10 @@ describe('ObjectiveSheet', () => {
 
     await fireEvent.changeText(screen.getByLabelText('Nome'), ' Viagem ');
     expect(button('Informe o valor alvo')).toBeDisabled();
-    await fireEvent.changeText(screen.getByLabelText('Valor alvo'), '10.000');
+    await fireEvent.changeText(
+      screen.getByLabelText('Valor alvo'),
+      '10.000,00',
+    );
     expect(radio('Sim')).toBeChecked();
     await fireEvent.press(button('Salvar objetivo'));
 

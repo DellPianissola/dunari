@@ -1,9 +1,11 @@
 import { Fragment, type ReactNode, useState } from 'react';
+import { Platform } from 'react-native';
 import {
   type Built,
   ENTRY_TEXTS,
   NAME_MAX_LENGTH,
 } from '@dunari/core/lib/entryForms';
+import { typedAmount } from '@dunari/core/lib/money';
 import { Button } from './Button';
 import { RemoveButton, type RemoveLabels } from './RemoveButton';
 import { Sheet, SheetBody, SheetFooter } from './Sheet';
@@ -120,18 +122,25 @@ export function EntryForm<F>({
 
 type FieldProps = Omit<TextFieldProps, 'label'>;
 
+const SIGNED_KEYBOARD =
+  Platform.OS === 'android' ? 'numeric' : 'numbers-and-punctuation';
+
 export function AmountField({
   label,
-  keyboardType = 'decimal-pad',
+  signed = false,
+  onChangeText,
   ...input
-}: TextFieldProps) {
+}: TextFieldProps & { signed?: boolean }) {
   return (
     <TextField
       label={label}
       prefix={ENTRY_TEXTS.currency}
       placeholder={ENTRY_TEXTS.amountPlaceholder}
-      keyboardType={keyboardType}
       {...input}
+      keyboardType={signed ? SIGNED_KEYBOARD : 'number-pad'}
+      onChangeText={(text) =>
+        onChangeText?.(typedAmount(text, input.value ?? '', signed))
+      }
     />
   );
 }

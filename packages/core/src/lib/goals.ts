@@ -414,10 +414,9 @@ function parseDoneCents(text: string): number | null {
   return parseCents(clean);
 }
 
-export type DoneChange = { cents: number } | { invalid: true } | null;
+export type DoneChange = { cents: number } | null;
 
 export function doneChange(text: string, doneCents: number): DoneChange {
   const cents = parseDoneCents(text);
-  if (cents === null) return { invalid: true };
-  return cents === doneCents ? null : { cents };
+  return cents === null || cents === doneCents ? null : { cents };
 }

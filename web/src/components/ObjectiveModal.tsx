@@ -12,6 +12,7 @@ import {
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { EntryFooter } from './EntryFormParts';
 import { Form } from './Form';
+import { MoneyInput } from './MoneyInput';
 
 interface FormProps {
   objective: ObjectiveView | null;
@@ -45,14 +46,12 @@ function ObjectiveForm({ objective, onClose }: FormProps) {
         value={values.name}
         onChange={(event) => set({ name: event.currentTarget.value })}
       />
-      <TextInput
+      <MoneyInput
         label={OBJECTIVE_TEXTS.target}
-        inputMode="decimal"
-        placeholder={ENTRY_TEXTS.amountPlaceholder}
         leftSection={ENTRY_TEXTS.currency}
         size="md"
         value={values.target}
-        onChange={(event) => set({ target: event.currentTarget.value })}
+        onChange={(target) => set({ target })}
       />
       <Checkbox
         label={OBJECTIVE_TEXTS.featured}

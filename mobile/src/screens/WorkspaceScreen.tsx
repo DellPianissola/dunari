@@ -2,6 +2,7 @@ import { type ReactNode, useState } from 'react';
 import { Keyboard, StyleSheet, View } from 'react-native';
 import type { GoalView, ObjectiveView } from '@dunari/contracts/ledger';
 import type { ExpenseView, IncomeView } from '@dunari/core/api/spaces';
+import { useSubscription } from '@dunari/core/api/useSubscription';
 import type { BudgetRow } from '@dunari/core/lib/budgets';
 import { inYear, monthOf, yearOf } from '@dunari/core/lib/month';
 import { SCREENS, type ScreenKey } from '@dunari/core/lib/screens';
@@ -47,7 +48,7 @@ export function WorkspaceScreen() {
   const [accountOpen, setAccountOpen] = useState(false);
   const [guideOpen, setGuideOpen] = useState(false);
   const assistant = useAssistant();
-  const guided = assistant.status?.allowed || assistant.status?.requested;
+  const { subscription } = useSubscription();
 
   const select = (next: ScreenKey) => {
     Keyboard.dismiss();
@@ -100,7 +101,7 @@ export function WorkspaceScreen() {
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
       <AppHeader
         onAccount={() => setAccountOpen(true)}
-        onGuide={guided ? () => setGuideOpen(true) : undefined}
+        onGuide={assistant.status ? () => setGuideOpen(true) : undefined}
         eye={screen !== 'month'}
       />
       <View ref={box} collapsable={false} onLayout={settle}>
@@ -161,10 +162,12 @@ export function WorkspaceScreen() {
       <GuideSheet
         visible={guideOpen}
         assistant={assistant}
+        subscription={subscription}
         onClose={() => setGuideOpen(false)}
       />
       <AccountSheet
         visible={accountOpen}
+        subscription={subscription}
         onClose={() => setAccountOpen(false)}
       />
     </View>

@@ -38,7 +38,10 @@ describe('OpeningSheet', () => {
       screen.queryByRole('button', { name: 'Remover saldo inicial' }),
     ).toBeNull();
 
-    await fireEvent.changeText(screen.getByLabelText('Quanto havia'), '-1.200');
+    await fireEvent.changeText(
+      screen.getByLabelText('Quanto havia'),
+      '-1.200,00',
+    );
     await fireEvent.press(button('Salvar saldo inicial'));
 
     expect(saveOpening).toHaveBeenCalledWith({
@@ -54,7 +57,7 @@ describe('OpeningSheet', () => {
     expect(screen.getByLabelText('Quanto havia').props.value).toBe('-1.500,00');
     expect(screen.getByText('Vale a partir de Junho 2026')).toBeOnTheScreen();
 
-    await fireEvent.changeText(screen.getByLabelText('Quanto havia'), '300');
+    await fireEvent.changeText(screen.getByLabelText('Quanto havia'), '300,00');
     await fireEvent.press(button('Salvar saldo inicial'));
     expect(saveOpening).toHaveBeenCalledWith({
       month: '2026-06',

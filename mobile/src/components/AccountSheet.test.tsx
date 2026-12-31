@@ -2,7 +2,6 @@ import { Linking } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { ApiError } from '@dunari/core/api/client';
 import type { SubscriptionView } from '@dunari/core/api/subscription';
-import { useSubscription } from '@dunari/core/api/useSubscription';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { version } from '../../package.json';
@@ -16,9 +15,6 @@ import {
 } from '../../testing/space';
 import { AccountSheet } from './AccountSheet';
 
-jest.mock('@dunari/core/api/useSubscription', () => ({
-  useSubscription: jest.fn(),
-}));
 jest.mock('@dunari/core/auth/AuthContext', () => ({
   useAuth: jest.fn(),
 }));
@@ -31,21 +27,17 @@ const signOut = jest.fn();
 const deleteAccount = jest.fn();
 const button = (name: string) => screen.getByRole('button', { name });
 
+let plan: SubscriptionView | null = null;
+
 function subscribed(subscription: SubscriptionView | null) {
-  jest.mocked(useSubscription).mockReturnValue({
-    subscription,
-    busy: false,
-    error: null,
-    waiting: false,
-    reload: jest.fn(),
-    subscribe: jest.fn(),
-    cancel: jest.fn(),
-  });
+  plan = subscription;
 }
 
 const open = async (pending: number) => {
   jest.mocked(useSpace).mockReturnValue(spaceValue({ pending }));
-  await renderScreen(<AccountSheet visible onClose={jest.fn()} />);
+  await renderScreen(
+    <AccountSheet subscription={plan} visible onClose={jest.fn()} />,
+  );
 };
 
 beforeEach(() => {
@@ -167,7 +159,9 @@ describe('AccountSheet', () => {
 
     jest.mocked(useSpace).mockReturnValue(spaceValue({ pending: 0 }));
     await screen.rerender(
-      inScreen(<AccountSheet visible onClose={jest.fn()} />),
+      inScreen(
+        <AccountSheet subscription={plan} visible onClose={jest.fn()} />,
+      ),
     );
     expect(screen.getByText('Conta')).toBeOnTheScreen();
     expect(screen.queryByText('Sair sem enviar?')).toBeNull();
@@ -225,10 +219,18 @@ describe('AccountSheet', () => {
     await open(0);
     await fireEvent.press(button('Categorias'));
     await screen.rerender(
-      inScreen(<AccountSheet visible={false} onClose={jest.fn()} />),
+      inScreen(
+        <AccountSheet
+          subscription={plan}
+          visible={false}
+          onClose={jest.fn()}
+        />,
+      ),
     );
     await screen.rerender(
-      inScreen(<AccountSheet visible onClose={jest.fn()} />),
+      inScreen(
+        <AccountSheet subscription={plan} visible onClose={jest.fn()} />,
+      ),
     );
     expect(screen.getByText('Conta')).toBeOnTheScreen();
   });
@@ -236,7 +238,9 @@ describe('AccountSheet', () => {
   it('has a single control to close', async () => {
     const onClose = jest.fn();
     jest.mocked(useSpace).mockReturnValue(spaceValue());
-    await renderScreen(<AccountSheet visible onClose={onClose} />);
+    await renderScreen(
+      <AccountSheet subscription={plan} visible onClose={onClose} />,
+    );
 
     await fireEvent.press(screen.getByLabelText('Fechar'));
     expect(onClose).toHaveBeenCalledTimes(1);

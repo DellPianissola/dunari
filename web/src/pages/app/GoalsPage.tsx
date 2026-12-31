@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, TextInput, VisuallyHidden } from '@mantine/core';
+import { Button, VisuallyHidden } from '@mantine/core';
 import {
   IconCheck,
   IconPigMoney,
@@ -41,6 +41,7 @@ import { ICON_SIZE } from '../../theme';
 import type { PeriodProps } from './MonthHeader';
 import { ObjectivesCard } from './ObjectivesCard';
 import { useHiddenValues, useMoney } from '@dunari/core/sync/hiddenValues';
+import { MoneyInput } from '../../components/MoneyInput';
 
 function DoneField({ row, month }: { row: GoalRow; month: YearMonth }) {
   const { setGoalDone } = useSpace();
@@ -57,23 +58,19 @@ function DoneField({ row, month }: { row: GoalRow; month: YearMonth }) {
   function commit() {
     setTyping(false);
     const change = doneChange(text, row.doneCents);
-    if (!change) return;
-    if ('invalid' in change) setText(saved);
-    else setGoalDone(row.goal.id, month, change.cents);
+    if (change) setGoalDone(row.goal.id, month, change.cents);
   }
 
   return (
-    <TextInput
+    <MoneyInput
       className="dunari-goal-done"
       aria-label={`${GOAL_TEXTS.doneLabel}: ${row.goal.name}`}
-      inputMode="decimal"
-      placeholder={ENTRY_TEXTS.amountPlaceholder}
       leftSection={ENTRY_TEXTS.currency}
       type={hidden ? 'password' : 'text'}
       value={text}
-      onChange={(event) => {
+      onChange={(next) => {
         setTyping(true);
-        setText(event.currentTarget.value);
+        setText(next);
       }}
       onBlur={commit}
       onKeyDown={(event) => {

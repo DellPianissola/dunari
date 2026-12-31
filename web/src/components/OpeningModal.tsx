@@ -1,5 +1,5 @@
 import { type FormEvent, useState } from 'react';
-import { Modal, TextInput } from '@mantine/core';
+import { Modal } from '@mantine/core';
 import { ENTRY_TEXTS } from '@dunari/core/lib/entryForms';
 import { monthLabel, type YearMonth } from '@dunari/core/lib/month';
 import {
@@ -12,6 +12,7 @@ import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { EntryFooter } from './EntryFormParts';
 import { Info } from './Info';
 import { Form } from './Form';
+import { MoneyInput } from './MoneyInput';
 
 interface FormProps {
   month: YearMonth;
@@ -34,15 +35,14 @@ function OpeningForm({ month, onClose }: FormProps) {
 
   return (
     <Form onSubmit={submit}>
-      <TextInput
+      <MoneyInput
         label={OPENING_TEXTS.amount}
-        inputMode="text"
-        placeholder={ENTRY_TEXTS.amountPlaceholder}
+        signed
         leftSection={ENTRY_TEXTS.currency}
         size="md"
         data-autofocus
         value={values.amount}
-        onChange={(event) => setValues({ amount: event.currentTarget.value })}
+        onChange={(amount) => setValues({ amount })}
       />
       <div className="dunari-explained">
         <p className="dunari-caption">

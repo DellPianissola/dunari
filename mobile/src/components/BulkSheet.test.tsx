@@ -57,7 +57,7 @@ describe('BulkSheet', () => {
     expect(button('Feira, Gasto, R$ 120,50')).toBeOnTheScreen();
     expect(field('Categoria')).toHaveAccessibleName('Categoria: Moradia');
 
-    await fill('30', 'Pão');
+    await fill('30,00', 'Pão');
     expect(screen.getByText('2 gastos · R$ 150,50')).toBeOnTheScreen();
     await fireEvent.press(button('Lançar 2 gastos'));
 
@@ -87,7 +87,7 @@ describe('BulkSheet', () => {
     await fill('120,50', 'Feira');
     await choose('Categoria', 'Moradia');
     await fireEvent.press(button('Adicionar lançamento'));
-    await fill('30', 'Ração');
+    await fill('30,00', 'Ração');
     await choose('Categoria', 'Adicionar categoria');
     expect(screen.getByText('Nova categoria')).toBeOnTheScreen();
 
@@ -106,9 +106,9 @@ describe('BulkSheet', () => {
   });
 
   it('opens the line that is wrong instead of launching', async () => {
-    await fill('50', 'Sem categoria');
+    await fill('50,00', 'Sem categoria');
     await fireEvent.press(button('Adicionar lançamento'));
-    await fill('10', 'Outro');
+    await fill('10,00', 'Outro');
     await choose('Categoria', 'Moradia');
     await fireEvent.press(button('Lançar 2 gastos'));
 
@@ -141,7 +141,7 @@ describe('BulkSheet', () => {
   });
 
   it('asks before throwing away what was typed', async () => {
-    await fill('50', 'Feira');
+    await fill('50,00', 'Feira');
     await fireEvent.press(button('Fechar'));
     expect(onClose).not.toHaveBeenCalled();
     expect(
@@ -158,7 +158,7 @@ describe('BulkSheet', () => {
   });
 
   it('closes when the close button is pressed again over the warning', async () => {
-    await fill('50', 'Feira');
+    await fill('50,00', 'Feira');
     await fireEvent.press(button('Fechar'));
     await fireEvent.press(button('Fechar'));
     expect(onClose).toHaveBeenCalledTimes(1);
@@ -166,18 +166,18 @@ describe('BulkSheet', () => {
 
   it('raises the keyboard for a new line, not when going back to one', async () => {
     const focuses = () => screen.getByLabelText('Nome').props.autoFocus;
-    await fill('50', 'Feira');
+    await fill('50,00', 'Feira');
     await fireEvent.press(button('Adicionar lançamento'));
     expect(focuses()).toBe(true);
 
-    await fill('10', 'Pão');
+    await fill('10,00', 'Pão');
     await fireEvent.press(button('Feira, Gasto, R$ 50,00'));
     await fireEvent.press(button('Pão, Gasto, R$ 10,00'));
     expect(focuses()).toBe(false);
   });
 
   it("brings the month's expenses from a statement after what was typed", async () => {
-    await fill('50', 'Feira');
+    await fill('50,00', 'Feira');
     await choose('Categoria', 'Moradia');
     await bring(file(STATEMENT));
 
@@ -236,7 +236,7 @@ describe('BulkSheet', () => {
   });
 
   it('says why a statement brought nothing, and keeps the grid', async () => {
-    await fill('50', 'Feira');
+    await fill('50,00', 'Feira');
     await bring('tooBig');
     expect(screen.getByText('Arquivo grande demais')).toBeOnTheScreen();
 
@@ -275,7 +275,7 @@ describe('BulkSheet', () => {
   it('launches an income from a line of that type, with no category asked', async () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Entrada' }));
     expect(screen.queryByLabelText('Categoria')).toBeNull();
-    await fill('4.200', 'Salário');
+    await fill('4.200,00', 'Salário');
     await fireEvent.press(button('Lançar 1 entrada'));
 
     expect(space.addEntries).toHaveBeenCalledWith(
@@ -292,9 +292,9 @@ describe('BulkSheet', () => {
   });
 
   it('removes a line and keeps the others', async () => {
-    await fill('50', 'Feira');
+    await fill('50,00', 'Feira');
     await fireEvent.press(button('Adicionar lançamento'));
-    await fill('10', 'Engano');
+    await fill('10,00', 'Engano');
     await fireEvent.press(button('Remover linha, linha 2'));
     expect(screen.getByText('Excluir?')).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Engano')).toBeOnTheScreen();
@@ -306,9 +306,9 @@ describe('BulkSheet', () => {
   });
 
   it('folds the open line and leaves the others folded', async () => {
-    await fill('50', 'Feira');
+    await fill('50,00', 'Feira');
     await fireEvent.press(button('Adicionar lançamento'));
-    await fill('10', 'Pão');
+    await fill('10,00', 'Pão');
     await fireEvent.press(button('Pão, Gasto, R$ 10,00'));
 
     expect(screen.queryByLabelText('Nome')).toBeNull();
@@ -318,9 +318,9 @@ describe('BulkSheet', () => {
   });
 
   it('forgets the asked removal when the line is folded', async () => {
-    await fill('50', 'Feira');
+    await fill('50,00', 'Feira');
     await fireEvent.press(button('Adicionar lançamento'));
-    await fill('10', 'Pão');
+    await fill('10,00', 'Pão');
     await fireEvent.press(button('Remover linha, linha 2'));
     await fireEvent.press(button('Pão, Gasto, R$ 10,00'));
 
@@ -330,9 +330,9 @@ describe('BulkSheet', () => {
   });
 
   it('forgets the asked removal after a while', async () => {
-    await fill('50', 'Feira');
+    await fill('50,00', 'Feira');
     await fireEvent.press(button('Adicionar lançamento'));
-    await fill('10', 'Pão');
+    await fill('10,00', 'Pão');
     jest.useFakeTimers();
     await fireEvent.press(button('Remover linha, linha 2'));
     await act(async () => {
@@ -351,11 +351,11 @@ describe('BulkSheet', () => {
   });
 
   it('opens no other line when one of many is removed', async () => {
-    await fill('50', 'Feira');
+    await fill('50,00', 'Feira');
     await fireEvent.press(button('Adicionar lançamento'));
-    await fill('10', 'Pão');
+    await fill('10,00', 'Pão');
     await fireEvent.press(button('Adicionar lançamento'));
-    await fill('5', 'Engano');
+    await fill('5,00', 'Engano');
     await fireEvent.press(button('Remover linha, linha 3'));
     await fireEvent.press(button('Confirmar exclusão, linha 3'));
 
