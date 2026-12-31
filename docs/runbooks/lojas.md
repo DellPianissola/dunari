@@ -57,7 +57,7 @@ Daí em diante, **todo merge na `main`, depois do deploy, pergunta ao EAS o que 
 | Build pronto e não enviado | Envia esse build |
 | Build pronto e enviado | Nada |
 
-O envio lança direto na faixa interna do Google Play, sem rascunho, em até três tentativas; se não
+O envio lança direto no teste fechado do Google Play (faixa `alpha`, a mesma do Citria), sem rascunho, em até três tentativas; se não
 chegar, o job falha. Antes de gerar ou enviar, o workflow confere que a API em produção é a do commit,
 pela variável `WEB_PUBLIC_URL` do repositório ([deploy.md](deploy.md)); sem ela, só avisa. À mão, em
 Actions → **App release**, dá para gerar também o do iPhone ou um `preview`. Promover para o público é
