@@ -5,6 +5,7 @@ import {
   createMemoryTokenStorage,
   type LocalStore,
 } from '@dunari/core/runtime';
+import { loadHiddenValues } from '@dunari/core/sync/hiddenValues';
 
 const API_URL = '/api';
 const PREFERENCE = 'dunari.pref.';
@@ -41,3 +42,4 @@ export const webConfig: CoreConfig = {
 };
 
 configureCore(webConfig);
+void loadHiddenValues();

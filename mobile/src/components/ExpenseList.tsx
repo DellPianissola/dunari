@@ -3,7 +3,6 @@ import type { ExpenseView } from '@dunari/core/api/spaces';
 import { type EntryGroup, entryGroups } from '@dunari/core/lib/entryGroups';
 import { emptyText } from '@dunari/core/lib/filters';
 import { toggled } from '@dunari/core/lib/lists';
-import { formatCents } from '@dunari/core/lib/money';
 import type { YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import {
@@ -15,6 +14,7 @@ import { useTheme } from '../theme/theme';
 import { Card, MutedLine } from './Card';
 import { ExpenseGroup } from './ExpenseGroup';
 import { Rows } from './Rows';
+import { useMoney } from '../useMoney';
 
 interface Props {
   month: YearMonth;
@@ -22,6 +22,7 @@ interface Props {
 }
 
 export function ExpenseList({ month, onEdit }: Props) {
+  const money = useMoney();
   const { expenses, categories, filtering } = useFilteredSpace();
   const order = useDeferredValue(useLedgerFilter().order);
   const { expenses: all } = useSpace();
@@ -39,7 +40,7 @@ export function ExpenseList({ month, onEdit }: Props) {
   return (
     <Card
       title={SCREEN_TEXTS.entriesOfMonth}
-      aside={groups.length > 0 ? formatCents(total) : undefined}
+      aside={groups.length > 0 ? money(total) : undefined}
       asideColor={colors.accent}
     >
       <Rows

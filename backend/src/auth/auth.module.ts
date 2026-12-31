@@ -11,6 +11,7 @@ import { intEnv, requireEnv } from '../common/env';
 import { CredentialsModule } from '../credentials/credentials.module';
 import { MailModule } from '../mail/mail.module';
 import { SpacesModule } from '../spaces/spaces.module';
+import { SubscriptionsModule } from '../subscriptions/subscriptions.module';
 import { AccountClosureService } from './account-closure.service';
 import { AccountEmailController } from './account-email.controller';
 import { AccountEmailService } from './account-email.service';
@@ -24,6 +25,7 @@ import { authThrottling } from './throttling';
     SpacesModule,
     MailModule,
     CredentialsModule,
+    SubscriptionsModule,
     JwtModule.registerAsync({
       useFactory: () => ({
         secret: requireEnv('JWT_SECRET'),

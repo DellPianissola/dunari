@@ -2,7 +2,7 @@ import { BULK_TEXTS } from './bulkEntries';
 import { SCREEN_TEXTS } from './screens';
 
 export const TOUR_TEXTS = {
-  open: 'Ver o guia',
+  open: 'Ver o tour',
   next: 'Próximo',
   back: 'Voltar',
   skip: 'Pular',

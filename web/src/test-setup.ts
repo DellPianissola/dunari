@@ -25,3 +25,4 @@ globalThis.ResizeObserver ??= class {
 };
 
 Element.prototype.scrollIntoView = () => {};
+HTMLCanvasElement.prototype.getContext = () => null;

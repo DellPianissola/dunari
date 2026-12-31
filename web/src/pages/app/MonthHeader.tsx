@@ -16,6 +16,7 @@ export interface PeriodProps {
 interface Props extends PeriodProps {
   title: string;
   guided?: boolean;
+  eye?: boolean;
   onNewExpense(): void;
 }
 
@@ -26,11 +27,13 @@ export function MonthHeader({
   month,
   onMonth,
   guided = false,
+  eye,
   onNewExpense,
 }: Props) {
   return (
     <PageHeader
       title={title}
+      eye={eye}
       tour={guided ? TOUR : undefined}
       nav={
         <StepNav

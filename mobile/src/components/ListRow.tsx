@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { NO_DAY } from '@dunari/core/lib/ledger';
-import { formatCents } from '@dunari/core/lib/money';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import {
   FONT_SIZE,
@@ -13,6 +12,7 @@ import {
   useTheme,
 } from '../theme/theme';
 import { Icon } from './Icon';
+import { useMoney } from '../useMoney';
 
 interface Props {
   day?: string;
@@ -37,8 +37,9 @@ export function ListRow({
   divided = !plain,
   onPress,
 }: Props) {
+  const money = useMoney();
   const { colors } = useTheme();
-  const amount = formatCents(cents);
+  const amount = money(cents);
   const dated = day && day !== NO_DAY ? `${SCREEN_TEXTS.day} ${day}` : null;
 
   return (

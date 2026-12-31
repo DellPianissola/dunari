@@ -92,6 +92,8 @@ export const CATEGORY_ICONS = [
 ] as const;
 
 export const CATEGORY_NAME_MAX_LENGTH = 40;
+export const DEFAULT_CATEGORY_ICON =
+  'dots' satisfies (typeof CATEGORY_ICONS)[number];
 export const FALLBACK_CATEGORY = 'Outros';
 
 export type PaletteColor = (typeof CATEGORY_COLORS)[number];
@@ -116,7 +118,7 @@ export function categoryColorKey(color: string): CategoryColor {
 export function categoryIconKey(icon: string): CategoryIcon {
   return (CATEGORY_ICONS as readonly string[]).includes(icon)
     ? (icon as CategoryIcon)
-    : 'dots';
+    : DEFAULT_CATEGORY_ICON;
 }
 
 export const activeCategories = (categories: CategoryView[]) =>

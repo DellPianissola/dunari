@@ -15,6 +15,8 @@ export const ACCOUNT_TEXTS = {
   toSignUp: 'Criar uma conta',
   toSignIn: 'Já tenho conta',
   signOut: 'Sair',
+  account: 'Conta',
+  help: 'Ajuda',
   signOutUnsentTitle: 'Sair sem enviar?',
   signOutAnyway: 'Sair mesmo assim',
   cancel: 'Cancelar',

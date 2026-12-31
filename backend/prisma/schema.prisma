@@ -19,6 +19,12 @@ enum AccountTokenPurpose {
   PASSWORD_RESET
 }
 
+enum SubscriptionPlan {
+  FREE
+  MONTHLY
+  YEARLY
+}
+
 enum ExpenseKind {
   ONE_OFF
   INSTALLMENT
@@ -32,12 +38,50 @@ model User {
   passwordHash    String    @map("password_hash")
   emailVerifiedAt DateTime? @map("email_verified_at") @db.Timestamptz
   reviewAccount   Boolean   @default(false) @map("review_account")
+  assistantAccess Boolean   @default(false) @map("assistant_access")
   createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz
 
-  sessions Session[]
-  tokens   AccountToken[]
+  sessions       Session[]
+  tokens         AccountToken[]
+  assistantUsage AssistantUsage[]
+  subscription   Subscription?
+  checkouts      SubscriptionCheckout[]
 
   @@map("users")
+}
+
+model Subscription {
+  userId                 String           @id @map("user_id") @db.Uuid
+  plan                   SubscriptionPlan @default(FREE)
+  endsAt                 DateTime?        @map("ends_at") @db.Timestamptz
+  paidThrough            DateTime?        @map("paid_through") @db.Timestamptz
+  providerCustomerId     String?          @map("provider_customer_id")
+  providerSubscriptionId String?          @unique @map("provider_subscription_id")
+  createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt              DateTime         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+model SubscriptionCheckout {
+  providerCheckoutId String           @id @map("provider_checkout_id")
+  userId             String?          @map("user_id") @db.Uuid
+  plan               SubscriptionPlan
+  createdAt          DateTime         @default(now()) @map("created_at") @db.Timestamptz
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([userId])
+  @@map("subscription_checkouts")
+}
+
+model PaymentEvent {
+  id         String   @id
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz
+
+  @@map("payment_events")
 }
 
 model Session {
@@ -68,6 +112,17 @@ model AccountToken {
   @@map("account_tokens")
 }
 
+model AssistantUsage {
+  userId String   @map("user_id") @db.Uuid
+  month  DateTime @db.Date
+  tokens Int      @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([userId, month])
+  @@map("assistant_usage")
+}
+
 model Space {
   id        String   @id @db.Uuid
   name      String
@@ -93,11 +148,12 @@ model Space {
 
 // No relation to User: the row outlives a deleted account.
 model SpaceMember {
-  spaceId  String    @map("space_id") @db.Uuid
-  userId   String    @map("user_id") @db.Uuid
-  role     SpaceRole
-  joinedAt DateTime  @default(now()) @map("joined_at") @db.Timestamptz
-  leftAt   DateTime? @map("left_at") @db.Timestamptz
+  spaceId            String    @map("space_id") @db.Uuid
+  userId             String    @map("user_id") @db.Uuid
+  role               SpaceRole
+  joinedAt           DateTime  @default(now()) @map("joined_at") @db.Timestamptz
+  leftAt             DateTime? @map("left_at") @db.Timestamptz
+  assistantConsentAt DateTime? @map("assistant_consent_at") @db.Timestamptz
 
   space Space @relation(fields: [spaceId], references: [id], onDelete: Cascade)
 

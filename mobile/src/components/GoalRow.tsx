@@ -10,6 +10,8 @@ import {
 } from '@dunari/core/lib/goals';
 import { formatAmount } from '@dunari/core/lib/money';
 import type { YearMonth } from '@dunari/core/lib/month';
+import { useHiddenValues } from '@dunari/core/sync/hiddenValues';
+import { useMoney } from '../useMoney';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { Offstage } from '../motion';
 import {
@@ -33,6 +35,7 @@ interface Props {
 function DoneField({ row, month }: Omit<Props, 'onEdit'>) {
   const { setGoalDone } = useSpace();
   const offstage = use(Offstage);
+  const hidden = useHiddenValues();
   const saved = row.doneCents > 0 ? formatAmount(row.doneCents) : '';
   const [text, setText] = useState(saved);
   const [shown, setShown] = useState(saved);
@@ -71,6 +74,7 @@ function DoneField({ row, month }: Omit<Props, 'onEdit'>) {
       prefix={`${GOAL_TEXTS.done} ${ENTRY_TEXTS.currency}`}
       placeholder={ENTRY_TEXTS.amountPlaceholder}
       keyboardType="decimal-pad"
+      secureTextEntry={hidden}
       value={text}
       onChangeText={(next) => {
         setTyping(true);
@@ -88,11 +92,12 @@ export function GoalRow({ row, month, onEdit }: Props) {
   const { colors } = useTheme();
   const { setGoalDone } = useSpace();
   const { goal } = row;
+  const money = useMoney();
 
   return (
     <ProgressItem
       name={goal.name}
-      caption={goalCaption(goal)}
+      caption={goalCaption(goal, money)}
       cents={row.targetCents}
       percent={row.percent}
       finished={row.met ? GOAL_TEXTS.met : null}

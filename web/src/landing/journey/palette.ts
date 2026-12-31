@@ -2,7 +2,7 @@ import { SCENES } from '../../../../brand/scene';
 import { PALETTE, THEMES, type ThemeName } from '../../../../brand/theme';
 import { around, mix, remember } from './math';
 import type { Route } from './route';
-import type { TravelerTones } from './traveler';
+import { TRAVELER_TONES, type TravelerTones } from '../../../../brand/traveler';
 import type { WormTones } from './worm';
 
 const channels = (hex: string) =>
@@ -111,7 +111,7 @@ const MORNING = blendHours(DAY, GOLDEN, 0.25);
 
 const momentsOf = remember(
   ({ stops, leap, view }: Route): Record<ThemeName, Moment[]> => {
-    const { hero, month, year, together } = stops;
+    const { hero, month, statement, year, together } = stops;
     const camp = { scroll: together.scroll, hour: CAMPFIRE, night: 1, dusk: 0 };
     return {
       dark: [{ scroll: hero.scroll, hour: NIGHT, night: 1, dusk: 0 }, camp],
@@ -119,7 +119,7 @@ const momentsOf = remember(
         { scroll: hero.scroll, hour: DAY, night: 0, dusk: 0 },
         { scroll: month.scroll, hour: MORNING, night: 0, dusk: 0 },
         {
-          scroll: month.scroll + view.width * 0.7,
+          scroll: statement.scroll + view.width * 0.7,
           hour: GOLDEN,
           night: 0,
           dusk: 0.3,
@@ -155,33 +155,12 @@ export const DEEP = PALETTE.petrol;
 export const pageColor = (theme: ThemeName) => THEMES[theme].background;
 export const markDeep = (theme: ThemeName) => SCENES[theme].markDeep;
 
-const dayTones: TravelerTones = {
-  robe: PALETTE.teal,
-  shade: blend(PALETTE.teal, PALETTE.petrol, 0.5),
-  trim: blend(PALETTE.copper, PALETTE.sand, 0.55),
-  scarf: THEMES.light.accent,
-  scarfShade: dark.duneShade,
-  face: light.duneNearShade,
-  eyes: PALETTE.ivory,
-  leg: light.duneNear,
-};
-const nightTones: TravelerTones = {
-  ...dayTones,
-  robe: blend(PALETTE.teal, PALETTE.sand, 0.2),
-  shade: blend(PALETTE.teal, PALETTE.petrol, 0.25),
-  trim: PALETTE.sand,
-  scarf: light.sun,
-  leg: blend(PALETTE.teal, PALETTE.petrol, 0.4),
-};
+const { day: dayTones, night: nightTones, dusk: duskTones } = TRAVELER_TONES;
 
-const duskTones: TravelerTones = {
-  ...dayTones,
-  trim: PALETTE.sand,
-  scarf: PALETTE.sand,
-  scarfShade: blend(PALETTE.sand, PALETTE.petrol, 0.3),
-};
-
-export function travelerTones({ night, dusk }: Light): TravelerTones {
+export function travelerTones({
+  night,
+  dusk,
+}: Pick<Light, 'night' | 'dusk'>): TravelerTones {
   const tones = { ...dayTones };
   for (const tone of Object.keys(tones) as (keyof TravelerTones)[])
     tones[tone] = blend(
@@ -191,12 +170,6 @@ export function travelerTones({ night, dusk }: Light): TravelerTones {
     );
   return tones;
 }
-
-export const companionTones: TravelerTones = {
-  ...nightTones,
-  robe: THEMES.light.negative,
-  shade: blend(THEMES.light.negative, PALETTE.petrol, 0.4),
-};
 
 const hide = blend(PALETTE.sand, PALETTE.copper, 0.45);
 export const WORM: WormTones = {

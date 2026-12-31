@@ -5,7 +5,6 @@ import {
   monthIncomes,
   monthSummary,
 } from '@dunari/core/lib/ledger';
-import { formatCents } from '@dunari/core/lib/money';
 import type { YearMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
@@ -13,6 +12,7 @@ import { useTheme } from '../theme/theme';
 import { Card, MutedLine } from './Card';
 import { ListRow } from './ListRow';
 import { Rows } from './Rows';
+import { useMoney } from '../useMoney';
 
 interface Props {
   month: YearMonth;
@@ -20,6 +20,7 @@ interface Props {
 }
 
 export function IncomeList({ month, onEdit }: Props) {
+  const money = useMoney();
   const { colors } = useTheme();
   const { incomes, space, filteringIncomes } = useFilteredSpace();
   const rows = monthIncomes(incomes, month);
@@ -28,7 +29,7 @@ export function IncomeList({ month, onEdit }: Props) {
   return (
     <Card
       title={SCREEN_TEXTS.monthIncomes}
-      aside={rows.length > 0 ? formatCents(total) : undefined}
+      aside={rows.length > 0 ? money(total) : undefined}
       asideColor={colors.positive}
     >
       <Rows

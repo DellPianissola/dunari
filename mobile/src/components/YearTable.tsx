@@ -1,12 +1,13 @@
 import { StyleSheet, Text, View } from 'react-native';
 import type { YearRow } from '@dunari/core/lib/ledger';
-import { formatCents } from '@dunari/core/lib/money';
 import { shortMonth } from '@dunari/core/lib/month';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { FONT_SIZE, FONTS, SPACING, TOUCH_MIN, useTheme } from '../theme/theme';
 import { balanceColor } from './StatTile';
+import { useMoney } from '../useMoney';
 
 export function YearTable({ rows }: { rows: YearRow[] }) {
+  const money = useMoney();
   const { colors } = useTheme();
   const headings = [
     SCREEN_TEXTS.incomes,
@@ -52,7 +53,7 @@ export function YearTable({ rows }: { rows: YearRow[] }) {
               adjustsFontSizeToFit
               style={[styles.cell, { color: cell.color }]}
             >
-              {formatCents(cell.cents)}
+              {money(cell.cents)}
             </Text>
           ))}
         </View>

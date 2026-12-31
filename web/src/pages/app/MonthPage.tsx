@@ -14,7 +14,6 @@ import {
 } from '@dunari/core/lib/ledger';
 import { emptyText } from '@dunari/core/lib/filters';
 import { GOAL_TEXTS, goalsCaption } from '@dunari/core/lib/goals';
-import { formatCents } from '@dunari/core/lib/money';
 import {
   OBJECTIVE_TEXTS,
   objectiveProgress,
@@ -28,6 +27,7 @@ import {
   SCREEN_LABELS,
 } from '@dunari/core/lib/screens';
 import { Cents } from '../../components/Cents';
+import { HideValues } from '../../components/HideValues';
 import { AreaLine, Donut, StackedBar } from '../../components/charts';
 import { Legend } from '../../components/Legend';
 import { Meter } from '../../components/Meter';
@@ -43,8 +43,10 @@ import { BudgetsCard } from './BudgetsCard';
 import { IncomesCard } from './IncomesCard';
 import { MonthHeader, type PeriodProps } from './MonthHeader';
 import { useMonthView } from './useMonthView';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 
 export function MonthPage({ month, onMonth }: PeriodProps) {
+  const money = useMoney();
   const {
     space,
     incomes,
@@ -73,6 +75,7 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
       <MonthHeader
         title={SCREEN_LABELS.month}
         guided
+        eye={false}
         month={month}
         onMonth={onMonth}
         onNewExpense={() => openExpense()}
@@ -82,7 +85,10 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
         <div className="dunari-grid" data-layout="hero">
           <Card className="dunari-hero" tour="accumulated">
             <header className="dunari-hero-head">
-              <p className="dunari-eyebrow">{SCREEN_TEXTS.accumulated}</p>
+              <div className="dunari-explained">
+                <p className="dunari-eyebrow">{SCREEN_TEXTS.accumulated}</p>
+                <HideValues />
+              </div>
               <button
                 type="button"
                 className="dunari-link"
@@ -118,9 +124,7 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
                     <strong>{due.expense.name}</strong>
                     <small>{dueCaption(due)}</small>
                   </span>
-                  <span className="dunari-figure">
-                    {formatCents(due.cents)}
-                  </span>
+                  <span className="dunari-figure">{money(due.cents)}</span>
                 </button>
               ) : (
                 <p className="dunari-empty">{SCREEN_TEXTS.noDue}</p>
@@ -143,7 +147,9 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
                   label={featured.objective.name}
                   percent={featured.percent}
                 />
-                <p className="dunari-caption">{objectiveProgress(featured)}</p>
+                <p className="dunari-caption">
+                  {objectiveProgress(featured, money)}
+                </p>
               </Card>
             )}
           </div>
@@ -178,7 +184,7 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
             cents={goals.leftCents}
             tone="balance"
             icon={IconTarget}
-            caption={goalsCaption(goals.rows)}
+            caption={goalsCaption(goals.rows, money)}
           />
         </div>
 
@@ -238,9 +244,7 @@ export function MonthPage({ month, onMonth }: PeriodProps) {
                       <strong>{entry.expense.name}</strong>
                       <small>{entryCaption(entry)}</small>
                     </span>
-                    <span className="dunari-figure">
-                      {formatCents(entry.cents)}
-                    </span>
+                    <span className="dunari-figure">{money(entry.cents)}</span>
                   </button>
                 </li>
               ))}

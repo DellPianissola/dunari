@@ -263,6 +263,44 @@ body {
   color: var(--dunari-positive);
 }
 
+.site-chapter-text .site-note {
+  margin: 0 0 var(--dunari-space-4);
+  font-size: var(--dunari-font-size-label);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.site-sample .site-answer {
+  margin-top: clamp(8px, 2svh, 18px);
+  line-height: 1.45;
+}
+
+.site-proposal {
+  display: grid;
+  gap: var(--dunari-space-2);
+  margin-top: clamp(8px, 2svh, 18px);
+  padding: var(--dunari-space-5);
+  border-radius: var(--dunari-radius-control);
+  background: var(--dunari-surface-raised);
+}
+
+.site-proposal small {
+  font-size: var(--dunari-font-size-small);
+  color: var(--dunari-muted);
+}
+
+.site-proposal p {
+  display: flex;
+  gap: var(--dunari-space-5);
+  margin-top: var(--dunari-space-3);
+  font-weight: 600;
+}
+
+.site-proposal span:first-child {
+  color: var(--dunari-accent);
+}
+
 .site-sample .site-parcels {
   display: grid;
   grid-template-columns: repeat(5, 1fr);

@@ -1,18 +1,14 @@
 import { wear } from './footprints';
 import { between, clamp, scatter, TURN } from './math';
-import {
-  blend,
-  travelerTones,
-  DEEP,
-  companionTones,
-  GLOW,
-  PAPER,
-  SAND,
-} from './palette';
+import { blend, travelerTones, DEEP, GLOW, PAPER, SAND } from './palette';
 import type { Route } from './route';
 import { disc, type Frame } from './scenery';
 import { heightAt } from './terrain';
-import { paintSitting, paintTraveler } from './traveler';
+import {
+  GUIDE_TONES,
+  paintSitting,
+  paintTraveler,
+} from '../../../../brand/traveler';
 
 const figureSize = ({ compact, view }: Route) =>
   compact
@@ -126,7 +122,7 @@ export function paintCamp(frame: Frame): void {
     pen,
     { x: x + size * 0.86, y },
     size * 1.04,
-    companionTones,
+    GUIDE_TONES.light,
     time,
   );
 

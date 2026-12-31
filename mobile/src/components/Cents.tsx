@@ -1,7 +1,8 @@
 import { Text, type TextProps } from 'react-native';
-import { formatCents } from '@dunari/core/lib/money';
+import { useMoney } from '../useMoney';
 import { useCount } from '../motion';
 
 export function Cents({ value, ...text }: TextProps & { value: number }) {
-  return <Text {...text}>{formatCents(useCount(value))}</Text>;
+  const money = useMoney();
+  return <Text {...text}>{money(useCount(value))}</Text>;
 }

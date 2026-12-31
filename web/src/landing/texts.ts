@@ -1,3 +1,7 @@
+import { planPrice } from '@dunari/core/lib/plans';
+
+const GUIDE_PRICE = [planPrice('MONTHLY'), planPrice('YEARLY')].join(' ou ');
+
 export const SITE_TEXTS = {
   signIn: 'Entrar',
   darkTheme: 'Tema escuro',
@@ -17,9 +21,27 @@ export const MONTH = {
     { name: 'Salário', detail: 'Entrada', cents: 620000 },
     { name: 'Aluguel', detail: 'Todo mês', cents: -217000 },
     { name: 'Notebook', detail: 'Parcela 3 de 10', cents: -38900 },
-    { name: 'Mercado', detail: 'À vista', cents: -130700 },
+    { name: 'Mercado', detail: 'Limite de R$ 1.500', cents: -130700 },
     { name: 'Reserva', detail: 'Meta do mês', cents: -50000 },
   ],
+};
+
+export const STATEMENT = {
+  title: 'extrato-marco.ofx',
+  label: 'Lidos do arquivo',
+  skipped: 'Aluguel já estava lançado e ficou de fora.',
+  lines: [
+    { name: 'Feira do bairro', detail: 'Mercado', cents: -18240 },
+    { name: 'Posto da estrada', detail: 'Transporte', cents: -15000 },
+    { name: 'Farmácia', detail: 'Saúde', cents: -6490 },
+    { name: 'Pix recebido', detail: 'Entrada', cents: 40000 },
+  ],
+};
+
+export const GUIDE = {
+  question: 'Onde dá para economizar?',
+  answer: 'Guardando R$ 500 por mês, a reserva chega a R$ 6.000 em um ano.',
+  proposal: 'Reserva, R$ 500,00 todo mês',
 };
 
 export const INSTALLMENTS = {
@@ -68,6 +90,12 @@ export const CHAPTERS = {
     title: 'O mês inteiro numa tela.',
     text: 'Lance o gasto uma vez. O aluguel volta sozinho todo mês, e o que sobra já desconta as metas que você marcou.',
   },
+  statement: {
+    id: 'extrato',
+    label: 'O extrato',
+    title: 'O banco já anotou tudo.',
+    text: 'Traga o extrato em Excel, OFX ou CSV. O arquivo é lido no seu aparelho, cada linha vem com a categoria que você costuma usar e o que já estava lançado fica de fora.',
+  },
   installments: {
     id: 'parcelas',
     label: 'As parcelas',
@@ -80,11 +108,18 @@ export const CHAPTERS = {
     title: 'O ano, antes de ele acontecer.',
     text: 'Doze meses lado a lado, com o que ainda vem. Aqui, julho aperta e novembro alivia: o notebook acabou.',
   },
+  guide: {
+    id: 'khazin',
+    label: 'O Khazin',
+    title: 'Um guia para a travessia.',
+    text: 'Pergunte onde dá para economizar. O Khazin propõe a mudança e nada entra sem você confirmar.',
+    note: GUIDE_PRICE,
+  },
   together: {
     id: 'junto',
     label: 'Em família',
     title: 'Sozinho ou em família.',
-    text: 'Convide com um código e todos veem as mesmas contas. Cada gasto pode dizer quem pagou, mas ninguém fica devendo a ninguém: o dinheiro é da casa.',
+    text: 'Convide com um link e todos veem as mesmas contas. Cada gasto pode dizer quem pagou, mas ninguém fica devendo a ninguém: o dinheiro é da casa.',
   },
   start: {
     id: 'comecar',

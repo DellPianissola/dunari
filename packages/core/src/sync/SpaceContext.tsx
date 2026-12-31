@@ -43,7 +43,7 @@ import {
   rejectedNotice,
   SYNC_NOTICES,
 } from '../lib/syncNotices';
-import { coreConfig, type LocalStore } from '../runtime';
+import { coreConfig, type LocalStore, onWake } from '../runtime';
 import { rememberSpaces, savedSpaces, spacePersistence } from './localSpace';
 import { type SpaceSnapshot, SpaceStore } from './spaceStore';
 
@@ -411,10 +411,7 @@ function Ready({
   children: ReactNode;
 }) {
   useEffect(() => {
-    const { onForeground, onReconnect } = coreConfig();
-    const pull = () => void store.sync();
-    const stops = [onForeground?.(pull), onReconnect?.(pull)];
-    return () => stops.forEach((stop) => stop?.());
+    return onWake(() => void store.sync());
   }, [store]);
 
   const workspace = useMemo(

@@ -35,12 +35,12 @@ function nightSky({ stops, dawn }: Route): Heavens {
 }
 
 function daySky({ compact, leap, dawn, stops, view }: Route): Heavens {
-  const { hero, month, year, together } = stops;
+  const { hero, month, statement, year, together } = stops;
   const sunset = leap.to + view.width * 0.4;
   const day = pathOf([
     [hero.scroll, 0.8, compact ? 0.55 : 0.29],
     [month.scroll, compact ? 0.72 : 0.58, compact ? 0.57 : 0.37],
-    [month.scroll + view.width, 0.42, compact ? 0.58 : 0.45],
+    [statement.scroll + view.width, 0.42, compact ? 0.58 : 0.45],
     [leap.from, 0.36, compact ? 0.6 : 0.56],
     [sunset, 0.3, 0.86],
   ]);

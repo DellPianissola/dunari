@@ -56,27 +56,41 @@ function messageOf(body: unknown): string {
   return typeof message === 'string' ? message : UNEXPECTED;
 }
 
-async function send<T>(path: string, options: RequestOptions): Promise<T> {
+function call(
+  path: string,
+  options: RequestOptions,
+  signal: AbortSignal,
+): Promise<Response> {
   const { apiUrl, session } = coreConfig();
   const headers: Record<string, string> = {};
   if (options.body !== undefined) headers['Content-Type'] = 'application/json';
   if (options.auth !== false && accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;
   }
+  return fetch(`${apiUrl}${path}`, {
+    method: options.method ?? 'GET',
+    headers,
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+    credentials: session === 'cookie' ? 'include' : 'omit',
+    signal,
+  });
+}
 
+function parsed(text: string): unknown {
+  try {
+    return text ? JSON.parse(text) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function send<T>(path: string, options: RequestOptions): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let response: Response;
   let text: string;
   try {
-    response = await fetch(`${apiUrl}${path}`, {
-      method: options.method ?? 'GET',
-      headers,
-      body:
-        options.body === undefined ? undefined : JSON.stringify(options.body),
-      credentials: session === 'cookie' ? 'include' : 'omit',
-      signal: controller.signal,
-    });
+    response = await call(path, options, controller.signal);
     text = await response.text();
   } catch {
     throw new ApiError(0, controller.signal.aborted ? TIMED_OUT : UNREACHABLE);
@@ -84,14 +98,25 @@ async function send<T>(path: string, options: RequestOptions): Promise<T> {
     clearTimeout(timer);
   }
 
-  let body: unknown = null;
-  try {
-    body = text ? JSON.parse(text) : null;
-  } catch {
-    body = null;
-  }
+  const body = parsed(text);
   if (!response.ok) throw new ApiError(response.status, messageOf(body));
   return body as T;
+}
+
+async function open(
+  path: string,
+  options: RequestOptions,
+  signal: AbortSignal,
+): Promise<Response> {
+  let response: Response;
+  try {
+    response = await call(path, options, signal);
+  } catch {
+    throw new ApiError(0, UNREACHABLE);
+  }
+  if (response.ok) return response;
+  const text = await response.text().catch(() => '');
+  throw new ApiError(response.status, messageOf(parsed(text)));
 }
 
 async function rotate(): Promise<void> {
@@ -124,24 +149,33 @@ export function refreshSession(): Promise<void> {
   return refreshing;
 }
 
-export async function api<T>(
-  path: string,
-  options: RequestOptions = {},
-): Promise<T> {
-  if (options.auth === false) return send<T>(path, options);
+async function withSession<T>(attempt: () => Promise<T>): Promise<T> {
   const used = accessToken;
   if (used) {
     try {
-      return await send<T>(path, options);
+      return await attempt();
     } catch (error) {
       if (!isSessionRejected(error)) throw error;
     }
   }
   if (accessToken === used) await refreshSession();
   try {
-    return await send<T>(path, options);
+    return await attempt();
   } catch (error) {
     if (isSessionRejected(error) && accessToken) loseSession();
     throw error;
   }
+}
+
+export function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  if (options.auth === false) return send<T>(path, options);
+  return withSession(() => send<T>(path, options));
+}
+
+export function apiStream(
+  path: string,
+  body: unknown,
+  signal: AbortSignal,
+): Promise<Response> {
+  return withSession(() => open(path, { method: 'POST', body }, signal));
 }

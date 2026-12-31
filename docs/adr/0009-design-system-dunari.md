@@ -54,9 +54,14 @@ medida. A marca aprovada existe só como PNG.
 - **Guia** (2026-12-26, a pedido do dono): na primeira visita, a Visão mensal da web abre um guia
   que escurece a tela, destaca um controle por vez e diz para que ele serve: telas, mês, novo gasto,
   saldo acumulado, resumo, entradas e conta. Passo sem alvo na tela é pulado. Sai por Pular,
-  Concluir ou Esc e volta pelo botão de ajuda ao lado da marca ou por "Ver o guia" no menu da
+  Concluir ou Esc e volta pelo botão de ajuda ao lado da marca ou por "Ver o tour" no menu da
   conta. Ter visto fica no navegador, por conta (`localStorage`, só o id da conta). O app ainda
   não tem guia.
+- **Ocultar valores** (2026-12-30, a pedido do dono): um olho ao lado do saldo acumulado, e no
+  cabeçalho das outras telas, troca todo valor por `R$ ••••`. A escolha fica no aparelho
+  (`localStorage` na web, `SecureStore` no app) e o app só pinta depois de lê-la; se a
+  leitura falha ou passa de 2 s, os valores abrem ocultos. O campo "guardado" da meta vira
+  senha; os outros campos de formulário e a prévia da meta seguem mostrando o que se digita.
 - **Maiores gastos na web** (2026-12-26): a lista aparece também no espaço compartilhado, entre
   "Quem gastou" e as entradas (2026-12-28), e mostra quantos couberem ao lado do cartão de
   categorias, encolhendo até uma linha para a coluna não passar da altura dele (cinco quando os

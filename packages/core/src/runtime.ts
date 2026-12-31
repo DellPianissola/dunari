@@ -35,6 +35,12 @@ export function configureCore(next: CoreConfig): void {
   config = next;
 }
 
+export function onWake(listener: () => void): () => void {
+  const { onForeground, onReconnect } = coreConfig();
+  const stops = [onForeground?.(listener), onReconnect?.(listener)];
+  return () => stops.forEach((stop) => stop?.());
+}
+
 export function coreConfig(): CoreConfig {
   if (!config) {
     throw new Error(

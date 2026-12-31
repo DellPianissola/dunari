@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { formatCents } from '@dunari/core/lib/money';
 import {
   BORDER_WIDTH,
   FONT_SIZE,
@@ -12,6 +11,7 @@ import {
 } from '../theme/theme';
 import { Cents } from './Cents';
 import { Icon, type IconName } from './Icon';
+import { useMoney } from '../useMoney';
 
 interface Props {
   label: string;
@@ -21,8 +21,9 @@ interface Props {
 }
 
 export function StatTile({ label, cents, color, icon }: Props) {
+  const money = useMoney();
   const { colors } = useTheme();
-  const amount = formatCents(cents);
+  const amount = money(cents);
 
   return (
     <View

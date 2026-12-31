@@ -142,3 +142,27 @@ describe('password confirmation rate limit', () => {
     expect(blocked.body).toMatchObject({ message: TOO_MANY_ATTEMPTS });
   });
 });
+
+describe('checkout rate limit', () => {
+  let context: TestContext;
+
+  beforeAll(async () => {
+    process.env.AUTH_THROTTLE_LIMIT = String(IP_LIMIT);
+    context = await createTestApp();
+  });
+  afterAll(() => context.app.close());
+
+  it('limits how many checkouts an address opens', async () => {
+    const user = await registerUser(context.app);
+    const open = () =>
+      request(context.app.getHttpServer())
+        .post('/subscription/checkout')
+        .set('Authorization', bearer(user))
+        .send({ plan: 'FREE' });
+    for (let attempt = 0; attempt < IP_LIMIT; attempt += 1) {
+      await open().expect(400);
+    }
+    const blocked = await open().expect(429);
+    expect(blocked.body).toMatchObject({ message: TOO_MANY_ATTEMPTS });
+  });
+});

@@ -1,11 +1,12 @@
-import { formatCents } from '@dunari/core/lib/money';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 import { useCountUp } from '../motion/useCountUp';
 
 export function Cents({ value }: { value: number }) {
-  const figure = useCountUp<HTMLSpanElement>(value, formatCents);
+  const money = useMoney();
+  const figure = useCountUp<HTMLSpanElement>(value, money);
   return (
     <span ref={figure} className="dunari-cents">
-      {formatCents(value)}
+      {money(value)}
     </span>
   );
 }

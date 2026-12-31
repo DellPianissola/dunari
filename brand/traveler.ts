@@ -1,11 +1,19 @@
-import { type Heading, TURN } from './math';
-import type { Point } from './route';
+import { mixed } from './contrast';
+import { SCENES } from './scene';
+import { PALETTE, THEMES, type ThemeName } from './theme';
 
+const TURN = Math.PI * 2;
 const HEIGHT = 104;
 const REACH = 11;
 const PLANTED = 0.6;
 const STRIDE = (2 * REACH) / PLANTED;
 const HEM = -22;
+const SCARF_SPEED = 3;
+
+export const MILLISECONDS = 1000;
+export const SCARF_PERIOD_SECONDS = TURN / SCARF_SPEED;
+
+export type GuidePart = 'all' | 'body' | 'scarf';
 
 export interface TravelerTones {
   robe: string;
@@ -18,15 +26,94 @@ export interface TravelerTones {
   leg: string;
 }
 
+interface Point {
+  x: number;
+  y: number;
+}
+
 interface Pose {
   walked: number;
   pace: number;
-  facing: Heading;
+  facing: 1 | -1;
   time: number;
   ground: (ahead: number) => number;
+  part?: GuidePart;
 }
 
-type Pen = CanvasRenderingContext2D;
+export interface Pen {
+  fillStyle: string | object;
+  strokeStyle: string | object;
+  lineWidth: number;
+  save(): void;
+  restore(): void;
+  translate(x: number, y: number): void;
+  scale(x: number, y: number): void;
+  beginPath(): void;
+  closePath(): void;
+  moveTo(x: number, y: number): void;
+  lineTo(x: number, y: number): void;
+  quadraticCurveTo(cx: number, cy: number, x: number, y: number): void;
+  bezierCurveTo(
+    ax: number,
+    ay: number,
+    bx: number,
+    by: number,
+    x: number,
+    y: number,
+  ): void;
+  ellipse(
+    x: number,
+    y: number,
+    radiusX: number,
+    radiusY: number,
+    rotation: number,
+    start: number,
+    end: number,
+  ): void;
+  fill(): void;
+  stroke(): void;
+  clip(): void;
+  fillRect(x: number, y: number, width: number, height: number): void;
+}
+
+const toward = (from: string, to: string, share: number) =>
+  mixed(to, from, share);
+
+const day: TravelerTones = {
+  robe: PALETTE.teal,
+  shade: toward(PALETTE.teal, PALETTE.petrol, 0.5),
+  trim: toward(PALETTE.copper, PALETTE.sand, 0.55),
+  scarf: THEMES.light.accent,
+  scarfShade: SCENES.dark.duneShade,
+  face: SCENES.light.duneNearShade,
+  eyes: PALETTE.ivory,
+  leg: SCENES.light.duneNear,
+};
+const night: TravelerTones = {
+  ...day,
+  robe: toward(PALETTE.teal, PALETTE.sand, 0.2),
+  shade: toward(PALETTE.teal, PALETTE.petrol, 0.25),
+  trim: PALETTE.sand,
+  scarf: SCENES.light.sun,
+  leg: toward(PALETTE.teal, PALETTE.petrol, 0.4),
+};
+const dusk: TravelerTones = {
+  ...day,
+  trim: PALETTE.sand,
+  scarf: PALETTE.sand,
+  scarfShade: toward(PALETTE.sand, PALETTE.petrol, 0.3),
+};
+
+export const TRAVELER_TONES = { day, night, dusk };
+
+export const GUIDE_TONES: Record<ThemeName, TravelerTones> = {
+  dark: night,
+  light: {
+    ...night,
+    robe: THEMES.light.negative,
+    shade: toward(THEMES.light.negative, PALETTE.petrol, 0.4),
+  },
+};
 
 function footAt(phase: number, pace: number, rest: number): Point {
   const u = phase - Math.floor(phase);
@@ -59,7 +146,7 @@ function scarf(
     const t = step / steps;
     return {
       x: -5 - t * length,
-      y: -71 + 9 * t + Math.sin(time * 3 - t * 5.2) * 7 * t,
+      y: -71 + 9 * t + Math.sin(time * SCARF_SPEED - t * 5.2) * 7 * t,
       half: (width / 2) * (0.55 + 0.45 * t),
     };
   });
@@ -126,28 +213,35 @@ export function paintTraveler(
   tones: TravelerTones,
   pose: Pose,
 ): void {
-  const { walked, pace, facing, time, ground } = pose;
+  const { walked, pace, facing, time, ground, part = 'all' } = pose;
   const scale = size / HEIGHT;
   const phase = walked / scale / STRIDE;
   const near = footAt(phase, pace, 5);
   const far = footAt(phase + 0.5, pace, -5);
   for (const foot of [near, far])
     foot.y += ground(foot.x * scale * facing) / scale;
+  const alive = part === 'all' ? time : 0;
   const bob =
     Math.cos(phase * 2 * TURN) * pace +
-    Math.sin(time * 1.6) * 0.5 +
+    Math.sin(alive * 1.6) * 0.5 +
     Math.max(near.y, far.y) * 0.4;
   const swing = Math.sin(phase * TURN) * pace * 2;
-  const wind = Math.sin(time * 2.6);
+  const wind = Math.sin(alive * 2.6);
 
   pen.save();
   pen.translate(at.x, at.y);
   pen.scale(scale * facing, scale);
-  pen.fillStyle = tones.leg;
-  leg(pen, -4, far);
-  leg(pen, 4, near);
+  if (part !== 'scarf') {
+    pen.fillStyle = tones.leg;
+    leg(pen, -4, far);
+    leg(pen, 4, near);
+  }
   pen.translate(0, bob);
-  scarf(pen, 52, 10, time, tones);
+  if (part !== 'body') scarf(pen, 52, 10, time, tones);
+  if (part === 'scarf') {
+    pen.restore();
+    return;
+  }
 
   const back = -25 - wind * 1.6 - pace * 2;
   const front = 20 + swing;
@@ -230,4 +324,29 @@ export function paintSitting(
   pen.translate(0, 31 + breath);
   hood(pen, tones, 0);
   pen.restore();
+}
+
+const GUIDE = { width: 0.82, headroom: 0.06, feetAt: 0.72 };
+
+export const guideFrame = (size: number) => ({
+  width: Math.round(size * GUIDE.width),
+  height: Math.round(size * (1 + GUIDE.headroom)),
+});
+
+export function paintGuide(
+  pen: Pen,
+  size: number,
+  tones: TravelerTones,
+  time: number,
+  part: GuidePart = 'all',
+): void {
+  const { width, height } = guideFrame(size);
+  paintTraveler(pen, { x: width * GUIDE.feetAt, y: height }, size, tones, {
+    walked: 0,
+    pace: 0,
+    facing: 1,
+    time,
+    ground: () => 0,
+    part,
+  });
 }

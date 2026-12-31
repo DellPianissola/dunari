@@ -8,7 +8,7 @@ import type { SpaceData } from '../sync/spaceStore';
 import type { Built } from './entryForms';
 import { monthIncomes, monthSummary } from './ledger';
 import { GOAL_LIMITS, LEDGER_LIMITS } from './limits';
-import { formatAmount, formatCents, parseCents } from './money';
+import { formatAmount, formatCents, type Money, parseCents } from './money';
 import {
   addMonths,
   monthLabel,
@@ -213,9 +213,12 @@ export function goalsOfMonth(
   };
 }
 
-export function goalsCaption(rows: GoalRow[]): string {
+export function goalsCaption(
+  rows: GoalRow[],
+  money: Money = formatCents,
+): string {
   if (rows.length === 0) return GOAL_TEXTS.noGoals;
-  return `${formatCents(reservedCents(rows))} reservados para ${counted(rows.length, 'meta', 'metas')}`;
+  return `${money(reservedCents(rows))} reservados para ${counted(rows.length, 'meta', 'metas')}`;
 }
 
 export function yearGoals(
@@ -243,9 +246,10 @@ export function percentLabel(percentBps: number): string {
 
 export function goalRule(
   goal: Pick<GoalFields, 'fixedCents' | 'percentBps'>,
+  money: Money = formatCents,
 ): string {
   const parts = [
-    goal.fixedCents > 0 ? formatCents(goal.fixedCents) : null,
+    goal.fixedCents > 0 ? money(goal.fixedCents) : null,
     goal.percentBps > 0
       ? `${percentLabel(goal.percentBps)} das entradas`
       : null,
@@ -261,9 +265,12 @@ function goalPeriod({ startMonth, endMonth }: GoalView): string {
     : `Até ${last} de ${yearOf(endMonth)}`;
 }
 
-export function goalCaption(goal: GoalView): string {
+export function goalCaption(
+  goal: GoalView,
+  money: Money = formatCents,
+): string {
   const period = goalPeriod(goal);
-  return goal.percentBps > 0 ? `${goalRule(goal)} · ${period}` : period;
+  return goal.percentBps > 0 ? `${goalRule(goal, money)} · ${period}` : period;
 }
 
 export function emptyGoalForm(month: YearMonth): GoalFormValues {

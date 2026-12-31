@@ -10,9 +10,10 @@ import {
   ENTRY_TEXTS,
   type ExpenseFormValues,
 } from '@dunari/core/lib/entryForms';
-import { formatCents, parseCents } from '@dunari/core/lib/money';
+import { parseCents } from '@dunari/core/lib/money';
 import { monthLabel, shortMonth, type YearMonth } from '@dunari/core/lib/month';
 import type { CreateKind } from '@dunari/core/lib/quickCreate';
+import { useMoney } from '../useMoney';
 import {
   BORDER_WIDTH,
   FONT_SIZE,
@@ -65,6 +66,7 @@ export function BulkLine({
   onRemove,
 }: Props) {
   const { colors } = useTheme();
+  const money = useMoney();
   const [confirming, setConfirming] = useState(false);
   useEffect(() => {
     if (!confirming) return;
@@ -75,7 +77,7 @@ export function BulkLine({
   const own = row.month ?? month;
   const away = own !== month;
   const title = row.name.trim() || line;
-  const amount = formatCents(parseCents(row.amount) ?? 0);
+  const amount = money(parseCents(row.amount) ?? 0);
   const side = SIDE_OPTIONS.find(({ value }) => value === row.side)?.label;
 
   return (

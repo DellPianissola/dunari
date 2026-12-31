@@ -51,6 +51,12 @@ export function formatCents(cents: number): string {
   return `${cents < 0 ? '-' : ''}${CURRENCY}\u00a0${amount}`;
 }
 
+export type Money = (cents: number) => string;
+
+export const HIDDEN_CENTS = `${CURRENCY}\u00a0••••`;
+
+export const hiddenCents: Money = () => HIDDEN_CENTS;
+
 export function percents(parts: number[]): number[] {
   const whole = parts.reduce((total, part) => total + part, 0);
   if (whole <= 0) return parts.map(() => 0);

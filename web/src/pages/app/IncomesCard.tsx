@@ -3,10 +3,10 @@ import type { SpaceView } from '@dunari/contracts/spaces';
 import { emptyText } from '@dunari/core/lib/filters';
 import { incomeCaption } from '@dunari/core/lib/ledger';
 import type { YearMonth } from '@dunari/core/lib/month';
-import { formatCents } from '@dunari/core/lib/money';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { MotionList } from '../../components/MotionList';
 import { Card } from '../../components/PageHeader';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 
 interface Props {
   month: YearMonth;
@@ -23,6 +23,7 @@ export function IncomesCard({
   filtering = false,
   onOpen,
 }: Props) {
+  const money = useMoney();
   return (
     <Card title={SCREEN_TEXTS.monthIncomes} tour="incomes">
       <MotionList
@@ -40,7 +41,7 @@ export function IncomesCard({
                   {caption && <small>{caption}</small>}
                 </span>
                 <span className="dunari-figure" data-tone="positive">
-                  {formatCents(income.amountCents)}
+                  {money(income.amountCents)}
                 </span>
               </button>
             </li>

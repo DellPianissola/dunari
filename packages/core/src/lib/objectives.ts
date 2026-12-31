@@ -11,6 +11,7 @@ import { coverage } from './goals';
 import {
   formatAmount,
   formatCents,
+  type Money,
   parseCents,
   parseSignedCents,
 } from './money';
@@ -108,8 +109,11 @@ export function objectiveRows(
     );
 }
 
-export function objectiveProgress(row: ObjectiveRow): string {
-  return `${formatCents(row.savedCents)} ${OBJECTIVE_TEXTS.of} ${formatCents(row.objective.targetCents)}`;
+export function objectiveProgress(
+  row: ObjectiveRow,
+  money: Money = formatCents,
+): string {
+  return `${money(row.savedCents)} ${OBJECTIVE_TEXTS.of} ${money(row.objective.targetCents)}`;
 }
 
 export function featuredObjective(rows: ObjectiveRow[]): ObjectiveRow | null {

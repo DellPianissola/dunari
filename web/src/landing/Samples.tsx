@@ -1,6 +1,16 @@
 import type { ReactNode } from 'react';
 import { formatCents } from '@dunari/core/lib/money';
-import { INSTALLMENTS, MONTH, SHARED, SITE_TEXTS, YEAR } from './texts';
+import { ASSISTANT_TEXTS } from '@dunari/core/lib/assistantChat';
+import { PROPOSAL_TEXTS } from '@dunari/core/lib/assistantProposal';
+import {
+  GUIDE,
+  INSTALLMENTS,
+  MONTH,
+  SHARED,
+  SITE_TEXTS,
+  STATEMENT,
+  YEAR,
+} from './texts';
 
 const amount = (cents: number) =>
   `${cents < 0 ? '−' : ''}${formatCents(Math.abs(cents))}`;
@@ -55,6 +65,33 @@ export function MonthSample() {
       figure={amount(total(MONTH.lines))}
     >
       <Lines lines={MONTH.lines} />
+    </Sample>
+  );
+}
+
+export function StatementSample() {
+  return (
+    <Sample title={STATEMENT.title} label={STATEMENT.label}>
+      <Lines lines={STATEMENT.lines} />
+      <p className="site-sample-label">{STATEMENT.skipped}</p>
+    </Sample>
+  );
+}
+
+export function GuideSample() {
+  return (
+    <Sample title={ASSISTANT_TEXTS.title} label={GUIDE.question}>
+      <p className="site-answer">{GUIDE.answer}</p>
+      <div className="site-proposal">
+        <small>
+          {PROPOSAL_TEXTS.create} · {PROPOSAL_TEXTS.goal}
+        </small>
+        <strong>{GUIDE.proposal}</strong>
+        <p>
+          <span>{PROPOSAL_TEXTS.confirm}</span>
+          <span>{PROPOSAL_TEXTS.decline}</span>
+        </p>
+      </div>
     </Sample>
   );
 }

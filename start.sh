@@ -87,6 +87,10 @@ if [ "$MODE" = "prod" ]; then
     done
   }
 
+  if [ -n "${ASAAS_API_KEY:-}" ]; then
+    require "Without it no payment notice is accepted and nobody gets the plan they paid for." ASAAS_WEBHOOK_TOKEN
+  fi
+
   if [ "${MAIL_TRANSPORT:-}" != smtp ]; then
     echo "Refusing to start prod: MAIL_TRANSPORT=${MAIL_TRANSPORT:-} sends no e-mail; use smtp." >&2
     exit 1

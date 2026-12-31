@@ -48,6 +48,13 @@ Também são obrigatórios, e o script recusa subir sem eles:
   públicos e entram no build da web: mudou, suba de novo.
 - **Backup**: as variáveis `BACKUP_*` ([backup.md](backup.md)).
 
+Para vender o Khazin (ADR 0017), no `.env`: `ASAAS_API_KEY='<chave de produção>'` (entre aspas
+simples: ela começa com `$`), `ASAAS_API_URL=https://api.asaas.com/v3` e `ASAAS_WEBHOOK_TOKEN`
+com um segredo de `./infra/gen-secrets.sh`. No painel do Asaas, em Integrações > Webhooks, cadastre
+`https://<domínio>/api/subscription/webhooks/asaas` com esse mesmo segredo como token de
+autenticação, API v3, e os eventos de cobrança, assinatura e checkout. Sem a chave, o Dunari
+sobe igual e a assinatura responde que ainda não está disponível.
+
 A conta de teste das lojas ([lojas.md](lojas.md)) já vem ligada em `compose.prod.yaml`;
 o fim do `./start.sh prod` diz se ela está pronta.
 

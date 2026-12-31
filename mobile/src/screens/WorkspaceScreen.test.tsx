@@ -2,6 +2,8 @@ import { fireEvent, screen } from '@testing-library/react-native';
 import { Keyboard } from 'react-native';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
+import { useAssistant } from '@dunari/core/sync/useAssistant';
+import { assistantValue } from '../../testing/assistant';
 import { authValue, USER } from '../../testing/auth';
 import { freezeToday, THIS_MONTH } from '../../testing/clock';
 import { filterBy } from '../../testing/filters';
@@ -23,6 +25,11 @@ jest.mock('@dunari/core/sync/SpaceContext', () => ({
   useSpaces: jest.fn(),
 }));
 
+jest.mock('@dunari/core/sync/useAssistant', () => ({
+  ...jest.requireActual('@dunari/core/sync/useAssistant'),
+  useAssistant: jest.fn(),
+}));
+
 freezeToday();
 
 const signOut = jest.fn();
@@ -32,6 +39,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   signOut.mockResolvedValue(undefined);
   jest.mocked(useSpaces).mockReturnValue(spacesValue());
+  jest.mocked(useAssistant).mockReturnValue(assistantValue({ status: null }));
   jest
     .mocked(useAuth)
     .mockReturnValue(authValue({ status: 'signedIn', user: USER, signOut }));
@@ -61,6 +69,29 @@ describe('WorkspaceScreen', () => {
     expect(
       screen.getByLabelText('Salário, Ana, R$ 6.500,00'),
     ).toBeOnTheScreen();
+  });
+
+  it('opens the guide from the header only for who has it', async () => {
+    await renderScreen(<WorkspaceScreen />);
+    expect(screen.queryByLabelText('Falar com o Khazin')).toBeNull();
+
+    jest.mocked(useAssistant).mockReturnValue(assistantValue());
+    await renderScreen(<WorkspaceScreen />);
+    await fireEvent.press(screen.getByLabelText('Falar com o Khazin'));
+
+    expect(screen.getByText('Olá, Ana! O que vamos olhar?')).toBeOnTheScreen();
+  });
+
+  it('hides every amount from the header, and shows them again', async () => {
+    await renderScreen(<WorkspaceScreen />);
+    expect(screen.queryByText(/R\$\s••••/)).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText('Ocultar valores'));
+    expect(screen.getAllByText(/R\$\s••••/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/R\$\s\d/)).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText('Ocultar valores'));
+    expect(screen.queryByText(/R\$\s••••/)).toBeNull();
   });
 
   it('keeps the month when the tab changes', async () => {

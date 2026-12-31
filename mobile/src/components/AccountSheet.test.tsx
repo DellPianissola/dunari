@@ -1,6 +1,8 @@
 import { Linking } from 'react-native';
 import { act, fireEvent, screen } from '@testing-library/react-native';
 import { ApiError } from '@dunari/core/api/client';
+import type { SubscriptionView } from '@dunari/core/api/subscription';
+import { useSubscription } from '@dunari/core/api/useSubscription';
 import { useAuth } from '@dunari/core/auth/AuthContext';
 import { useSpace, useSpaces } from '@dunari/core/sync/SpaceContext';
 import { version } from '../../package.json';
@@ -14,6 +16,9 @@ import {
 } from '../../testing/space';
 import { AccountSheet } from './AccountSheet';
 
+jest.mock('@dunari/core/api/useSubscription', () => ({
+  useSubscription: jest.fn(),
+}));
 jest.mock('@dunari/core/auth/AuthContext', () => ({
   useAuth: jest.fn(),
 }));
@@ -26,6 +31,18 @@ const signOut = jest.fn();
 const deleteAccount = jest.fn();
 const button = (name: string) => screen.getByRole('button', { name });
 
+function subscribed(subscription: SubscriptionView | null) {
+  jest.mocked(useSubscription).mockReturnValue({
+    subscription,
+    busy: false,
+    error: null,
+    waiting: false,
+    reload: jest.fn(),
+    subscribe: jest.fn(),
+    cancel: jest.fn(),
+  });
+}
+
 const open = async (pending: number) => {
   jest.mocked(useSpace).mockReturnValue(spaceValue({ pending }));
   await renderScreen(<AccountSheet visible onClose={jest.fn()} />);
@@ -35,6 +52,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   signOut.mockResolvedValue(undefined);
   jest.mocked(useSpaces).mockReturnValue(spacesValue());
+  subscribed(null);
   jest
     .mocked(useAuth)
     .mockReturnValue(
@@ -222,5 +240,23 @@ describe('AccountSheet', () => {
 
     await fireEvent.press(screen.getByLabelText('Fechar'));
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows no subscription to a free account, and never a price', async () => {
+    subscribed({ plan: 'FREE', endsAt: null, renews: false, courtesy: false });
+    await open(0);
+
+    expect(screen.queryByText('Assinatura')).toBeNull();
+    expect(screen.queryByText(/R\$/)).toBeNull();
+  });
+
+  it('tells the plan of who subscribed, and how it renews', async () => {
+    subscribed({ plan: 'YEARLY', endsAt: null, renews: true, courtesy: false });
+    await open(0);
+
+    fireEvent.press(button('Assinatura'));
+
+    expect(await screen.findByText('Renova todo ano no cartão')).toBeVisible();
+    expect(screen.queryByText(/R\$/)).toBeNull();
   });
 });

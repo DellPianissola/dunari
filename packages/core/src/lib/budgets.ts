@@ -20,7 +20,7 @@ import {
   repeatOf,
 } from './goals';
 import { weightIn } from './ledger';
-import { formatAmount, formatCents } from './money';
+import { formatAmount, formatCents, type Money } from './money';
 import { addMonths, monthLabel, type YearMonth } from './month';
 import { reaches, type ShareRoom } from './spans';
 
@@ -108,19 +108,28 @@ export function monthBudgets(
     });
 }
 
-export const budgetRule = ({ budget }: BudgetRow): string | null =>
-  budget.percentBps > 0 ? goalRule(budget) : null;
+export const budgetRule = (
+  { budget }: BudgetRow,
+  money: Money = formatCents,
+): string | null => (budget.percentBps > 0 ? goalRule(budget, money) : null);
 
-export const budgetCaption = (row: BudgetRow): string =>
-  `${formatCents(row.usedCents)} de ${formatCents(row.limitCents)}`;
+export const budgetCaption = (
+  row: BudgetRow,
+  money: Money = formatCents,
+): string => `${money(row.usedCents)} de ${money(row.limitCents)}`;
 
-export const budgetUsed = (row: BudgetRow): string =>
-  `${BUDGET_TEXTS.used} ${formatCents(row.usedCents)}`;
+export const budgetUsed = (
+  row: BudgetRow,
+  money: Money = formatCents,
+): string => `${BUDGET_TEXTS.used} ${money(row.usedCents)}`;
 
-export const budgetLeft = (row: BudgetRow): string =>
+export const budgetLeft = (
+  row: BudgetRow,
+  money: Money = formatCents,
+): string =>
   row.over
-    ? `${BUDGET_TEXTS.past} ${formatCents(-row.leftCents)}`
-    : `${BUDGET_TEXTS.left} ${formatCents(row.leftCents)}`;
+    ? `${BUDGET_TEXTS.past} ${money(-row.leftCents)}`
+    : `${BUDGET_TEXTS.left} ${money(row.leftCents)}`;
 
 export function budgetChoices(
   categories: CategoryView[],

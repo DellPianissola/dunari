@@ -1,6 +1,7 @@
 import '../src/runtime';
 
 import { AuthProvider } from '@dunari/core/auth/AuthContext';
+import { useHiddenValuesSettled } from '@dunari/core/sync/hiddenValues';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { StyleSheet } from 'react-native';
@@ -14,8 +15,9 @@ export default function RootLayout() {
   const theme = useTheme();
   useReducedMotion();
   const fontsSettled = useFontsSettled();
+  const valuesSettled = useHiddenValuesSettled();
 
-  if (!fontsSettled) return null;
+  if (!fontsSettled || !valuesSettled) return null;
 
   return (
     <GestureHandlerRootView style={styles.root}>

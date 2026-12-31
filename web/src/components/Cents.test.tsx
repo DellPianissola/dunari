@@ -1,5 +1,6 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { toggleHiddenValues } from '@dunari/core/sync/hiddenValues';
 import { restoreMotion, stubMotion } from '../../testing/motion';
 import { MOTION } from '../theme';
 import { Cents } from './Cents';
@@ -87,5 +88,20 @@ describe('Cents', () => {
 
     rerender(<Cents value={-20000} />);
     expect(container).toHaveTextContent('-R$ 200,00');
+  });
+
+  it('hides the amount, even mid count, and shows it again', () => {
+    stubMotion();
+    const { container } = render(<Cents value={150000} />);
+    pass(MOTION.duration.count / 3);
+
+    act(toggleHiddenValues);
+    expect(container).toHaveTextContent('R$ ••••');
+    pass(MOTION.duration.count);
+    expect(container).toHaveTextContent('R$ ••••');
+
+    act(toggleHiddenValues);
+    pass(MOTION.duration.count);
+    expect(container).toHaveTextContent('R$ 1.500,00');
   });
 });

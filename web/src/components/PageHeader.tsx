@@ -1,4 +1,5 @@
 import { type ReactNode, useLayoutEffect } from 'react';
+import { HideValues } from './HideValues';
 import { Info } from './Info';
 import type { TourStepKey } from '@dunari/core/lib/tour';
 import { slot, slotMotion } from '../motion/slotMotion';
@@ -13,9 +14,17 @@ interface Props {
   tools?: ReactNode;
   action?: ReactNode;
   tour?: { nav: TourStepKey; action: TourStepKey };
+  eye?: boolean;
 }
 
-export function PageHeader({ title, nav, tools, action, tour }: Props) {
+export function PageHeader({
+  title,
+  nav,
+  tools,
+  action,
+  tour,
+  eye = true,
+}: Props) {
   const header = useHeaderMotion<HTMLElement>();
   useLayoutEffect(() => {
     const bar = header.current;
@@ -37,20 +46,19 @@ export function PageHeader({ title, nav, tools, action, tour }: Props) {
       >
         {nav}
       </div>
-      {(tools || action) && (
-        <div className="dunari-page-action">
-          {tools}
-          {action && (
-            <div
-              className="dunari-page-slot"
-              {...slot('action')}
-              {...(tour && tourTarget(tour.action))}
-            >
-              {action}
-            </div>
-          )}
-        </div>
-      )}
+      <div className="dunari-page-action">
+        {eye && <HideValues />}
+        {tools}
+        {action && (
+          <div
+            className="dunari-page-slot"
+            {...slot('action')}
+            {...(tour && tourTarget(tour.action))}
+          >
+            {action}
+          </div>
+        )}
+      </div>
     </header>
   );
 }

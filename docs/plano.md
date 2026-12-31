@@ -93,12 +93,31 @@ teste interno do Google Play.
 - Perfis de build, ícones e workflow das lojas (`docs/runbooks/lojas.md`). Primeiro build
   Android gerado.
 - Guia da Visão mensal na web (ADR 0009). Feito em 2026-12-26. Falta o do app.
+- Ocultar valores na web e no app (ADR 0009). Feito em 2026-12-30.
 - **Falta, e depende do dono**: bucket e chave do backup, ensaio com backup real, revisão do
   texto legal, aprovação do traçado da marca e a publicação nas lojas. O app é gratuito (ADR 0010).
 
+## Fase 6 — Assistente de IA
+
+Começada em 2026-12-28, a pedido do dono (ADR 0016).
+
+- API: direito `assistant` liberado por conta, aceite, teto mensal de tokens e a rota em fluxo
+  que fala com a Anthropic. Feito em 2026-12-28.
+- Cliente: as ferramentas de leitura, a proposta que vira operações e o laço da conversa no
+  `core`; a conversa, o aceite e o cartão de revisão na web. Feito em 2026-12-28.
+  O desfazer vale enquanto a conversa está aberta.
+- Revisão de segurança em 2026-12-28: teto que conta sempre, uma resposta por vez, formato
+  fechado da conversa, aceite do espaço inteiro e exclusão proposta com limite (ADR 0016).
+- A tela no app. Feito em 2026-12-29.
+- Assinatura do Khazin, mensal e anual, pelo Asaas (ADR 0017): checkout, aviso de pagamento,
+  cancelamento, tela de assinatura na web e o plano na conta do app. Feito em 2026-12-29.
+- **Falta**: o desfazer que sobrevive à conversa (`assistant_actions`) e a revisão do texto
+  legal pelo dono. Sem a política, a chave não vai para produção.
+- **Falta, e depende do dono**: conta no Asaas, as variáveis `ASAAS_*` no servidor e o webhook
+  cadastrado ([deploy.md](runbooks/deploy.md)).
+
 ## Depois
 
-- IA para entender os gastos.
 - Exportação dos dados.
 - Lembrete de conta a vencer.
 - Persistência local na web.
