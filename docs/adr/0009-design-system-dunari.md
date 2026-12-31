@@ -85,8 +85,11 @@ medida. A marca aprovada existe só como PNG.
   app engasga no toque ela pausa em vez de cair direto no valor final. O resto é `transform` e
   `opacity` na thread nativa.
   `duration.count` vale para o primeiro desenho de rosca, barras e medidores, inclusive na primeira
-  visita a uma tela montada antes; depois disso, mudança de valor segue em `duration.slow`. O corpo
-  troca no mesmo toque, sem cópia da lista antiga, e a lista nova entra já meio visível. Quando o ano
+  visita a uma tela montada antes; depois disso, mudança de valor segue em `duration.slow`. Na
+  web o arco da rosca é preso à posição, não à categoria (2026-12-31): na troca de mês a borda
+  desliza, a cor troca em transição e o anel nunca abre buraco; arco que sobra fecha até zero e
+  arco novo cresce do zero. O corpo troca no mesmo toque, sem cópia da lista antiga, e a lista
+  nova entra já meio visível. Quando o ano
   muda, a linha do acumulado se transforma na do outro ano em `duration.slow`, com o marcador
   preso a ela; dentro do mesmo ano a linha não se mexe.
 - **Altura não se anima no app** (2026-12-27): o layout assume o tamanho novo de uma vez e

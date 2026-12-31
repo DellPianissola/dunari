@@ -282,5 +282,7 @@ export function readSheets(sheets: Sheet[], year: number): SheetRead {
 }
 
 export function hasEntries(sheets: Sheet[]): boolean {
-  return readSheets(sheets, YEAR_RANGE.min).months.length > 0;
+  return sheets.some(
+    (sheet) => readSheets([sheet], YEAR_RANGE.min).months.length > 0,
+  );
 }

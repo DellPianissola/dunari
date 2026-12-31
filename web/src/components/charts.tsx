@@ -9,9 +9,9 @@ import { Tooltip } from '@mantine/core';
 import { barPercent, donutArcs } from '@dunari/core/lib/chart';
 import { GOAL_TEXTS } from '@dunari/core/lib/goals';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 import { color } from '../theme';
 import type { LegendRow } from './Legend';
-import { useMoney } from '@dunari/core/sync/hiddenValues';
 
 interface TipLine {
   name?: string;
@@ -80,21 +80,26 @@ const AREA = { width: 600, height: 150, top: 12, bottom: 8, fillOpacity: 0.28 };
 
 export function Donut({ slices }: { slices: LegendRow[] }) {
   const { hovered, hover } = useHovered();
+  const shown = slices.filter((slice) => slice.cents > 0);
+  const [first] = useState(shown.length);
+  const [most, setMost] = useState(first);
+  if (shown.length > most) setMost(shown.length);
   const center = DONUT.box / 2;
   const length = TAU * DONUT.radius;
   const arcs = donutArcs(
-    slices.map((slice) => slice.cents),
+    shown.map((slice) => slice.cents),
     length,
   );
 
   return (
-    <ChartTip tip={sliceTip(slices[hovered ?? -1])}>
+    <ChartTip tip={sliceTip(shown[hovered ?? -1])}>
       <svg
         aria-hidden
         viewBox={`0 0 ${DONUT.box} ${DONUT.box}`}
         width={DONUT.size}
         height={DONUT.size}
         className="dunari-donut"
+        style={{ '--dunari-ring': length } as CSSProperties}
       >
         <circle
           cx={center}
@@ -102,20 +107,24 @@ export function Donut({ slices }: { slices: LegendRow[] }) {
           r={DONUT.radius}
           className="dunari-donut-track"
         />
-        {slices.map((slice, index) =>
-          arcs[index].length > 0 ? (
+        {/* Keyed by rank: an arc keyed by slice slides across the ring and opens holes. */}
+        {Array.from({ length: Math.max(most, shown.length) }, (_, rank) => {
+          const slice = shown[rank];
+          const arc = slice ? arcs[rank] : null;
+          return (
             <circle
-              key={slice.key}
+              key={rank}
+              data-late={rank >= first ? '' : undefined}
               cx={center}
               cy={center}
               r={DONUT.radius}
-              stroke={slice.color}
-              strokeDasharray={`${Math.max(arcs[index].length - DONUT.gap, DONUT.minArc)} ${length}`}
-              strokeDashoffset={-arcs[index].offset}
-              {...hover(index)}
+              stroke={(slice ?? shown.at(-1))?.color}
+              strokeDasharray={`${arc ? Math.max(arc.length - DONUT.gap, DONUT.minArc) : 0} ${length}`}
+              strokeDashoffset={arc ? -arc.offset : -length}
+              {...(slice ? hover(rank) : null)}
             />
-          ) : null,
-        )}
+          );
+        })}
       </svg>
     </ChartTip>
   );

@@ -1,4 +1,5 @@
 import { fireEvent, screen } from '@testing-library/react';
+import { useState } from 'react';
 import { describe, expect, it } from 'vitest';
 import { renderUi } from '../../testing/render';
 import { AreaLine, Donut, PairedBars, StackedBar } from './charts';
@@ -78,7 +79,24 @@ describe('AreaLine', () => {
   });
 });
 
+type Slices = Parameters<typeof Donut>[0]['slices'];
+
+function Months({ first, second }: { first: Slices; second: Slices }) {
+  const [moved, setMoved] = useState(false);
+  return (
+    <>
+      <button onClick={() => setMoved(true)}>trocar</button>
+      <Donut slices={moved ? second : first} />
+    </>
+  );
+}
+
 describe('Donut', () => {
+  const arcsOf = (container: HTMLElement) =>
+    [...container.querySelectorAll('circle')].slice(1);
+  const drawn = (arc: Element) =>
+    Number(arc.getAttribute('stroke-dasharray')?.split(' ')[0]);
+
   it('draws one arc per slice with a value, after the track', () => {
     const { container } = renderUi(
       <Donut
@@ -90,11 +108,64 @@ describe('Donut', () => {
       />,
     );
 
-    const arcs = [...container.querySelectorAll('circle')].slice(1);
-    expect(arcs.map((arc) => arc.getAttribute('stroke'))).toEqual([
+    expect(arcsOf(container).map((arc) => arc.getAttribute('stroke'))).toEqual([
       'red',
       'green',
     ]);
+  });
+
+  it('keeps each arc in its place when the slices trade ranks', () => {
+    const { container } = renderUi(
+      <Months
+        first={[slice('a', 300, 'red'), slice('b', 100, 'blue')]}
+        second={[slice('b', 500, 'blue'), slice('a', 100, 'red')]}
+      />,
+    );
+    const before = arcsOf(container);
+
+    fireEvent.click(screen.getByText('trocar'));
+
+    const after = arcsOf(container);
+    after.forEach((arc, rank) => expect(arc).toBe(before[rank]));
+    expect(after.map((arc) => arc.getAttribute('stroke'))).toEqual([
+      'blue',
+      'red',
+    ]);
+    expect(drawn(after[0])).toBeGreaterThan(drawn(after[1]));
+  });
+
+  it('closes the arc of a slice that left instead of dropping it', () => {
+    const { container } = renderUi(
+      <Months
+        first={[slice('a', 300, 'red'), slice('b', 100, 'blue')]}
+        second={[slice('a', 300, 'red')]}
+      />,
+    );
+    const [, second] = arcsOf(container);
+
+    fireEvent.click(screen.getByText('trocar'));
+
+    expect(arcsOf(container)[1]).toBe(second);
+    expect(drawn(second)).toBe(0);
+    fireEvent.mouseEnter(second);
+    expect(tip()).toBeEmptyDOMElement();
+  });
+});
+
+describe('Donut, a month with more slices', () => {
+  it('marks the arc that came later, so it grows from nothing', () => {
+    const { container } = renderUi(
+      <Months
+        first={[slice('a', 300, 'red')]}
+        second={[slice('a', 300, 'red'), slice('b', 100, 'blue')]}
+      />,
+    );
+
+    fireEvent.click(screen.getByText('trocar'));
+
+    const [, kept, late] = [...container.querySelectorAll('circle')];
+    expect(kept).not.toHaveAttribute('data-late');
+    expect(late).toHaveAttribute('data-late');
   });
 });
 
