@@ -6,6 +6,7 @@ import {
   paidCheckoutReturn,
   PLAN_CYCLE_MONTHS,
   PLAN_PRICE_CENTS,
+  monthlyShare,
   planPrice,
   PLANS,
   planStatus,
@@ -13,7 +14,12 @@ import {
   yearlySaving,
 } from './plans';
 
-const FREE: SubscriptionView = { plan: 'FREE', endsAt: null, renews: false };
+const FREE: SubscriptionView = {
+  plan: 'FREE',
+  endsAt: null,
+  renews: false,
+  courtesy: false,
+};
 
 describe('plans', () => {
   it('keeps the plans, prices and return paths of shared/plans.json', () => {
@@ -30,7 +36,33 @@ describe('plans', () => {
   });
 
   it('says how much the year saves over twelve months', () => {
-    expect(yearlySaving()).toBe('29% a menos que 12 meses do mensal');
+    expect(yearlySaving()).toBe('Economize 29%');
+  });
+
+  it('shows the year next to twelve monthly payments, and what it costs a month', () => {
+    const [monthly, yearly] = planStatus(FREE).offers;
+
+    expect(monthly).toMatchObject({
+      amount: 'R$\u00a05,90',
+      cycle: 'por mês',
+      was: null,
+      perMonth: null,
+      saving: null,
+      featured: false,
+    });
+    expect(yearly).toMatchObject({
+      amount: 'R$\u00a049,90',
+      cycle: 'por ano',
+      was: 'R$\u00a070,80',
+      perMonth: 'R$\u00a04,16 por mês',
+      saving: 'Economize 29%',
+      featured: true,
+    });
+  });
+
+  it('never rounds the monthly share of a plan down', () => {
+    expect(monthlyShare(4990, 12)).toBe(416);
+    expect(monthlyShare(4800, 12)).toBe(400);
   });
 });
 
@@ -61,9 +93,24 @@ describe('planStatus', () => {
     ]);
   });
 
+  it('greets who was let in by hand, and sells them nothing', () => {
+    expect(planStatus({ ...FREE, courtesy: true })).toEqual({
+      planName: 'Passe livre',
+      status: 'O Khazin é por conta da casa. Você não precisa assinar.',
+      renews: false,
+      paying: true,
+      offers: [],
+    });
+  });
+
   it('says how a paid plan renews, and offers nothing', () => {
     expect(
-      planStatus({ plan: 'YEARLY', endsAt: null, renews: true }),
+      planStatus({
+        plan: 'YEARLY',
+        endsAt: null,
+        renews: true,
+        courtesy: false,
+      }),
     ).toMatchObject({
       planName: 'Anual',
       status: 'Renova todo ano no cartão',
@@ -71,7 +118,12 @@ describe('planStatus', () => {
       offers: [],
     });
     expect(
-      planStatus({ plan: 'MONTHLY', endsAt: null, renews: true }).status,
+      planStatus({
+        plan: 'MONTHLY',
+        endsAt: null,
+        renews: true,
+        courtesy: false,
+      }).status,
     ).toBe('Renova todo mês no cartão');
   });
 
@@ -80,6 +132,7 @@ describe('planStatus', () => {
       plan: 'MONTHLY',
       endsAt: '2027-01-02T12:00:00.000Z',
       renews: false,
+      courtesy: false,
     });
 
     expect(status.status).toBe('Vale até 02/01/2027');
@@ -88,7 +141,12 @@ describe('planStatus', () => {
 
   it('offers nothing on a plan granted with no end', () => {
     expect(
-      planStatus({ plan: 'MONTHLY', endsAt: null, renews: false }).offers,
+      planStatus({
+        plan: 'MONTHLY',
+        endsAt: null,
+        renews: false,
+        courtesy: false,
+      }).offers,
     ).toEqual([]);
   });
 });

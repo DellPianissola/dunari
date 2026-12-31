@@ -176,7 +176,6 @@ export function AppShell({ path }: { path: string }) {
             onPaymentMethods={() => paymentMethods.open()}
             onMembers={() => members.open()}
             onTour={startTour}
-            onAssistant={guide}
             onPlan={() => plan.open()}
           />
         </div>

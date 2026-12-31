@@ -27,6 +27,7 @@ import { PaymentBreakdown } from '../components/PaymentBreakdown';
 import { SpenderBreakdown } from '../components/SpenderBreakdown';
 import { SummaryTiles } from '../components/SummaryTiles';
 import { useTheme } from '../theme/theme';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 
 interface Props {
   month: YearMonth;
@@ -49,6 +50,7 @@ export function MonthScreen({
 }: Props) {
   const { space, expenses, incomes, paymentMethods } = useFilteredSpace();
   const { colors } = useTheme();
+  const money = useMoney();
   const ledger = useSpace();
   const { leftCents } = goalsOfMonth(ledger, month);
   const featured = featuredObjective(
@@ -70,7 +72,7 @@ export function MonthScreen({
       {featured ? (
         <Card title={OBJECTIVE_TEXTS.panel} aside={`${featured.percent}%`}>
           <MutedLine
-            text={`${featured.objective.name} · ${objectiveProgress(featured)}`}
+            text={`${featured.objective.name} · ${objectiveProgress(featured, money)}`}
           />
           <Meter
             label={featured.objective.name}

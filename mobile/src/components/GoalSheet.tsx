@@ -10,9 +10,9 @@ import {
   goalTargetCents,
   isPastEdit,
 } from '@dunari/core/lib/goals';
-import { formatCents } from '@dunari/core/lib/money';
 import { monthLabel, monthOf, type YearMonth } from '@dunari/core/lib/month';
 import { shareRoom } from '@dunari/core/lib/incomeShare';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import {
   BORDER_WIDTH,
@@ -48,6 +48,7 @@ export function GoalSheet({ visible, goal, month, onClose }: Props) {
 function GoalForm({ goal, month, onClose }: Omit<Props, 'visible'>) {
   const { colors } = useTheme();
   const ledger = useSpace();
+  const money = useMoney();
   const { values, set } = useFormValues(() =>
     goal ? goalFormOf(goal, month) : emptyGoalForm(month),
   );
@@ -60,7 +61,7 @@ function GoalForm({ goal, month, onClose }: Omit<Props, 'visible'>) {
   );
   const fields = 'fields' in built ? built.fields : null;
   const { incomeCents } = goalsOfMonth(ledger, month);
-  const target = formatCents(fields ? goalTargetCents(fields, incomeCents) : 0);
+  const target = money(fields ? goalTargetCents(fields, incomeCents) : 0);
 
   return (
     <EntryForm

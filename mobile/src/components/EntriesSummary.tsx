@@ -1,7 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { BULK_TEXTS } from '@dunari/core/lib/bulkEntries';
 import { monthEntries, monthSummary } from '@dunari/core/lib/ledger';
-import { formatCents } from '@dunari/core/lib/money';
 import { monthName, type YearMonth } from '@dunari/core/lib/month';
 import { entryCount } from '@dunari/core/lib/screens';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
@@ -9,6 +8,7 @@ import { FONT_SIZE, FONTS, SPACING, useTheme } from '../theme/theme';
 import { Cents } from './Cents';
 import { EntrySort } from './EntrySort';
 import { RoundButton } from './RoundButton';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 
 interface Props {
   month: YearMonth;
@@ -16,6 +16,7 @@ interface Props {
 }
 
 export function EntriesSummary({ month, onAdd }: Props) {
+  const money = useMoney();
   const { colors } = useTheme();
   const { expenses, incomes } = useFilteredSpace();
   const count = [
@@ -28,7 +29,7 @@ export function EntriesSummary({ month, onAdd }: Props) {
     <View style={styles.bar}>
       <View
         accessible
-        accessibilityLabel={`${count}, ${formatCents(expenseCents)}`}
+        accessibilityLabel={`${count}, ${money(expenseCents)}`}
         style={styles.texts}
       >
         <Cents

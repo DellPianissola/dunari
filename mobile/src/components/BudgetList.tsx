@@ -8,6 +8,7 @@ import {
   monthBudgets,
 } from '@dunari/core/lib/budgets';
 import type { YearMonth } from '@dunari/core/lib/month';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { Button } from './Button';
 import { Card, MutedLine } from './Card';
@@ -21,6 +22,7 @@ interface Props {
 }
 
 export function BudgetList({ month, onAdd, onEdit }: Props) {
+  const money = useMoney();
   const ledger = useSpace();
   const rows = monthBudgets(ledger, month);
   const open = budgetChoices(ledger.categories, ledger.budgets, month);
@@ -44,13 +46,13 @@ export function BudgetList({ month, onAdd, onEdit }: Props) {
           <ProgressItem
             key={row.category.id}
             name={row.category.name}
-            caption={budgetRule(row)}
+            caption={budgetRule(row, money)}
             cents={row.limitCents}
             percent={row.fill}
             finished={null}
             alert={row.over}
-            start={budgetUsed(row)}
-            end={budgetLeft(row)}
+            start={budgetUsed(row, money)}
+            end={budgetLeft(row, money)}
             onPress={() => onEdit(row)}
           />
         ))}

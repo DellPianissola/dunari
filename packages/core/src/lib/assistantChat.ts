@@ -1,8 +1,8 @@
 import { ASSISTANT_LIMITS, isReadTool, PROPOSE_TOOL } from './assistantTools';
 
 export const ASSISTANT_TEXTS = {
-  title: 'Guia',
-  open: 'Falar com o Guia',
+  title: 'Khazin',
+  open: 'Falar com o Khazin',
   placeholder: 'Pergunte sobre seus gastos',
   send: 'Enviar',
   stop: 'Parar',
@@ -22,23 +22,23 @@ export const ASSISTANT_TEXTS = {
   ],
   consentTitle: 'Seus dados vão para a Anthropic',
   consentBody:
-    'Para responder, o Guia envia lançamentos, categorias, metas e objetivos deste espaço à Anthropic, que opera o modelo de IA. As pessoas do espaço vão como "membro 1", "membro 2", e o e-mail não é enviado. O que estiver escrito no nome de um lançamento vai como está.',
+    'Para responder, o Khazin envia lançamentos, categorias, metas e objetivos deste espaço à Anthropic, que opera o modelo de IA. As pessoas do espaço vão como "membro 1", "membro 2", e o e-mail não é enviado. O que estiver escrito no nome de um lançamento vai como está.',
   close: 'Fechar',
   back: 'Voltar',
-  requestedTitle: 'Alguém deste espaço quer usar o Guia',
+  requestedTitle: 'Alguém deste espaço quer usar o Khazin',
   waitingTitle: 'Falta o aceite de quem divide o espaço',
   waiting: (count: number) =>
     count === 1
-      ? 'Uma pessoa deste espaço ainda não aceitou o envio dos dados. O Guia só lê os lançamentos depois que todos aceitam.'
-      : `${count} pessoas deste espaço ainda não aceitaram o envio dos dados. O Guia só lê os lançamentos depois que todos aceitam.`,
+      ? 'Uma pessoa deste espaço ainda não aceitou o envio dos dados. O Khazin só lê os lançamentos depois que todos aceitam.'
+      : `${count} pessoas deste espaço ainda não aceitaram o envio dos dados. O Khazin só lê os lançamentos depois que todos aceitam.`,
   tooLarge:
     'Resultado grande demais. Peça de novo com um filtro: categoria, texto ou só gastos.',
   consentAccept: 'Aceitar e continuar',
   proposalShown: 'Proposta mostrada à pessoa na tela. Ela ainda não confirmou.',
   tooLong: 'A conversa ficou longa demais. Comece uma nova.',
-  refused: 'O Guia não pôde responder a esse pedido.',
+  refused: 'O Khazin não pôde responder a esse pedido.',
   cutShort: 'A resposta foi cortada. Peça para continuar.',
-  broken: 'O Guia não conseguiu responder. Tente de novo.',
+  broken: 'O Khazin não conseguiu responder. Tente de novo.',
 } as const;
 
 export interface ToolUse {

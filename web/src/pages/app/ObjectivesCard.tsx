@@ -1,6 +1,5 @@
 import { IconCheck, IconFlag, IconPlus } from '@tabler/icons-react';
 import type { ObjectiveView } from '@dunari/contracts/ledger';
-import { formatCents } from '@dunari/core/lib/money';
 import type { YearMonth } from '@dunari/core/lib/month';
 import {
   OBJECTIVE_TEXTS,
@@ -17,6 +16,7 @@ import { ObjectiveModal } from '../../components/ObjectiveModal';
 import { Card } from '../../components/PageHeader';
 import { Targeted, useEntryTarget } from '../../components/entryTarget';
 import { ICON_SIZE } from '../../theme';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 
 function ObjectiveItem({
   row,
@@ -27,6 +27,7 @@ function ObjectiveItem({
   onEdit(objective: ObjectiveView): void;
   onDeposit(objective: ObjectiveView): void;
 }) {
+  const money = useMoney();
   const { objective } = row;
   return (
     <li className="dunari-goal" data-met={row.reached ? '' : undefined}>
@@ -42,8 +43,8 @@ function ObjectiveItem({
           <strong>{objective.name}</strong>
           <small>
             {objective.featured
-              ? `${OBJECTIVE_TEXTS.featuredTag} · ${objectiveProgress(row)}`
-              : objectiveProgress(row)}
+              ? `${OBJECTIVE_TEXTS.featuredTag} · ${objectiveProgress(row, money)}`
+              : objectiveProgress(row, money)}
           </small>
         </span>
         <span className="dunari-figure">
@@ -59,7 +60,7 @@ function ObjectiveItem({
           </p>
         ) : (
           <p className="dunari-goal-state">
-            {OBJECTIVE_TEXTS.left} {formatCents(row.leftCents)}
+            {OBJECTIVE_TEXTS.left} {money(row.leftCents)}
           </p>
         )}
         <button

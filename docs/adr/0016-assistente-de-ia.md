@@ -165,5 +165,5 @@ Rotas, todas do espaço e todas na matriz de isolamento: `GET /spaces/:spaceId/a
 
 ## Atualização (2026-12-29): quem pode usar
 
-Responde a primeira pergunta em aberto: fala com o Guia quem tem um plano pago em vigor
-([ADR 0017](0017-assinatura-do-guia.md)). A liberação à mão por conta continua valendo.
+Responde a primeira pergunta em aberto: fala com o Khazin quem tem um plano pago em vigor
+([ADR 0017](0017-assinatura-do-khazin.md)). A liberação à mão por conta continua valendo.

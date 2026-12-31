@@ -15,11 +15,12 @@ function stored(overrides: object = {}) {
   };
 }
 
-function prismaWith(row: unknown) {
+function prismaWith(row: unknown, assistantAccess = false) {
   const upsert = jest.fn().mockResolvedValue(row);
   const update = jest.fn().mockResolvedValue(row);
   const createCheckout = jest.fn().mockResolvedValue({});
   const prisma = {
+    user: { findUnique: jest.fn().mockResolvedValue({ assistantAccess }) },
     subscription: {
       findUnique: jest.fn().mockResolvedValue(row),
       upsert,
@@ -55,6 +56,7 @@ describe('SubscriptionsService.get', () => {
       plan: 'FREE',
       endsAt: null,
       renews: false,
+      courtesy: false,
     });
   });
 
@@ -66,6 +68,7 @@ describe('SubscriptionsService.get', () => {
       plan: 'MONTHLY',
       endsAt: null,
       renews: true,
+      courtesy: false,
     });
   });
 
@@ -77,6 +80,7 @@ describe('SubscriptionsService.get', () => {
       plan: 'MONTHLY',
       endsAt: PAID_THROUGH.toISOString(),
       renews: false,
+      courtesy: false,
     });
   });
 
@@ -90,6 +94,29 @@ describe('SubscriptionsService.get', () => {
       plan: 'FREE',
       endsAt: null,
       renews: false,
+      courtesy: false,
+    });
+  });
+
+  it('says the Khazin is a courtesy on an account granted by hand with no plan', async () => {
+    const { prisma } = prismaWith(null, true);
+    const service = new SubscriptionsService(prisma, new NoPaymentGateway());
+
+    await expect(service.get('u1', NOW)).resolves.toEqual({
+      plan: 'FREE',
+      endsAt: null,
+      renews: false,
+      courtesy: true,
+    });
+  });
+
+  it('says nothing of the courtesy to who pays for the plan', async () => {
+    const { prisma } = prismaWith(stored(), true);
+    const service = new SubscriptionsService(prisma, gatewayWith());
+
+    await expect(service.get('u1', NOW)).resolves.toMatchObject({
+      plan: 'MONTHLY',
+      courtesy: false,
     });
   });
 });

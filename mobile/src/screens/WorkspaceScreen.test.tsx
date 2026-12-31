@@ -73,13 +73,25 @@ describe('WorkspaceScreen', () => {
 
   it('opens the guide from the header only for who has it', async () => {
     await renderScreen(<WorkspaceScreen />);
-    expect(screen.queryByLabelText('Falar com o Guia')).toBeNull();
+    expect(screen.queryByLabelText('Falar com o Khazin')).toBeNull();
 
     jest.mocked(useAssistant).mockReturnValue(assistantValue());
     await renderScreen(<WorkspaceScreen />);
-    await fireEvent.press(screen.getByLabelText('Falar com o Guia'));
+    await fireEvent.press(screen.getByLabelText('Falar com o Khazin'));
 
     expect(screen.getByText('Olá, Ana! O que vamos olhar?')).toBeOnTheScreen();
+  });
+
+  it('hides every amount from the header, and shows them again', async () => {
+    await renderScreen(<WorkspaceScreen />);
+    expect(screen.queryByText(/R\$\s••••/)).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText('Ocultar valores'));
+    expect(screen.getAllByText(/R\$\s••••/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/R\$\s\d/)).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText('Ocultar valores'));
+    expect(screen.queryByText(/R\$\s••••/)).toBeNull();
   });
 
   it('keeps the month when the tab changes', async () => {

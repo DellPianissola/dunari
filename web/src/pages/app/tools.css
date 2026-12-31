@@ -805,3 +805,134 @@
   font-variant-numeric: tabular-nums;
   color: var(--dunari-text);
 }
+
+.dunari-plan-hero {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--dunari-space-6);
+  padding: var(--dunari-space-5) var(--dunari-space-6);
+  border: 1px solid var(--dunari-border);
+  border-radius: var(--dunari-radius-card);
+  background: var(--dunari-surface-raised);
+}
+
+.dunari-plan-hero > div {
+  display: grid;
+  gap: var(--dunari-space-1);
+}
+
+.dunari-plan-hero strong {
+  font-size: var(--dunari-font-size-heading);
+}
+
+.dunari-plan-hero small,
+.dunari-plan-note,
+.dunari-plan-price small,
+.dunari-plan-price s {
+  color: var(--dunari-muted);
+  font-size: var(--dunari-font-size-label);
+}
+
+.dunari-plan-hero ul {
+  display: grid;
+  gap: var(--dunari-space-2);
+  margin: var(--dunari-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--dunari-font-size-label);
+}
+
+.dunari-plan-hero li {
+  display: flex;
+  gap: var(--dunari-space-3);
+}
+
+.dunari-plan-hero svg {
+  flex: none;
+  margin-top: 0.15em;
+  color: var(--dunari-positive);
+}
+
+.dunari-plan-offers {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--dunari-space-4);
+  margin: 0;
+  padding: var(--dunari-space-4) 0 0;
+  list-style: none;
+}
+
+.dunari-plan-offers li {
+  position: relative;
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  gap: var(--dunari-space-2);
+  padding: var(--dunari-space-6) var(--dunari-space-5) var(--dunari-space-5);
+  border: 1px solid var(--dunari-border);
+  border-radius: var(--dunari-radius-card);
+  background: var(--dunari-surface);
+}
+
+.dunari-plan-offers li[data-featured] {
+  border-color: var(--dunari-accent);
+  box-shadow: 0 0 0 1px var(--dunari-accent);
+  background: color-mix(
+    in srgb,
+    var(--dunari-accent) calc(var(--dunari-opacity-category-tint) * 50%),
+    var(--dunari-surface)
+  );
+}
+
+.dunari-plan-badge {
+  position: absolute;
+  top: 0;
+  right: var(--dunari-space-5);
+  padding: var(--dunari-space-1) var(--dunari-space-3);
+  border-radius: var(--dunari-radius-control);
+  color: var(--dunari-on-accent);
+  background: var(--dunari-accent);
+  font-size: var(--dunari-font-size-small);
+  font-weight: 700;
+  transform: translateY(-50%);
+}
+
+.dunari-plan-name {
+  font-weight: 600;
+}
+
+.dunari-plan-price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  align-content: end;
+  gap: 0 var(--dunari-space-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.dunari-plan-price s {
+  flex-basis: 100%;
+}
+
+.dunari-plan-price strong {
+  font-size: var(--dunari-font-size-display);
+  line-height: 1.1;
+}
+
+.dunari-plan-note {
+  margin-bottom: var(--dunari-space-2);
+}
+
+.dunari-plan-offers li > button {
+  grid-row: 4;
+}
+
+.dunari-plan-cancel {
+  justify-self: start;
+}
+
+@media (max-width: 480px) {
+  .dunari-plan-offers {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

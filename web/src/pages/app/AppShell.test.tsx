@@ -42,7 +42,12 @@ vi.mock('@dunari/core/api/assistant', () => ({
 }));
 vi.mock('@dunari/core/api/subscription', () => ({
   getMySubscription: () =>
-    Promise.resolve({ plan: 'FREE', endsAt: null, renews: false }),
+    Promise.resolve({
+      plan: 'FREE',
+      endsAt: null,
+      renews: false,
+      courtesy: false,
+    }),
   startCheckout: vi.fn(),
   cancelMySubscription: vi.fn(),
 }));
@@ -461,16 +466,30 @@ describe('AppShell', () => {
     );
   });
 
-  it('keeps the Guia away from a space that has none', async () => {
+  it('keeps the Khazin away from a space that has none', async () => {
     show();
     await openAccount();
-    expect(screen.queryByRole('button', { name: 'Falar com o Guia' })).toBe(
+    expect(screen.queryByRole('button', { name: 'Falar com o Khazin' })).toBe(
       null,
     );
-    expect(screen.queryByRole('menuitem', { name: 'Guia' })).toBe(null);
   });
 
-  it('opens the conversation from the Guia in the corner', async () => {
+  it('hides every amount from the eye, and shows them again', () => {
+    const { container } = show({
+      incomes: [income()],
+      expenses: [expense({ id: 'rent', name: 'Aluguel' })],
+    });
+    expect(container.textContent).toMatch(/R\$\s\d/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar valores' }));
+    expect(container.textContent).toMatch(/R\$\s••••/);
+    expect(container.textContent).not.toMatch(/R\$\s\d/);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ocultar valores' }));
+    expect(container.textContent).not.toMatch(/••••/);
+  });
+
+  it('opens the conversation from the Khazin in the corner', async () => {
     guide.status = {
       allowed: true,
       consented: true,
@@ -481,13 +500,13 @@ describe('AppShell', () => {
     show();
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Falar com o Guia' }),
+      await screen.findByRole('button', { name: 'Falar com o Khazin' }),
     );
 
     expect(await screen.findByText(/O que vamos olhar\?/)).toBeVisible();
   });
 
-  it('asks a member without the Guia for the consent the space waits on', async () => {
+  it('asks a member without the Khazin for the consent the space waits on', async () => {
     guide.status = {
       allowed: false,
       consented: false,
@@ -498,11 +517,11 @@ describe('AppShell', () => {
     show();
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Falar com o Guia' }),
+      await screen.findByRole('button', { name: 'Falar com o Khazin' }),
     );
 
     expect(
-      await screen.findByText('Alguém deste espaço quer usar o Guia'),
+      await screen.findByText('Alguém deste espaço quer usar o Khazin'),
     ).toBeVisible();
   });
 
@@ -517,7 +536,7 @@ describe('AppShell', () => {
     ).toBeVisible();
   });
 
-  it('takes who has no Guia yet from the Guia to the subscription', async () => {
+  it('takes who has no Khazin yet from the Khazin to the subscription', async () => {
     guide.status = {
       allowed: false,
       consented: false,
@@ -528,7 +547,7 @@ describe('AppShell', () => {
     show();
 
     fireEvent.click(
-      await screen.findByRole('button', { name: 'Falar com o Guia' }),
+      await screen.findByRole('button', { name: 'Falar com o Khazin' }),
     );
 
     expect(

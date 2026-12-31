@@ -18,6 +18,7 @@ export const SCREEN_LABELS = Object.fromEntries(
 
 export const SCREEN_TEXTS = {
   back: 'Voltar',
+  hideValues: 'Ocultar valores',
   accumulated: 'Saldo acumulado',
   incomes: 'Entradas',
   expenses: 'Gastos',

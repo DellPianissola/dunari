@@ -1,13 +1,13 @@
-# ADR 0017 — Assinatura do Guia: mensal e anual, pelo Asaas
+# ADR 0017 — Assinatura do Khazin: mensal e anual, pelo Asaas
 
-- **Status**: aceita (2026-12-29). API, web e app feitos; falta o dono abrir a conta no Asaas,
-  pôr as chaves no servidor e revisar o texto legal
-- **Relacionadas**: 0010 (modelo de venda e a porta `Entitlements`), 0016 (o Guia, que é o que
+- **Status**: aceita (2026-12-29). API, web e app feitos; conta, chave e webhook do Asaas
+  criados e chaves no servidor em 2026-12-30; falta o deploy e revisar o texto legal
+- **Relacionadas**: 0010 (modelo de venda e a porta `Entitlements`), 0016 (o Khazin, que é o que
   se vende), 0003 (sessão que as rotas exigem), 0005 (preço em centavos)
 
 ## Contexto
 
-O Guia custa dinheiro ao dono a cada conversa (ADR 0016), e a decisão de produto é que só quem
+O Khazin custa dinheiro ao dono a cada conversa (ADR 0016), e a decisão de produto é que só quem
 paga fala com ele. Todo o resto do Dunari segue gratuito. O dono já resolveu o mesmo problema
 no Citria e pediu a mesma solução aqui: o desenho abaixo é o do Citria, trocando o plano único
 por dois ciclos.
@@ -21,7 +21,9 @@ por dois ciclos.
 - Planos, preços, ciclos e caminhos de volta do checkout moram em `shared/plans.json`; a API e o
   `core` se verificam contra ele.
 - O direito `assistant` vale para quem tem um plano pago em vigor. A liberação à mão
-  (`users.assistant_access`) continua valendo, para o dono dar acesso sem cobrar.
+  (`users.assistant_access`) continua valendo, para o dono dar acesso sem cobrar. Nessa conta,
+  sem plano pago, `GET /subscription` responde `courtesy: true` e a tela mostra "Passe livre",
+  sem oferta de plano.
 
 **Como se paga**
 

@@ -4,13 +4,13 @@ import { IconX } from '@tabler/icons-react';
 import type { ObjectiveView } from '@dunari/contracts/ledger';
 import { ACCOUNT_TEXTS } from '@dunari/core/lib/account';
 import { ENTRY_TEXTS } from '@dunari/core/lib/entryForms';
-import { formatCents } from '@dunari/core/lib/money';
 import { monthLabel, type YearMonth } from '@dunari/core/lib/month';
 import {
   buildDeposit,
   OBJECTIVE_TEXTS,
   objectiveRows,
 } from '@dunari/core/lib/objectives';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { ICON_SIZE } from '../theme';
 import { Form } from './Form';
@@ -23,6 +23,7 @@ interface FormProps {
 
 function DepositForm({ objective, month, onClose }: FormProps) {
   const { deposits, addDeposit, removeDeposit } = useSpace();
+  const money = useMoney();
   const [amount, setAmount] = useState('');
   const [confirming, setConfirming] = useState<string | null>(null);
   const built = buildDeposit(amount, objective.id, month);
@@ -55,7 +56,7 @@ function DepositForm({ objective, month, onClose }: FormProps) {
         ) : (
           <ul className="dunari-plain-rows">
             {row.deposits.map((deposit) => {
-              const text = `${monthLabel(deposit.month)} · ${formatCents(deposit.amountCents)}`;
+              const text = `${monthLabel(deposit.month)} · ${money(deposit.amountCents)}`;
               return (
                 <li key={deposit.id}>
                   <span>{text}</span>

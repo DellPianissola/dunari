@@ -12,7 +12,7 @@ import { bearer, PASSWORD, registerUser, type TestUser } from './auth-helper';
 import { createTestApp, type TestContext } from './e2e-app';
 
 const WEBHOOK_TOKEN = 'e2e-webhook-token';
-const FREE = { plan: 'FREE', endsAt: null, renews: false };
+const FREE = { plan: 'FREE', endsAt: null, renews: false, courtesy: false };
 const MESSAGES = [{ role: 'user', content: 'Onde gastei mais?' }];
 
 class RecordingGateway implements PaymentGateway {
@@ -122,6 +122,19 @@ describe('subscription (e2e)', () => {
     expect((await subscriptionOf(user).expect(200)).body).toEqual(FREE);
   });
 
+  it('says the Khazin is a courtesy on an account granted by hand', async () => {
+    const user = await registerUser(context.app);
+    await context.prisma.user.update({
+      where: { id: user.id },
+      data: { assistantAccess: true },
+    });
+
+    expect((await subscriptionOf(user).expect(200)).body).toEqual({
+      ...FREE,
+      courtesy: true,
+    });
+  });
+
   it('refuses a checkout of a plan that is not for sale or does not exist (400)', async () => {
     const user = await registerUser(context.app);
 
@@ -150,6 +163,7 @@ describe('subscription (e2e)', () => {
       plan: 'MONTHLY',
       endsAt: null,
       renews: true,
+      courtesy: false,
     });
     await checkout(user, 'YEARLY').expect(409);
 
@@ -185,6 +199,7 @@ describe('subscription (e2e)', () => {
       plan: 'YEARLY',
       endsAt: null,
       renews: true,
+      courtesy: false,
     });
     const stored = await context.prisma.subscription.findUniqueOrThrow({
       where: { userId: user.id },

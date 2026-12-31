@@ -2,7 +2,6 @@ import { StyleSheet } from 'react-native';
 import type { ExpenseView } from '@dunari/core/api/spaces';
 import type { EntryGroup } from '@dunari/core/lib/entryGroups';
 import { entryDay, entryDetails } from '@dunari/core/lib/ledger';
-import { formatCents } from '@dunari/core/lib/money';
 import type { YearMonth } from '@dunari/core/lib/month';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
 import { BORDER_WIDTH, FONT_SIZE, SPACING, useTheme } from '../theme/theme';
@@ -10,6 +9,7 @@ import { ExpenseRow } from './ExpenseRow';
 import { Flow } from './Flow';
 import { Fold } from './Fold';
 import { FoldHeading } from './FoldHeading';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 
 interface Props {
   group: EntryGroup;
@@ -30,6 +30,7 @@ export function ExpenseGroup({
   month,
   onEdit,
 }: Props) {
+  const money = useMoney();
   const { colors } = useTheme();
   const filtered = useFilteredSpace();
   const { space } = filtered;
@@ -41,7 +42,7 @@ export function ExpenseGroup({
         <FoldHeading
           title={group.label}
           titleColor={colors.muted}
-          aside={formatCents(group.cents)}
+          aside={money(group.cents)}
           asideColor={colors.accent}
           open={open}
           onToggle={onToggle}

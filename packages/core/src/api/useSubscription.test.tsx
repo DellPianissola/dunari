@@ -13,8 +13,18 @@ import { useSubscription } from './useSubscription';
 
 jest.mock('./subscription');
 
-const FREE: SubscriptionView = { plan: 'FREE', endsAt: null, renews: false };
-const PAID: SubscriptionView = { plan: 'YEARLY', endsAt: null, renews: true };
+const FREE: SubscriptionView = {
+  plan: 'FREE',
+  endsAt: null,
+  renews: false,
+  courtesy: false,
+};
+const PAID: SubscriptionView = {
+  plan: 'YEARLY',
+  endsAt: null,
+  renews: true,
+  courtesy: false,
+};
 
 const read = jest.mocked(getMySubscription);
 const checkout = jest.mocked(startCheckout);

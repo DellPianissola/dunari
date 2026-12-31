@@ -108,7 +108,7 @@ Começada em 2026-12-28, a pedido do dono (ADR 0016).
 - Revisão de segurança em 2026-12-28: teto que conta sempre, uma resposta por vez, formato
   fechado da conversa, aceite do espaço inteiro e exclusão proposta com limite (ADR 0016).
 - A tela no app. Feito em 2026-12-29.
-- Assinatura do Guia, mensal e anual, pelo Asaas (ADR 0017): checkout, aviso de pagamento,
+- Assinatura do Khazin, mensal e anual, pelo Asaas (ADR 0017): checkout, aviso de pagamento,
   cancelamento, tela de assinatura na web e o plano na conta do app. Feito em 2026-12-29.
 - **Falta**: o desfazer que sobrevive à conversa (`assistant_actions`) e a revisão do texto
   legal pelo dono. Sem a política, a chave não vai para produção.

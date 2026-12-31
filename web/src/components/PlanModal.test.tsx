@@ -18,8 +18,18 @@ vi.mock('../paymentTab', async (original) => ({
   openPaymentTab: () => tab,
 }));
 
-const FREE: SubscriptionView = { plan: 'FREE', endsAt: null, renews: false };
-const PAID: SubscriptionView = { plan: 'YEARLY', endsAt: null, renews: true };
+const FREE: SubscriptionView = {
+  plan: 'FREE',
+  endsAt: null,
+  renews: false,
+  courtesy: false,
+};
+const PAID: SubscriptionView = {
+  plan: 'YEARLY',
+  endsAt: null,
+  renews: true,
+  courtesy: false,
+};
 const WAIT = { timeout: 3000 };
 
 function open(subscription: SubscriptionView = FREE, path = '/') {
@@ -39,12 +49,25 @@ describe('PlanModal', () => {
   it('offers the monthly and the yearly plan to a free account, each with its price', async () => {
     open();
 
-    expect(await dialog().findByText('Gratuito')).toBeVisible();
-    expect(dialog().getByText(/Mensal · R\$\s5,90 por mês/)).toBeVisible();
-    expect(dialog().getByText(/Anual · R\$\s49,90 por ano/)).toBeVisible();
+    expect(
+      await dialog().findByText('Assine e fale com o Khazin'),
+    ).toBeVisible();
+    const [monthly, yearly] = dialog().getAllByRole('listitem').slice(-2);
+    expect(monthly).toHaveTextContent(/Mensal.*R\$\s5,90.*por mês/);
+    expect(yearly).toHaveTextContent(
+      /Economize 29%.*Anual.*R\$\s70,80.*R\$\s49,90.*por ano.*R\$\s4,16 por mês/,
+    );
     expect(
       dialog().queryByRole('button', { name: 'Cancelar assinatura' }),
     ).toBe(null);
+  });
+
+  it('greets an account let in by hand, with nothing to subscribe', async () => {
+    open({ ...FREE, courtesy: true });
+
+    expect(await dialog().findByText('Passe livre')).toBeVisible();
+    expect(dialog().getByText(/por conta da casa/)).toBeVisible();
+    expect(dialog().queryByRole('button', { name: /Assinar/ })).toBe(null);
   });
 
   it('says where the payment happens before opening it, and lets the person go back', async () => {
@@ -136,6 +159,7 @@ describe('PlanModal', () => {
       plan: 'YEARLY',
       endsAt: '2027-12-02T12:00:00.000Z',
       renews: false,
+      courtesy: false,
     });
     open(PAID);
 
@@ -168,25 +192,27 @@ describe('PlanModal', () => {
     );
     fireEvent.click(dialog().getByRole('button', { name: 'Tentar de novo' }));
 
-    expect(await dialog().findByText('Gratuito')).toBeVisible();
+    expect(
+      await dialog().findByText('Assine e fale com o Khazin'),
+    ).toBeVisible();
   });
 
   it('clears the mark of the checkout from the address as soon as it opens', async () => {
     open(FREE, '/?assinatura=paga');
 
-    await dialog().findByText('Gratuito');
+    await dialog().findByText('Assine e fale com o Khazin');
 
     expect(window.location.search).toBe('');
   });
 
-  it('tells a subscriber who came for the Guia that it is out, not to pay again', async () => {
+  it('tells a subscriber who came for the Khazin that it is out, not to pay again', async () => {
     window.history.replaceState(null, '', '/');
     api.getMySubscription.mockResolvedValue(PAID);
     renderUi(<PlanModal opened guideOff onPaid={vi.fn()} onClose={vi.fn()} />);
 
     expect(
       await dialog().findByText(
-        'O Guia está fora do ar agora. Sua assinatura segue valendo.',
+        'O Khazin está fora do ar agora. Sua assinatura segue valendo.',
       ),
     ).toBeVisible();
   });

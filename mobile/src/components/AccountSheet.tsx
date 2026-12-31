@@ -121,10 +121,8 @@ export function AccountSheet({ visible, onClose }: Props) {
   } = useSpace();
   const { spaces } = useSpaces();
   const { subscription } = useSubscription();
-  const plan =
-    subscription && subscription.plan !== 'FREE'
-      ? planStatus(subscription)
-      : null;
+  const status = subscription ? planStatus(subscription) : null;
+  const plan = status?.paying ? status : null;
   const [view, setView] = useState<AccountView>(HOME);
   const [busy, setBusy] = useState(false);
   const [shown, setShown] = useState(visible);

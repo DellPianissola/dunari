@@ -109,10 +109,10 @@ export const CHAPTERS = {
     text: 'Doze meses lado a lado, com o que ainda vem. Aqui, julho aperta e novembro alivia: o notebook acabou.',
   },
   guide: {
-    id: 'guia',
-    label: 'O Guia',
+    id: 'khazin',
+    label: 'O Khazin',
     title: 'Um guia para a travessia.',
-    text: 'Pergunte onde dá para economizar. O Guia propõe a mudança e nada entra sem você confirmar.',
+    text: 'Pergunte onde dá para economizar. O Khazin propõe a mudança e nada entra sem você confirmar.',
     note: GUIDE_PRICE,
   },
   together: {

@@ -52,17 +52,23 @@ export function withoutCheckoutReturn(search: string): string {
 
 export const PLAN_TEXTS = {
   title: 'Assinatura',
-  includes:
-    'Quem assina fala com o Guia: ele lê o seu espaço, responde sobre os seus gastos e propõe mudanças.',
+  pitch: 'Assine e fale com o Khazin',
+  benefits: [
+    'Responde sobre os seus gastos, do mês e do ano',
+    'Mostra onde dá para economizar',
+    'Propõe lançamentos e ajustes, e nada entra sem você confirmar',
+  ],
+  courtesyName: 'Passe livre',
+  courtesy: 'O Khazin é por conta da casa. Você não precisa assinar.',
   subscribe: 'Assinar',
   cancel: 'Cancelar assinatura',
-  cancelMessage: 'O Guia segue com você até o fim do período já pago.',
+  cancelMessage: 'O Khazin segue com você até o fim do período já pago.',
   payNotice:
     'O pagamento é feito na página segura do Asaas, que abre em outra aba. Esta tela muda sozinha quando o pagamento entrar.',
   goPay: 'Ir para o pagamento',
   waiting: 'Aguardando o pagamento na outra aba.',
   paid: 'Pagamento recebido. Seu plano muda em instantes.',
-  guideOff: 'O Guia está fora do ar agora. Sua assinatura segue valendo.',
+  guideOff: 'O Khazin está fora do ar agora. Sua assinatura segue valendo.',
 } as const;
 
 const RENEWS: Record<Plan, string | null> = {
@@ -71,19 +77,37 @@ const RENEWS: Record<Plan, string | null> = {
   YEARLY: 'Renova todo ano no cartão',
 };
 
+const CYCLES = { month: 'por mês', year: 'por ano' } as const;
+
+function cycleOf(months: number): string {
+  return months === YEAR_MONTHS ? CYCLES.year : CYCLES.month;
+}
+
 export function planPrice(plan: Plan): string | null {
   const cents = PLAN_PRICE_CENTS[plan];
   const months = PLAN_CYCLE_MONTHS[plan];
   if (cents === null || months === null) return null;
-  return `${formatCents(cents)} por ${months === YEAR_MONTHS ? 'ano' : 'mês'}`;
+  return `${formatCents(cents)} ${cycleOf(months)}`;
 }
 
-export function yearlySaving(): string | null {
+export function monthlyShare(cents: number, months: number): number {
+  const spare = cents % months;
+  return (cents - spare) / months + (spare > 0 ? 1 : 0);
+}
+
+function yearAtMonthlyPrice(): number | null {
   const [monthly, yearly] = [PLAN_PRICE_CENTS.MONTHLY, PLAN_PRICE_CENTS.YEARLY];
   if (monthly === null || yearly === null) return null;
   const full = monthly * YEAR_MONTHS;
+  return full > yearly ? full : null;
+}
+
+export function yearlySaving(): string | null {
+  const full = yearAtMonthlyPrice();
+  const yearly = PLAN_PRICE_CENTS.YEARLY;
+  if (full === null || yearly === null) return null;
   const percent = Math.floor(((full - yearly) * PERCENT) / full);
-  return percent > 0 ? `${percent}% a menos que 12 meses do mensal` : null;
+  return percent > 0 ? `Economize ${percent}%` : null;
 }
 
 const two = (value: number) => String(value).padStart(2, '0');
@@ -97,13 +121,19 @@ export interface PlanOffer {
   plan: Plan;
   name: string;
   price: string;
+  amount: string;
+  cycle: string;
+  was: string | null;
+  perMonth: string | null;
   saving: string | null;
+  featured: boolean;
 }
 
 export interface PlanStatus {
   planName: string;
   status: string | null;
   renews: boolean;
+  paying: boolean;
   offers: PlanOffer[];
 }
 
@@ -111,12 +141,29 @@ const ON_SALE: readonly Plan[] = ['MONTHLY', 'YEARLY'];
 
 function offersFor(subscription: SubscriptionView): PlanOffer[] {
   const open = subscription.plan === 'FREE' || Boolean(subscription.endsAt);
-  if (subscription.renews || !open) return [];
+  if (subscription.renews || subscription.courtesy || !open) return [];
   return ON_SALE.flatMap((plan) => {
     const price = planPrice(plan);
-    if (price === null) return [];
-    const saving = plan === 'YEARLY' ? yearlySaving() : null;
-    return [{ plan, name: PLAN_NAMES[plan], price, saving }];
+    const cents = PLAN_PRICE_CENTS[plan];
+    const months = PLAN_CYCLE_MONTHS[plan];
+    if (price === null || cents === null || months === null) return [];
+    const full = plan === 'YEARLY' ? yearAtMonthlyPrice() : null;
+    const featured = full !== null;
+    return [
+      {
+        plan,
+        name: PLAN_NAMES[plan],
+        price,
+        amount: formatCents(cents),
+        cycle: cycleOf(months),
+        was: full === null ? null : formatCents(full),
+        perMonth: featured
+          ? `${formatCents(monthlyShare(cents, months))} ${CYCLES.month}`
+          : null,
+        saving: featured ? yearlySaving() : null,
+        featured,
+      },
+    ];
   });
 }
 
@@ -124,10 +171,14 @@ export function planStatus(subscription: SubscriptionView): PlanStatus {
   const ends = subscription.endsAt
     ? `Vale até ${formatDay(subscription.endsAt)}`
     : null;
+  const paid = subscription.renews ? RENEWS[subscription.plan] : ends;
   return {
-    planName: PLAN_NAMES[subscription.plan],
-    status: subscription.renews ? RENEWS[subscription.plan] : ends,
+    planName: subscription.courtesy
+      ? PLAN_TEXTS.courtesyName
+      : PLAN_NAMES[subscription.plan],
+    status: subscription.courtesy ? PLAN_TEXTS.courtesy : paid,
     renews: subscription.renews,
+    paying: subscription.courtesy || subscription.plan !== 'FREE',
     offers: offersFor(subscription),
   };
 }

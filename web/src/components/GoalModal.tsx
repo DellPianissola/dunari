@@ -12,9 +12,9 @@ import {
   goalTargetCents,
   isPastEdit,
 } from '@dunari/core/lib/goals';
-import { formatCents } from '@dunari/core/lib/money';
 import { monthLabel, monthOf, type YearMonth } from '@dunari/core/lib/month';
 import { shareRoom } from '@dunari/core/lib/incomeShare';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { EntryFooter } from './EntryFormParts';
 import { RepeatFields, RuleFields } from './RuleFields';
@@ -29,6 +29,7 @@ interface FormProps {
 
 function GoalForm({ month, incomeCents, goal, onClose }: FormProps) {
   const ledger = useSpace();
+  const money = useMoney();
   const { saveGoal, endGoal } = ledger;
   const [values, setValues] = useState<GoalFormValues>(() =>
     goal ? goalFormOf(goal, month) : emptyGoalForm(month),
@@ -86,7 +87,7 @@ function GoalForm({ month, incomeCents, goal, onClose }: FormProps) {
           <strong>{monthLabel(month)}</strong>
         </span>
         <span className="dunari-figure" data-size="lg">
-          {formatCents(fields ? goalTargetCents(fields, incomeCents) : 0)}
+          {money(fields ? goalTargetCents(fields, incomeCents) : 0)}
         </span>
       </div>
 

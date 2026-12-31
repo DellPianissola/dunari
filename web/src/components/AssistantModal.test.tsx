@@ -212,7 +212,7 @@ describe('AssistantModal', () => {
   });
 
   it('says why the assistant stopped', () => {
-    open({ error: 'Você atingiu o limite do Guia neste mês.' });
-    expect(screen.getByRole('alert')).toHaveTextContent('limite do Guia');
+    open({ error: 'Você atingiu o limite do Khazin neste mês.' });
+    expect(screen.getByRole('alert')).toHaveTextContent('limite do Khazin');
   });
 });

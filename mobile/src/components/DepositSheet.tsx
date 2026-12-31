@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ObjectiveView } from '@dunari/contracts/ledger';
-import { formatCents } from '@dunari/core/lib/money';
 import { monthLabel, type YearMonth } from '@dunari/core/lib/month';
 import {
   buildDeposit,
   OBJECTIVE_TEXTS,
   objectiveRows,
 } from '@dunari/core/lib/objectives';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { FONT_SIZE, FONTS, SPACING, useTheme } from '../theme/theme';
 import { Button } from './Button';
@@ -49,6 +49,7 @@ function DepositForm({
 }) {
   const { colors } = useTheme();
   const { deposits, addDeposit, removeDeposit } = useSpace();
+  const money = useMoney();
   const [amount, setAmount] = useState('');
   const [confirming, setConfirming] = useState<string | null>(null);
   const [row] = objectiveRows([objective], deposits);
@@ -69,7 +70,7 @@ function DepositForm({
         <FieldLabel heading text={OBJECTIVE_TEXTS.deposits} />
       ) : null}
       {row.deposits.map((deposit) => {
-        const text = `${monthLabel(deposit.month)} · ${formatCents(deposit.amountCents)}`;
+        const text = `${monthLabel(deposit.month)} · ${money(deposit.amountCents)}`;
         const sure = confirming === deposit.id;
         const label = sure
           ? OBJECTIVE_TEXTS.confirmRemove

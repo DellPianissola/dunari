@@ -8,7 +8,6 @@ import {
 } from '@dunari/core/lib/ledger';
 import { entryGroups } from '@dunari/core/lib/entryGroups';
 import { emptyText } from '@dunari/core/lib/filters';
-import { formatCents } from '@dunari/core/lib/money';
 import {
   entryCount,
   SCREEN_TEXTS,
@@ -28,8 +27,10 @@ import {
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { EntrySort } from './EntrySort';
 import { MonthHeader, type PeriodProps } from './MonthHeader';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 
 export function EntriesPage({ month, onMonth }: PeriodProps) {
+  const money = useMoney();
   const filtered = useFilteredSpace();
   const { space, categories, expenses, incomes, filtering, filteringIncomes } =
     filtered;
@@ -83,7 +84,7 @@ export function EntriesPage({ month, onMonth }: PeriodProps) {
                     <li className="dunari-ledger-group">
                       <h3>{group.label}</h3>
                       <span className="dunari-figure">
-                        {formatCents(group.cents)}
+                        {money(group.cents)}
                       </span>
                     </li>
                   )}
@@ -107,7 +108,7 @@ export function EntriesPage({ month, onMonth }: PeriodProps) {
                           <small>{entryDetails(entry, filtered, space)}</small>
                         </span>
                         <span className="dunari-figure">
-                          {formatCents(entry.cents)}
+                          {money(entry.cents)}
                         </span>
                       </button>
                     </li>

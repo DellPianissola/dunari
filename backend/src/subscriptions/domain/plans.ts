@@ -16,8 +16,8 @@ export const PLAN_CYCLE_MONTHS: Record<Plan, number | null> = {
 
 export const PLAN_CHECKOUT_NAMES: Record<Plan, string> = {
   FREE: 'Dunari Gratuito',
-  MONTHLY: 'Guia do Dunari, plano mensal',
-  YEARLY: 'Guia do Dunari, plano anual',
+  MONTHLY: 'Khazin do Dunari, plano mensal',
+  YEARLY: 'Khazin do Dunari, plano anual',
 };
 
 export const CHECKOUT_RETURN_PATHS = {

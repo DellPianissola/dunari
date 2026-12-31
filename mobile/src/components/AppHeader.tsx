@@ -15,14 +15,16 @@ import {
 } from '../theme/theme';
 import { Avatar } from './Avatar';
 import { BrandMark } from './brand/BrandMark';
+import { HideValues } from './HideValues';
 import { Traveler } from './brand/Traveler';
 
 interface Props {
   onAccount: () => void;
   onGuide?: () => void;
+  eye: boolean;
 }
 
-export function AppHeader({ onAccount, onGuide }: Props) {
+export function AppHeader({ onAccount, onGuide, eye }: Props) {
   const { name, colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { user } = useAuth();
@@ -43,6 +45,7 @@ export function AppHeader({ onAccount, onGuide }: Props) {
           {space.name}
         </Text>
       </View>
+      {eye ? <HideValues /> : null}
       {onGuide ? (
         <Pressable
           accessibilityRole="button"

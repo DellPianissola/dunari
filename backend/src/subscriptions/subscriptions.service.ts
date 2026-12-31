@@ -11,6 +11,7 @@ import { endOfAccess, firstChargeOn, isRenewing } from './domain/billing';
 import {
   PLAN_CYCLE_MONTHS,
   PLAN_PRICE_CENTS,
+  includesGuide,
   planInForce,
   type Plan,
 } from './domain/plans';
@@ -29,6 +30,7 @@ export interface SubscriptionView {
   plan: Plan;
   endsAt: string | null;
   renews: boolean;
+  courtesy: boolean;
 }
 
 export interface CheckoutView {
@@ -50,13 +52,16 @@ const STORED = {
 
 function subscriptionView(
   subscription: StoredSubscription | null,
+  granted: boolean,
   now: Date,
 ): SubscriptionView {
   const endsAt = subscription?.endsAt ?? null;
+  const plan = planInForce(subscription, now);
   return {
-    plan: planInForce(subscription, now),
+    plan,
     endsAt: endsAt !== null && endsAt > now ? endsAt.toISOString() : null,
     renews: isRenewing(subscription),
+    courtesy: granted && !includesGuide(plan),
   };
 }
 
@@ -70,7 +75,14 @@ export class SubscriptionsService {
   ) {}
 
   async get(userId: string, now: Date = new Date()): Promise<SubscriptionView> {
-    return subscriptionView(await this.stored(userId), now);
+    const [subscription, user] = await Promise.all([
+      this.stored(userId),
+      this.prisma.user.findUnique({
+        where: { id: userId },
+        select: { assistantAccess: true },
+      }),
+    ]);
+    return subscriptionView(subscription, user?.assistantAccess ?? false, now);
   }
 
   async checkout(

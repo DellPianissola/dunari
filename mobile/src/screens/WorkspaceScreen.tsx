@@ -101,6 +101,7 @@ export function WorkspaceScreen() {
       <AppHeader
         onAccount={() => setAccountOpen(true)}
         onGuide={guided ? () => setGuideOpen(true) : undefined}
+        eye={screen !== 'month'}
       />
       <View ref={box} collapsable={false} onLayout={settle}>
         <ReflowContext value={reflow}>

@@ -243,7 +243,7 @@ describe('AccountSheet', () => {
   });
 
   it('shows no subscription to a free account, and never a price', async () => {
-    subscribed({ plan: 'FREE', endsAt: null, renews: false });
+    subscribed({ plan: 'FREE', endsAt: null, renews: false, courtesy: false });
     await open(0);
 
     expect(screen.queryByText('Assinatura')).toBeNull();
@@ -251,7 +251,7 @@ describe('AccountSheet', () => {
   });
 
   it('tells the plan of who subscribed, and how it renews', async () => {
-    subscribed({ plan: 'YEARLY', endsAt: null, renews: true });
+    subscribed({ plan: 'YEARLY', endsAt: null, renews: true, courtesy: false });
     await open(0);
 
     fireEvent.press(button('Assinatura'));

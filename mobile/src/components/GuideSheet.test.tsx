@@ -77,7 +77,7 @@ describe('GuideSheet', () => {
     });
 
     expect(
-      screen.getByText('Alguém deste espaço quer usar o Guia'),
+      screen.getByText('Alguém deste espaço quer usar o Khazin'),
     ).toBeOnTheScreen();
     await fireEvent.press(button('Aceitar e continuar'));
 
@@ -149,7 +149,7 @@ describe('GuideSheet', () => {
           text: 'Você gastou **R$ 900,00** em ==Mercado==.\n- Corte !!R$ 100,00!!',
         },
       ],
-      error: 'O Guia não conseguiu responder. Tente de novo.',
+      error: 'O Khazin não conseguiu responder. Tente de novo.',
     });
 
     expect(
@@ -157,7 +157,7 @@ describe('GuideSheet', () => {
     ).toBeOnTheScreen();
     expect(screen.getByText('Corte R$ 100,00')).toBeOnTheScreen();
     expect(
-      screen.getByText('O Guia não conseguiu responder. Tente de novo.'),
+      screen.getByText('O Khazin não conseguiu responder. Tente de novo.'),
     ).toBeOnTheScreen();
   });
 

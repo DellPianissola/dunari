@@ -60,7 +60,7 @@ export const PROPOSAL_TEXTS = {
     'Só dá para desfazer a exclusão nesta conversa. Ao começar outra ou recarregar a página, não dá mais.',
   resetTitle: 'Começar outra conversa?',
   resetWarning:
-    'O que o Guia aplicou nesta conversa não poderá mais ser desfeito por aqui.',
+    'O que o Khazin aplicou nesta conversa não poderá mais ser desfeito por aqui.',
 } as const;
 
 export const PROPOSAL_SETTLED: Record<

@@ -48,7 +48,7 @@ Também são obrigatórios, e o script recusa subir sem eles:
   públicos e entram no build da web: mudou, suba de novo.
 - **Backup**: as variáveis `BACKUP_*` ([backup.md](backup.md)).
 
-Para vender o Guia (ADR 0017), no `.env`: `ASAAS_API_KEY='<chave de produção>'` (entre aspas
+Para vender o Khazin (ADR 0017), no `.env`: `ASAAS_API_KEY='<chave de produção>'` (entre aspas
 simples: ela começa com `$`), `ASAAS_API_URL=https://api.asaas.com/v3` e `ASAAS_WEBHOOK_TOKEN`
 com um segredo de `./infra/gen-secrets.sh`. No painel do Asaas, em Integrações > Webhooks, cadastre
 `https://<domínio>/api/subscription/webhooks/asaas` com esse mesmo segredo como token de

@@ -7,6 +7,7 @@ import {
   monthBudgets,
 } from '@dunari/core/lib/budgets';
 import type { YearMonth } from '@dunari/core/lib/month';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 import { useSpace } from '@dunari/core/sync/SpaceContext';
 import { BudgetModal } from '../../components/BudgetModal';
 import { CategoryBadge } from '../../components/CategoryIcon';
@@ -16,7 +17,8 @@ import { Card } from '../../components/PageHeader';
 import { Targeted, useEntryTarget } from '../../components/entryTarget';
 
 function Budget({ row }: { row: BudgetRow }) {
-  const rule = budgetRule(row);
+  const money = useMoney();
+  const rule = budgetRule(row, money);
 
   return (
     <>
@@ -24,7 +26,7 @@ function Budget({ row }: { row: BudgetRow }) {
         <CategoryBadge category={row.category} />
         <span className="dunari-ledger-name">
           <strong>{row.category.name}</strong>
-          <small>{budgetCaption(row)}</small>
+          <small>{budgetCaption(row, money)}</small>
           {rule && <small>{rule}</small>}
         </span>
         <span

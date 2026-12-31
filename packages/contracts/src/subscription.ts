@@ -4,6 +4,7 @@ export interface SubscriptionView {
   plan: Plan;
   endsAt: string | null;
   renews: boolean;
+  courtesy: boolean;
 }
 
 export interface CheckoutPayload {

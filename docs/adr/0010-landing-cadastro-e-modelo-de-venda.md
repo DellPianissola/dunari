@@ -108,6 +108,6 @@ ninguém fica devendo a ninguém: não há acerto de contas entre membros. Dentr
 
 ## Atualização (2026-12-29): a IA passou a ser cobrada
 
-O "IA por assinatura depois" chegou: o Guia é vendido por assinatura mensal ou anual, só na web,
-pelo Asaas ([ADR 0017](0017-assinatura-do-guia.md)). A pergunta em aberto sobre o que a IA faz e
+O "IA por assinatura depois" chegou: o Khazin é vendido por assinatura mensal ou anual, só na web,
+pelo Asaas ([ADR 0017](0017-assinatura-do-khazin.md)). A pergunta em aberto sobre o que a IA faz e
 quanto custa está respondida lá e na 0016. O app segue gratuito na loja e não vende nada.

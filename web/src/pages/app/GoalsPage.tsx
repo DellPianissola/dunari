@@ -17,7 +17,7 @@ import {
   goalsOfMonth,
   yearGoals,
 } from '@dunari/core/lib/goals';
-import { formatAmount, formatCents } from '@dunari/core/lib/money';
+import { formatAmount } from '@dunari/core/lib/money';
 import {
   addMonths,
   monthLabel,
@@ -40,9 +40,11 @@ import { Targeted, useEntryTarget } from '../../components/entryTarget';
 import { ICON_SIZE } from '../../theme';
 import type { PeriodProps } from './MonthHeader';
 import { ObjectivesCard } from './ObjectivesCard';
+import { useHiddenValues, useMoney } from '@dunari/core/sync/hiddenValues';
 
 function DoneField({ row, month }: { row: GoalRow; month: YearMonth }) {
   const { setGoalDone } = useSpace();
+  const hidden = useHiddenValues();
   const saved = row.doneCents > 0 ? formatAmount(row.doneCents) : '';
   const [text, setText] = useState(saved);
   const [shown, setShown] = useState(saved);
@@ -67,6 +69,7 @@ function DoneField({ row, month }: { row: GoalRow; month: YearMonth }) {
       inputMode="decimal"
       placeholder={ENTRY_TEXTS.amountPlaceholder}
       leftSection={ENTRY_TEXTS.currency}
+      type={hidden ? 'password' : 'text'}
       value={text}
       onChange={(event) => {
         setTyping(true);
@@ -90,6 +93,7 @@ function GoalItem({
   onEdit(goal: GoalView): void;
 }) {
   const { setGoalDone } = useSpace();
+  const money = useMoney();
   return (
     <li className="dunari-goal" data-met={row.met ? '' : undefined}>
       <button
@@ -102,7 +106,7 @@ function GoalItem({
         </span>
         <span className="dunari-ledger-name">
           <strong>{row.goal.name}</strong>
-          <small>{goalCaption(row.goal)}</small>
+          <small>{goalCaption(row.goal, money)}</small>
         </span>
         <span className="dunari-figure">
           <Cents value={row.targetCents} />
@@ -133,6 +137,7 @@ function GoalItem({
 }
 
 export function GoalsPage({ month, onMonth }: PeriodProps) {
+  const money = useMoney();
   const ledger = useSpace();
   const editing = useEntryTarget<GoalView>();
   const { rows, totals, incomeCents, leftCents } = goalsOfMonth(ledger, month);
@@ -256,8 +261,8 @@ export function GoalsPage({ month, onMonth }: PeriodProps) {
                   {year.map((row) => (
                     <tr key={row.month}>
                       <th scope="row">{monthName(row.month)}</th>
-                      <td>{formatCents(row.plannedCents)}</td>
-                      <td>{formatCents(row.doneCents)}</td>
+                      <td>{money(row.plannedCents)}</td>
+                      <td>{money(row.doneCents)}</td>
                     </tr>
                   ))}
                 </tbody>

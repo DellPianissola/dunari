@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { IconArrowUp } from '@tabler/icons-react';
 import { yearRows, yearTotals } from '@dunari/core/lib/ledger';
 import { countedOpening } from '@dunari/core/lib/objectives';
-import { formatCents } from '@dunari/core/lib/money';
 import {
   monthName,
   monthNumber,
@@ -26,6 +25,7 @@ import { useListMotion } from '../../motion/useListMotion';
 import { ICON_SIZE } from '../../theme';
 import { LedgerFilters } from './LedgerFilters';
 import { useFilteredSpace } from '@dunari/core/sync/ledgerFilter';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 
 interface Props {
   year: number;
@@ -71,6 +71,7 @@ function SortHeader({
 }
 
 export function YearPage({ year, onYear, onOpenMonth }: Props) {
+  const money = useMoney();
   const filtered = useFilteredSpace();
   const { expenses, incomes } = filtered;
   const rows = yearRows(expenses, incomes, year, countedOpening(filtered));
@@ -156,12 +157,12 @@ export function YearPage({ year, onYear, onOpenMonth }: Props) {
                         {monthName(row.month)}
                       </button>
                     </th>
-                    <td>{formatCents(row.incomeCents)}</td>
-                    <td>{formatCents(row.expenseCents)}</td>
+                    <td>{money(row.incomeCents)}</td>
+                    <td>{money(row.expenseCents)}</td>
                     <td data-tone={balanceTone(row.balanceCents)}>
-                      {formatCents(row.balanceCents)}
+                      {money(row.balanceCents)}
                     </td>
-                    <td>{formatCents(row.accumulatedCents)}</td>
+                    <td>{money(row.accumulatedCents)}</td>
                   </tr>
                 ))}
               </tbody>

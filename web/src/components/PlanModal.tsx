@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Button, Modal } from '@mantine/core';
+import { IconCheck } from '@tabler/icons-react';
 import {
   type SubscriptionActions,
   useSubscription,
@@ -13,14 +14,16 @@ import {
 } from '@dunari/core/lib/plans';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { forgetCheckoutReturn, openPaymentTab } from '../paymentTab';
-import { Info } from './Info';
+import { ICON_SIZE } from '../theme';
 import { ModalSteps } from './ModalSteps';
 import { Problem } from './Problem';
+import { Traveler } from './Traveler';
 
 type Step =
   { kind: 'plan' } | { kind: 'pay'; offer: PlanOffer } | { kind: 'cancel' };
 
 const PLAN: Step = { kind: 'plan' };
+const HERO_SIZE = 72;
 
 function Overview({
   actions,
@@ -48,58 +51,70 @@ function Overview({
       </div>
     );
   }
-  const { planName, status, renews, offers } = planStatus(subscription);
+  const { planName, status, renews, paying, offers } = planStatus(subscription);
 
   return (
     <div className="dunari-form">
-      <ul className="dunari-plain-rows" aria-label={PLAN_TEXTS.title}>
-        <li>
-          <span>
-            <span className="dunari-ledger-name">
-              <strong>{planName}</strong>
-              {status && <small>{status}</small>}
-            </span>
-          </span>
-          {renews && (
-            <button
-              type="button"
-              className="dunari-link"
-              disabled={busy}
-              onClick={() => onStep({ kind: 'cancel' })}
-            >
-              {PLAN_TEXTS.cancel}
-            </button>
-          )}
-        </li>
-        {!waiting &&
-          offers.map((offer) => (
-            <li key={offer.plan}>
-              <span>
-                <span className="dunari-ledger-name">
-                  <strong>
-                    {offer.name} · {offer.price}
-                  </strong>
-                  {offer.saving && <small>{offer.saving}</small>}
-                </span>
+      <div className="dunari-plan-hero">
+        <Traveler size={HERO_SIZE} />
+        <div>
+          <strong>{paying ? planName : PLAN_TEXTS.pitch}</strong>
+          {paying && status && <small>{status}</small>}
+          <ul>
+            {PLAN_TEXTS.benefits.map((benefit) => (
+              <li key={benefit}>
+                <IconCheck aria-hidden size={ICON_SIZE.sm} />
+                {benefit}
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      {!waiting && offers.length > 0 && (
+        <ul className="dunari-plan-offers" aria-label={PLAN_TEXTS.title}>
+          {offers.map((offer) => (
+            <li key={offer.plan} data-featured={offer.featured || undefined}>
+              {offer.saving && (
+                <span className="dunari-plan-badge">{offer.saving}</span>
+              )}
+              <span className="dunari-plan-name">{offer.name}</span>
+              <span className="dunari-plan-price">
+                {offer.was && <s>{offer.was}</s>}
+                <strong>{offer.amount}</strong>
+                <small>{offer.cycle}</small>
               </span>
-              <button
-                type="button"
-                className="dunari-link"
+              {offer.perMonth && (
+                <small className="dunari-plan-note">{offer.perMonth}</small>
+              )}
+              <Button
+                fullWidth
+                variant={offer.featured ? 'filled' : 'default'}
                 aria-label={`${PLAN_TEXTS.subscribe}: ${offer.name}`}
                 disabled={busy}
                 onClick={() => onStep({ kind: 'pay', offer })}
               >
                 {PLAN_TEXTS.subscribe}
-              </button>
+              </Button>
             </li>
           ))}
-      </ul>
+        </ul>
+      )}
+      {renews && (
+        <button
+          type="button"
+          className="dunari-link dunari-plan-cancel"
+          disabled={busy}
+          onClick={() => onStep({ kind: 'cancel' })}
+        >
+          {PLAN_TEXTS.cancel}
+        </button>
+      )}
       {waiting && (
         <p role="status" className="dunari-caption">
           {returned ? PLAN_TEXTS.paid : PLAN_TEXTS.waiting}
         </p>
       )}
-      {guideOff && subscription.plan !== 'FREE' && (
+      {guideOff && paying && (
         <p role="status" className="dunari-caption">
           {PLAN_TEXTS.guideOff}
         </p>
@@ -195,12 +210,8 @@ export function PlanModal({
     <Modal
       opened={opened}
       onClose={onClose}
-      title={
-        <span className="dunari-explained">
-          {PLAN_TEXTS.title}
-          <Info about={PLAN_TEXTS.title} text={PLAN_TEXTS.includes} />
-        </span>
-      }
+      title={PLAN_TEXTS.title}
+      size="lg"
       centered
     >
       <Steps guideOff={guideOff} onPaid={onPaid} />

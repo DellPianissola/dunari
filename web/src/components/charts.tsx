@@ -8,10 +8,10 @@ import {
 import { Tooltip } from '@mantine/core';
 import { barPercent, donutArcs } from '@dunari/core/lib/chart';
 import { GOAL_TEXTS } from '@dunari/core/lib/goals';
-import { formatCents } from '@dunari/core/lib/money';
 import { SCREEN_TEXTS } from '@dunari/core/lib/screens';
 import { color } from '../theme';
 import type { LegendRow } from './Legend';
+import { useMoney } from '@dunari/core/sync/hiddenValues';
 
 interface TipLine {
   name?: string;
@@ -32,6 +32,7 @@ function ChartTip({
   tip: TipContent | null;
   children: ReactElement;
 }) {
+  const money = useMoney();
   return (
     <Tooltip.Floating
       disabled={!tip}
@@ -43,7 +44,7 @@ function ChartTip({
               <span key={index}>
                 {mark}
                 {name}
-                <b>{formatCents(cents)}</b>
+                <b>{money(cents)}</b>
                 {percent !== undefined && <small>{percent}%</small>}
               </span>
             ))}
